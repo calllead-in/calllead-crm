@@ -1,12 +1,23 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
+import { hasPermission } from "@/lib/accessControl";
 import { readGlobalCampaignDefaults } from "@/app/api/call-config/route";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { seedCampaignFromGlobalDefaults } from "@/lib/channelCore";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export const dynamic = "force-dynamic";
+
+// Super Admin + global staff (Provisioning / NOC) who may work on ANY tenant's
+// campaigns when the "manage_campaigns" capability is on. Customer data download
+// is a separate capability and is never implied here.
+const CROSS_TENANT_ROLES = new Set(["super_admin", "provisioning", "noc", "knock"]);
+function canCrossTenant(profile) {
+  const role = normalizeRole(profile?.role);
+  if (role === "super_admin") return true;
+  return CROSS_TENANT_ROLES.has(role) && hasPermission(profile, "manage_campaigns");
+}
 
 const FULL_ADMIN_ROLES = new Set(["super_admin", "tenant_admin", "admin"]);
 const CREATE_CAMPAIGN_ROLES = new Set([
@@ -18,6 +29,8 @@ const CREATE_CAMPAIGN_ROLES = new Set([
   "team_leader",
   "team_lead",
   "provisioning",
+  "noc",
+  "knock",
 ]);
 const ARCHIVE_ROLES = new Set([
   "super_admin",
@@ -219,7 +232,7 @@ async function getVisibleProjectIdsForHierarchy(
   callerProfile
 ) {
   const role = normalizeRole(callerProfile?.role);
-  if (!tenantId || HIERARCHY_ADMIN_ROLES.has(role)) {
+  if (!tenantId || HIERARCHY_ADMIN_ROLES.has(role) || canCrossTenant(callerProfile)) {
     return null;
   }
 
@@ -296,7 +309,7 @@ export async function GET(req) {
       .toLowerCase();
 
     const targetTenantId =
-      role === "super_admin" && requestedTenantId
+      canCrossTenant(caller.profile) && requestedTenantId
         ? requestedTenantId
         : caller.profile.tenant_id;
 
@@ -307,7 +320,7 @@ export async function GET(req) {
 
     if (targetTenantId) {
       query = query.eq("tenant_id", targetTenantId);
-    } else if (role !== "super_admin") {
+    } else if (!canCrossTenant(caller.profile)) {
       return NextResponse.json(
         { error: "No tenant assigned to user" },
         { status: 400 }
@@ -390,7 +403,7 @@ export async function POST(req) {
     }
 
     const role = normalizeRole(caller?.profile?.role);
-    if (!CREATE_CAMPAIGN_ROLES.has(role)) {
+    if (!CREATE_CAMPAIGN_ROLES.has(role) || (CROSS_TENANT_ROLES.has(role) && !canCrossTenant(caller.profile))) {
       return NextResponse.json(
         {
           error:
@@ -409,7 +422,7 @@ export async function POST(req) {
       body.is_copy || body.copy_from_project_id || body.source_project_id
     );
     const tenantId =
-      role === "super_admin" && body.tenant_id
+      canCrossTenant(caller.profile) && body.tenant_id
         ? body.tenant_id
         : caller.profile.tenant_id;
 
@@ -533,7 +546,7 @@ export async function PATCH(req) {
     }
 
     const role = normalizeRole(caller?.profile?.role);
-    if (!ARCHIVE_ROLES.has(role)) {
+    if (!ARCHIVE_ROLES.has(role) && !canCrossTenant(caller.profile)) {
       return NextResponse.json(
         { error: "Not authorized to update campaigns" },
         { status: 403 }
@@ -573,7 +586,7 @@ export async function PATCH(req) {
     }
 
     if (
-      role !== "super_admin" &&
+      !canCrossTenant(caller.profile) &&
       existing.tenant_id !== caller.profile.tenant_id
     ) {
       return NextResponse.json(
@@ -582,7 +595,7 @@ export async function PATCH(req) {
       );
     }
 
-    if (!HIERARCHY_ADMIN_ROLES.has(role)) {
+    if (!HIERARCHY_ADMIN_ROLES.has(role) && !canCrossTenant(caller.profile)) {
       const allowedProjectIds = await getVisibleProjectIdsForHierarchy(
         supabase,
         existing.tenant_id,
@@ -618,7 +631,7 @@ export async function PATCH(req) {
       updates.status = "active";
     }
 
-    if (HIERARCHY_ADMIN_ROLES.has(role) || ARCHIVE_ROLES.has(role)) {
+    if (HIERARCHY_ADMIN_ROLES.has(role) || ARCHIVE_ROLES.has(role) || canCrossTenant(caller.profile)) {
       if (typeof body.name === "string" && body.name.trim()) {
         updates.name = body.name.trim();
       }
@@ -721,7 +734,7 @@ export async function DELETE(req) {
     }
 
     const role = normalizeRole(caller?.profile?.role);
-    if (!FULL_ADMIN_ROLES.has(role)) {
+    if (!FULL_ADMIN_ROLES.has(role) && !canCrossTenant(caller.profile)) {
       return NextResponse.json(
         { error: "Only admin can delete campaigns" },
         { status: 403 }
@@ -762,7 +775,7 @@ export async function DELETE(req) {
     }
 
     if (
-      role !== "super_admin" &&
+      !canCrossTenant(caller.profile) &&
       existing.tenant_id !== caller.profile.tenant_id
     ) {
       return NextResponse.json(
