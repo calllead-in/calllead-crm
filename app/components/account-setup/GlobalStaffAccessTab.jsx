@@ -16,21 +16,27 @@ import {
 const INTERNAL_PROFILES = [
   {
     role: "billing",
-    label: "Billing (KYC & Account Activity)",
+    label: "Billing / Finance",
     description:
-      "Platform Setup only: KYC review, account activity details, and (if enabled) payments and license history across all tenants.",
-  },
-  {
-    role: "noc",
-    label: "NOC (Select Tenant & Support)",
-    description:
-      "Picks any tenant from the tenant bar and sees that tenant exactly like its admin does (Account Setup, Reports, Campaigns, Prospects, Follow-Ups) so they can log in and fix configuration.",
+      "Money only: payment approval, KYC, license history, seat blocks, reports. No campaigns, prospects or activity tracker.",
   },
   {
     role: "provisioning",
-    label: "Provisioning (New Tenant Creation)",
+    label: "Provisioning / Onboarding",
     description:
-      "Platform Setup → Tenants & Licenses: creates new tenants and their first admin.",
+      "Creates and disables tenants, sets up campaigns and campaign settings. No money, no customer data download.",
+  },
+  {
+    role: "noc",
+    label: "NOC / Network Operations",
+    description:
+      "Monitoring and troubleshooting: reports, activity tracker, view campaigns and prospects (view-only by default).",
+  },
+  {
+    role: "support",
+    label: "Support / Help Desk",
+    description:
+      "Read-only help: reports, activity tracker, view campaigns and prospects.",
   },
 ];
 
@@ -76,6 +82,26 @@ export default function GlobalStaffAccessTab({
       visible_tabs: [...defaults],
       capabilities: resolveGranularPermissions({ role: roleKey }),
     }));
+  }
+
+  // Ticking Create/Edit/Delete auto-ticks "view"; un-ticking "view" clears the rest of that block.
+  function toggleCapability(key, value) {
+    const VIEW_OF = {
+      campaigns_create: "campaigns_view", campaigns_edit: "campaigns_view", campaigns_delete: "campaigns_view",
+      campaign_settings_edit: "campaign_settings_view",
+      prospects_add: "prospects_view", prospects_edit: "prospects_view", prospects_delete: "prospects_view",
+    };
+    const CHILDREN = {
+      campaigns_view: ["campaigns_create", "campaigns_edit", "campaigns_delete"],
+      campaign_settings_view: ["campaign_settings_edit"],
+      prospects_view: ["prospects_add", "prospects_edit", "prospects_delete"],
+    };
+    setStaffForm((prev) => {
+      const caps = { ...prev.capabilities, [key]: value };
+      if (value && VIEW_OF[key]) caps[VIEW_OF[key]] = true;
+      if (!value && CHILDREN[key]) CHILDREN[key].forEach((k) => (caps[k] = false));
+      return { ...prev, capabilities: caps };
+    });
   }
 
   function handleLoadExistingStaff(userId) {
@@ -130,6 +156,8 @@ export default function GlobalStaffAccessTab({
           body: JSON.stringify({
             id: selectedStaffId,
             full_name: staffForm.full_name.trim(),
+            email: staffForm.email.trim().toLowerCase(),
+            ...(staffForm.password ? { password: staffForm.password } : {}),
             role: staffForm.role,
             tenant_id: null,
             visible_tabs: staffForm.visible_tabs,
@@ -302,14 +330,15 @@ export default function GlobalStaffAccessTab({
               }}
             >
               <option value="billing">billing (Global Billing)</option>
-              <option value="noc">noc (NOC (Support Team))</option>
+              <option value="noc">noc (NOC / Network Operations)</option>
+              <option value="support">support (Support / Help Desk)</option>
               <option value="provisioning">
                 provisioning (Global Provisioning)
               </option>
             </select>
           </label>
 
-          {!selectedStaffId && (
+          {(
             <>
               <label
                 style={{
@@ -319,9 +348,10 @@ export default function GlobalStaffAccessTab({
                   fontWeight: 600,
                 }}
               >
-                User ID *
+                User ID *{selectedStaffId ? " (fixed)" : ""}
                 <input
                   type="text"
+                  disabled={Boolean(selectedStaffId)}
                   placeholder="e.g. billing_global_1"
                   value={staffForm.user_id}
                   onChange={(e) =>
@@ -397,7 +427,7 @@ export default function GlobalStaffAccessTab({
                   fontWeight: 600,
                 }}
               >
-                Password *
+                {selectedStaffId ? "New Password (blank = keep)" : "Password *"}
                 <input
                   type="password"
                   placeholder="Min 6 chars"
@@ -409,7 +439,7 @@ export default function GlobalStaffAccessTab({
                     }))
                   }
                   minLength={6}
-                  required
+                  required={!selectedStaffId}
                   style={{
                     padding: "7px 9px",
                     borderRadius: 6,
@@ -503,61 +533,34 @@ export default function GlobalStaffAccessTab({
           <strong style={{ fontSize: 13 }}>
             Global Capabilities &amp; Options (All Tenants):
           </strong>
-          <div style={{ display: "grid", gap: 8 }}>
-            {GRANULAR_PERMISSIONS.map((perm) => {
-              const isGiven = Boolean(staffForm.capabilities?.[perm.key]);
-              return (
-                <div
-                  key={perm.key}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 12,
-                    flexWrap: "wrap",
-                    padding: "10px 12px",
-                    borderRadius: 6,
-                    background: "#ffffff",
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <div style={{ display: "grid", gap: 2 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700 }}>
-                      {perm.label}
-                    </span>
-                    <span style={{ fontSize: 11, color: "#64748b" }}>
-                      {perm.description}
-                    </span>
-                  </div>
-
-                  <select
-                    value={isGiven ? "given" : "not_given"}
-                    onChange={(e) => {
-                      const wantGiven = e.target.value === "given";
-                      setStaffForm((prev) => ({
-                        ...prev,
-                        capabilities: {
-                          ...prev.capabilities,
-                          [perm.key]: wantGiven,
-                        },
-                      }));
-                    }}
-                    style={{
-                      padding: "4px 8px",
-                      borderRadius: 5,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: isGiven ? "#166534" : "#991b1b",
-                      background: isGiven ? "#dcfce7" : "#fee2e2",
-                    }}
-                  >
-                    <option value="given">Access Given</option>
-                    <option value="not_given">Not Given</option>
-                  </select>
+          <div style={{ display: "grid", gap: 10 }}>
+            {Array.from(new Set(GRANULAR_PERMISSIONS.map((p) => p.group))).map((group) => (
+              <div
+                key={group}
+                style={{ padding: "8px 12px", borderRadius: 6, background: "#fff", border: "1px solid #e2e8f0" }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6, color: "#0f172a" }}>{group}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px" }}>
+                  {GRANULAR_PERMISSIONS.filter((p) => p.group === group).map((perm) => {
+                    const checked = Boolean(staffForm.capabilities?.[perm.key]);
+                    return (
+                      <label
+                        key={perm.key}
+                        title={perm.description || perm.label}
+                        style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, cursor: "pointer" }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => toggleCapability(perm.key, e.target.checked)}
+                        />
+                        {perm.label}
+                      </label>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </div>
 
