@@ -309,7 +309,7 @@ export function resolveVisibleTabsForProfile(prof) {
     resolved = resolved.filter((t) => !customHidden.has(t));
   }
 
-  if (isTenantAdminRole(normalizedRole)) {
+  if (isTenantAdminRole(normalizedRole) || normalizedRole === "super_admin") {
     resolved = resolved.filter((t) => t !== "Dialer");
   }
 
@@ -668,7 +668,7 @@ export default function HomePage() {
   }, [profile?.id, hasZeroLicenseForTenantAdmin, activeTab]);
 
   useEffect(() => {
-    if (isTenantAdmin && activeTab === "Dialer") {
+    if ((isTenantAdmin || profile?.role === "super_admin") && activeTab === "Dialer") {
       const fallbackTab = allowedTabs.includes("Campaigns")
         ? "Campaigns"
         : allowedTabs.includes("Prospects")
@@ -676,7 +676,7 @@ export default function HomePage() {
         : allowedTabs[0] || "Reports";
       setActiveTab(fallbackTab);
     }
-  }, [isTenantAdmin, activeTab, allowedTabs]);
+  }, [isTenantAdmin, profile?.role, activeTab, allowedTabs]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -1311,9 +1311,13 @@ export default function HomePage() {
           ? loadedTenants[0]?.id || ""
           : "");
 
-      const usersUrl = globalUser
-        ? "/api/tenant/users?scope=global"
-        : "/api/tenant/users";
+      // Super Admin / global staff: load ONLY the selected tenant's users + license.
+      const usersUrl =
+        (role === "super_admin" || globalUser) && effectiveScope
+          ? `/api/tenant/users?${globalUser ? "scope=global&" : ""}tenant_id=${encodeURIComponent(effectiveScope)}`
+          : globalUser
+          ? "/api/tenant/users?scope=global"
+          : "/api/tenant/users";
 
       const pParams = new URLSearchParams();
       pParams.set("include_archived", "1");
@@ -1351,6 +1355,27 @@ export default function HomePage() {
           setTenantInactivityMinutes(
             Number(uRes.data.tenant.inactivity_timeout_minutes)
           );
+        }
+
+        if (
+          (role === "super_admin" || globalUser) &&
+          effectiveScope &&
+          uRes.data?.tenant
+        ) {
+          // Tenant-scoped license for the tenant picked in the header bar.
+          const seats = Number(
+            uRes.data?.active_seats ?? uRes.data?.tenant?.max_licenses ?? 0
+          );
+          const usedSeats = computeBillableUsedSeats(
+            filteredTenantTeam,
+            uRes.data?.used_licenses ?? 0
+          );
+          setLicenseInfo({
+            used: usedSeats,
+            max: seats,
+            remaining: Math.max(0, seats - usedSeats),
+            overCapacity: Math.max(0, usedSeats - seats),
+          });
         }
 
         if (!globalUser && prof.tenant_id) {
@@ -1446,7 +1471,11 @@ export default function HomePage() {
           hasGlobalView ? selectedTenantScopeRef.current : ""
         ),
         safeJsonFetch(
-          isGlobalStaffProfile(prof)
+          hasGlobalView && selectedTenantScopeRef.current
+            ? `/api/tenant/users?${
+                isGlobalStaffProfile(prof) ? "scope=global&" : ""
+              }tenant_id=${encodeURIComponent(selectedTenantScopeRef.current)}`
+            : isGlobalStaffProfile(prof)
             ? "/api/tenant/users?scope=global"
             : "/api/tenant/users",
           {
@@ -1912,7 +1941,7 @@ export default function HomePage() {
 
           if (tab === "Dialer" && !canRoleMakeCalls(profile?.role)) {
             setStatusMessage(
-              "Tenant Admin does not have calling or dialer access."
+              "Tenant Admin and Super Admin do not have calling or dialer access."
             );
             return;
           }
