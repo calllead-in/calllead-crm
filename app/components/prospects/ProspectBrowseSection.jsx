@@ -297,7 +297,7 @@ export default function ProspectBrowseSection({
   const normalizedRole = String(profile?.role || "").trim().toLowerCase();
   const isAgent = normalizedRole === "agent";
   const isSuperAdmin = normalizedRole === "super_admin";
-  const canCall = !isTenantAdminRole(normalizedRole);
+  const canCall = !isTenantAdminRole(normalizedRole) && !isSuperAdmin; // Super Admin: no calling
   // Tenant Admin can transfer and unassign too (but cannot make calls and can
   // never receive leads - see allocationUsers).
   const canTransfer = !isAgent;
