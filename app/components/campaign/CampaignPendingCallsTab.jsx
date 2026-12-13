@@ -936,25 +936,13 @@ export default function CampaignPendingCallsTab({
         custom_fields: mergedCustom,
       };
 
-      // Record the call (duration + connected / not connected from the
-      // disposition) so reports and history count it. Never blocks saving.
-      let callLogPromise = Promise.resolve();
-      const logCall = () => {
-        if (!(mode === "save" && session?.access_token)) return Promise.resolve();
-        return (async () => {
-        try {
-          await safeJsonFetch("/api/calls", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({
-              ...(normalizedRole === "super_admin" && selectedTenantScope
-                ? { tenant_id: selectedTenantScope }
-                : {}),
+      // The call (duration + connected / not connected from the disposition)
+      // is recorded by the SAME request that saves the lead, so there is only
+      // one round trip. The server never fails the save if the log fails.
+      const callLogPayload =
+        mode === "save"
+          ? {
               project_id: lead.project_id || campaign?.id || null,
-              lead_id: lead.id,
               phone: safeDialedPhone || lead.phone,
               status: callStatusFromDisposition(
                 selectedDisposition,
@@ -964,13 +952,8 @@ export default function CampaignPendingCallsTab({
               disposition: selectedDisposition || null,
               notes: remark.trim() || null,
               duration_seconds: callDurationSec,
-            }),
-          });
-        } catch {
-          // call log is best-effort
-        }
-        })();
-      };
+            }
+          : null;
 
       if (session?.access_token) {
         const res = await safeJsonFetch("/api/leads", {
@@ -983,6 +966,7 @@ export default function CampaignPendingCallsTab({
             id: lead.id,
             lead_ids: [lead.id],
             ...patchPayload,
+            ...(callLogPayload ? { call_log: callLogPayload } : {}),
             ...(normalizedRole === "super_admin" && selectedTenantScope
               ? { tenant_id: selectedTenantScope }
               : {}),
@@ -994,8 +978,6 @@ export default function CampaignPendingCallsTab({
         }
       }
 
-      // Lead is saved -> log the call in the background (does not delay the next lead).
-      callLogPromise = logCall();
       onPatchLeads?.([lead.id], patchPayload);
 
       const currentIdx = filteredPendingLeads.findIndex((l) => l.id === lead.id);
@@ -1044,7 +1026,7 @@ export default function CampaignPendingCallsTab({
       // already on screen and local state was patched above.
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
       reloadTimerRef.current = setTimeout(() => {
-        callLogPromise.finally(() => onReloadAll?.());
+        onReloadAll?.();
       }, 3000);
       return true;
     } finally {
