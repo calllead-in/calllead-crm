@@ -195,11 +195,12 @@ export default function SignupPage() {
         return;
       }
 
+      // Never keep the password in browser storage.
       const nextPending = {
         company_name: cleanCompany,
         admin_name: cleanName,
         admin_email: cleanEmail,
-        admin_password: adminPassword,
+        admin_password: "",
       };
       setPendingSignup(nextPending);
       setResendCooldown(DEFAULT_RESEND_COOLDOWN_SEC);
@@ -368,7 +369,7 @@ export default function SignupPage() {
             </div>
             {completedSignup.credentials_email_sent ? (
               <div style={{ marginTop: 6, color: "#15803d" }}>
-                Your login details (URL, username, and password) and Platform
+                Your login details (URL and username) and Platform
                 User Guide have been sent to your email.
               </div>
             ) : (
@@ -402,7 +403,7 @@ export default function SignupPage() {
       ) : (
         <>
           <p style={{ margin: "8px 0 18px", fontSize: 13, color: "#475569" }}>
-            Verify your <strong>official work email</strong> first. Your tenant
+            Verify your <strong>email address</strong> (work email or Gmail / any personal email) first. Your tenant
             workspace, trial license block, and admin profile are created only
             after email validation succeeds.
           </p>
@@ -451,10 +452,10 @@ export default function SignupPage() {
               <label
                 style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}
               >
-                Official Admin Email (Work Domain Only)
+                Admin Email (Work or Gmail / personal)
                 <input
                   type="email"
-                  placeholder="name@yourcompany.com"
+                  placeholder="name@yourcompany.com or name@gmail.com"
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
                   required
