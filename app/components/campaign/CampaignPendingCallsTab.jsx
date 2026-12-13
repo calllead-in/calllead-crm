@@ -478,6 +478,8 @@ export default function CampaignPendingCallsTab({
   );
 
   // Claim unassigned leads for the calling agent; never reassign leads owned by someone else.
+  const reloadTimerRef = useRef(null);
+
   const ensureUnassignedLeadClaimed = useCallback(
     async (lead) => {
       if (!lead || !profile?.id) return lead;
@@ -936,7 +938,10 @@ export default function CampaignPendingCallsTab({
 
       // Record the call (duration + connected / not connected from the
       // disposition) so reports and history count it. Never blocks saving.
-      if (mode === "save" && session?.access_token) {
+      let callLogPromise = Promise.resolve();
+      const logCall = () => {
+        if (!(mode === "save" && session?.access_token)) return Promise.resolve();
+        return (async () => {
         try {
           await safeJsonFetch("/api/calls", {
             method: "POST",
@@ -964,7 +969,8 @@ export default function CampaignPendingCallsTab({
         } catch {
           // call log is best-effort
         }
-      }
+        })();
+      };
 
       if (session?.access_token) {
         const res = await safeJsonFetch("/api/leads", {
@@ -988,6 +994,8 @@ export default function CampaignPendingCallsTab({
         }
       }
 
+      // Lead is saved -> log the call in the background (does not delay the next lead).
+      callLogPromise = logCall();
       onPatchLeads?.([lead.id], patchPayload);
 
       const currentIdx = filteredPendingLeads.findIndex((l) => l.id === lead.id);
@@ -1032,7 +1040,12 @@ export default function CampaignPendingCallsTab({
         }
       }
 
-      await onReloadAll?.();
+      // PERF: refresh everything in the background (debounced) - the next lead is
+      // already on screen and local state was patched above.
+      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
+      reloadTimerRef.current = setTimeout(() => {
+        callLogPromise.finally(() => onReloadAll?.());
+      }, 3000);
       return true;
     } finally {
       savingCallRef.current = false;
