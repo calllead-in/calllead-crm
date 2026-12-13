@@ -4,6 +4,7 @@ import { isClosedStatusLike, isClosedStatusName } from "@/lib/dispositionConfig"
 import useCampaignStatuses from "@/lib/useCampaignStatuses";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
+import { GLOBAL_STAFF_ROLES, hasPermission } from "@/lib/accessControl";
 import { normalizeChannelTemplateRow } from "@/lib/commChannelHelper";
 import CampaignSettingsTab from "@/app/components/campaign/CampaignSettingsTab";
 import CampaignMembersTab from "@/app/components/campaign/CampaignMembersTab";
@@ -163,20 +164,28 @@ export default function CampaignsSection({
     isProvisioning ||
     Boolean(profile?.permissions?.manage_tenants);
 
-  const canManageCampaign = [
-    "super_admin",
-    "admin",
-    "manager",
-    "tenant_admin",
-    "supervisor",
-    "team_leader",
-    "team_lead",
-  ].includes(normalizedRole);
+  // Global staff (Provisioning / NOC / Support ...): every action is a per-user tick-box.
+  const isGlobalStaffRole = GLOBAL_STAFF_ROLES.has(normalizedRole);
+  const canManageCampaign = isGlobalStaffRole
+    ? hasPermission(profile, "campaigns_edit")
+    : [
+        "super_admin",
+        "admin",
+        "manager",
+        "tenant_admin",
+        "supervisor",
+        "team_leader",
+        "team_lead",
+      ].includes(normalizedRole);
+  const canCreateCampaign = isGlobalStaffRole
+    ? hasPermission(profile, "campaigns_create")
+    : canManageCampaign;
 
-  const canDeleteProject =
-    typeof canDeleteProjectProp === "boolean"
-      ? canDeleteProjectProp
-      : DELETE_PROJECT_ROLES.has(normalizedRole);
+  const canDeleteProject = isGlobalStaffRole
+    ? hasPermission(profile, "campaigns_delete")
+    : typeof canDeleteProjectProp === "boolean"
+    ? canDeleteProjectProp
+    : DELETE_PROJECT_ROLES.has(normalizedRole);
 
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
@@ -1117,7 +1126,7 @@ export default function CampaignsSection({
           )}
         </div>
 
-        {canManageCampaign && (
+        {canCreateCampaign && (
           <div
             style={{
               padding: 14,

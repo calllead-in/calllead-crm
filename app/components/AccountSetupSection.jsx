@@ -112,7 +112,9 @@ export default function AccountSetupSection({
     if ((isSuperAdmin || isGlobalStaff) && mode === "tenant") {
       return [
         { id: "user_config", label: "Tenant User Configuration" },
-        { id: "activity_tracker", label: "Activity Tracker" },
+        ...(isSuperAdmin || hasPermission(profile, "view_activity_tracker")
+          ? [{ id: "activity_tracker", label: "Activity Tracker" }]
+          : []),
         ...(isSuperAdmin
           ? [
               { id: "license_history", label: "License History" },
@@ -146,7 +148,7 @@ export default function AccountSetupSection({
         tabs.push({ id: "payment", label: "Payment (All Tenants)" });
       }
       // Billing reviews KYC and account activity; Provisioning only manages tenants.
-      if (normalizedRole !== "provisioning") {
+      if (hasPermission(profile, "view_activity_tracker")) {
         tabs.push({ id: "activity_tracker", label: "Account Activity" });
       }
       if (hasPermission(profile, "approve_kyc")) {
