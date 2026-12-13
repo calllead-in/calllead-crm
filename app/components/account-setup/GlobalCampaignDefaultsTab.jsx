@@ -1,112 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
-import { INDUSTRY_PRESET } from "@/lib/globalDefaultsPreset";
-import {
-  GlobalDispositionsEditor,
-  GlobalStatusesEditor,
-} from "./GlobalDispositionsEditor";
+import CampaignSettingsTab from "@/app/components/campaign/CampaignSettingsTab";
 
-// Industry-standard starter set lives in lib/globalDefaultsPreset.js.
-export const DEFAULT_GLOBAL_SETTINGS = {
-  scope: "all_tenants_new_campaigns",
-  super_admin_only: true,
-  allow_tenant_campaign_edit_later: true,
-  ...INDUSTRY_PRESET,
-};
-
-const VARIABLE_TOKENS = [
-  "{{customer_name}}",
-  "{{first_name}}",
-  "{{phone}}",
-  "{{email}}",
-  "{{campaign_name}}",
-  "{{agent_name}}",
-  "{{disposition}}",
-  "{{follow_up_at}}",
-  "{{remark}}",
-];
-
-function parseCommaList(raw) {
-  return String(raw || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-function ensureDefaultEmailField(fieldsList) {
-  const arr = Array.isArray(fieldsList) ? [...fieldsList] : [];
-  const hasEmail = arr.some(
-    (f) => String(f?.field_key || "").trim().toLowerCase() === "email"
-  );
-  if (hasEmail) return arr;
-  return [
-    {
-      field_key: "email",
-      label: "Email",
-      field_type: "email",
-      options: [],
-      is_editable: true,
-      allow_customer_edit: true,
-      is_displayed: true,
-    },
-    ...arr,
-  ];
-}
-
-function normalizeLoadedDefaults(raw) {
-  if (!raw || typeof raw !== "object") {
-    return { ...DEFAULT_GLOBAL_SETTINGS };
-  }
-
-  const dispositions =
-    Array.isArray(raw.dispositions) && raw.dispositions.length > 0
-      ? raw.dispositions
-      : DEFAULT_GLOBAL_SETTINGS.dispositions;
-
-  const statuses =
-    Array.isArray(raw.statuses) && raw.statuses.length > 0
-      ? raw.statuses
-      : DEFAULT_GLOBAL_SETTINGS.statuses;
-
-  const forms =
-    Array.isArray(raw.forms) && raw.forms.length > 0
-      ? raw.forms
-      : DEFAULT_GLOBAL_SETTINGS.forms;
-
-  const whatsapp_templates =
-    Array.isArray(raw.whatsapp_templates) && raw.whatsapp_templates.length > 0
-      ? raw.whatsapp_templates
-      : DEFAULT_GLOBAL_SETTINGS.whatsapp_templates;
-
-  const sms_templates =
-    Array.isArray(raw.sms_templates) && raw.sms_templates.length > 0
-      ? raw.sms_templates
-      : DEFAULT_GLOBAL_SETTINGS.sms_templates;
-
-  const email_templates =
-    Array.isArray(raw.email_templates) && raw.email_templates.length > 0
-      ? raw.email_templates
-      : DEFAULT_GLOBAL_SETTINGS.email_templates;
-
-  const loadedFields = Array.isArray(raw.call_fields) ? raw.call_fields : [];
-  const call_fields = ensureDefaultEmailField(
-    loadedFields.length > 0 ? loadedFields : DEFAULT_GLOBAL_SETTINGS.call_fields
-  );
-
-  return {
-    ...DEFAULT_GLOBAL_SETTINGS,
-    ...raw,
-    statuses,
-    dispositions,
-    forms,
-    whatsapp_templates,
-    sms_templates,
-    email_templates,
-    call_fields,
-  };
-}
+// Global Settings (Super Admin). This is the SAME screen tenants use inside a
+// campaign (Lead Status, Disposition, Campaign Field, Create Form, WhatsApp /
+// SMS / Email Templates), pointed at a hidden "global" record. Every change
+// saves immediately. New campaigns copy from it when they are created, and
+// tenant admins can edit their own copy later.
 
 export default function GlobalCampaignDefaultsTab({
   session,
@@ -115,435 +17,100 @@ export default function GlobalCampaignDefaultsTab({
   isActive,
   onNotify,
 }) {
-  const [globalSection, setGlobalSection] = useState("dispositions");
-  const [globalDispositions, setGlobalDispositions] = useState(
-    DEFAULT_GLOBAL_SETTINGS.dispositions
-  );
-  const [globalStatuses, setGlobalStatuses] = useState(DEFAULT_GLOBAL_SETTINGS.statuses);
-  const [newDispName, setNewDispName] = useState("");
-  const [newDispFollowUp, setNewDispFollowUp] = useState(false);
-  const [newDispSecondary, setNewDispSecondary] = useState("");
-  const [editingDispIndex, setEditingDispIndex] = useState(null);
-  const [editingDispSecondaryText, setEditingDispSecondaryText] = useState("");
+  const [info, setInfo] = useState(null); // { id, tenant_id }
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
+  const started = useRef(false);
 
-  const [globalForms, setGlobalForms] = useState(DEFAULT_GLOBAL_SETTINGS.forms);
-  const [newFormName, setNewFormName] = useState("");
-  const [newFormReasons, setNewFormReasons] = useState("");
-  const [newFormFieldLabel, setNewFormFieldLabel] = useState("");
-  const [newFormFieldType, setNewFormFieldType] = useState("text");
-  const [newFormCustomerEdit, setNewFormCustomerEdit] = useState(true);
-  const [editingFormIndex, setEditingFormIndex] = useState(null);
-  const [editingFormReasonsText, setEditingFormReasonsText] = useState("");
-
-  const [globalWaTemplates, setGlobalWaTemplates] = useState(
-    DEFAULT_GLOBAL_SETTINGS.whatsapp_templates
-  );
-  const [globalSmsTemplates, setGlobalSmsTemplates] = useState(
-    DEFAULT_GLOBAL_SETTINGS.sms_templates
-  );
-  const [globalEmailTemplates, setGlobalEmailTemplates] = useState(
-    DEFAULT_GLOBAL_SETTINGS.email_templates
+  const authHeaders = useCallback(
+    () => ({
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session?.access_token || ""}`,
+    }),
+    [session?.access_token]
   );
 
-  const [templateChannel, setTemplateChannel] = useState("whatsapp");
-  const [newTplName, setNewTplName] = useState("");
-  const [newTplSubject, setNewTplSubject] = useState("");
-  const [newTplBody, setNewTplBody] = useState("");
-  const [newTplVariableMode, setNewTplVariableMode] = useState(
-    "variable_and_fixed"
-  );
-  const [newTplFixedValue, setNewTplFixedValue] = useState("");
-  const [newTplCustomerEdit, setNewTplCustomerEdit] = useState(true);
-  const [editingTplKey, setEditingTplKey] = useState(null);
-
-  const [globalCallFields, setGlobalCallFields] = useState(
-    DEFAULT_GLOBAL_SETTINGS.call_fields
-  );
-  const [newCfLabel, setNewCfLabel] = useState("");
-  const [newCfKey, setNewCfKey] = useState("");
-  const [newCfType, setNewCfType] = useState("text");
-  const [newCfCustomerEdit, setNewCfCustomerEdit] = useState(true);
-  const [editingCfIndex, setEditingCfIndex] = useState(null);
-  const [savingGlobalDefaults, setSavingGlobalDefaults] = useState(false);
-
-  const applyDefaultsToState = useCallback((settingsObj) => {
-    const clean = normalizeLoadedDefaults(settingsObj);
-    setGlobalStatuses(clean.statuses);
-    setGlobalDispositions(clean.dispositions);
-    setGlobalForms(clean.forms);
-    setGlobalWaTemplates(clean.whatsapp_templates);
-    setGlobalSmsTemplates(clean.sms_templates);
-    setGlobalEmailTemplates(clean.email_templates);
-    setGlobalCallFields(clean.call_fields);
-    return clean;
-  }, []);
-
-  const loadGlobalDefaults = useCallback(async () => {
-    if (!isSuperAdmin) return;
-    let current = applyDefaultsToState(DEFAULT_GLOBAL_SETTINGS);
-
-    if (typeof window !== "undefined") {
-      try {
-        const cached = window.localStorage.getItem(
-          "s2c_global_campaign_defaults"
-        );
-        if (cached) {
-          current = applyDefaultsToState(JSON.parse(cached));
-        }
-      } catch {
-        // ignore storage parse error
-      }
-    }
-
-    if (!session?.access_token) return;
-    const res = await safeJsonFetch("/api/call-config?scope=global_defaults", {
-      cache: "no-store",
-      headers: { Authorization: `Bearer ${session.access_token}` },
+  const applyPreset = useCallback(async () => {
+    const res = await safeJsonFetch("/api/call-config", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ scope: "global_apply_preset" }),
     });
-    if (res.ok && res.data?.global_defaults) {
-      // Server is the source of truth; the browser cache is only a fallback.
-      const merged = applyDefaultsToState({
-        ...current,
-        ...res.data.global_defaults,
-      });
-      if (res.data?.source === "fallback") {
-        onNotify?.(
-          `⚠ ${
-            res.data?.warning ||
-            "Global defaults are not saved on the server yet."
-          } Click 'Save Global Settings' so new campaigns use them.`
-        );
+    if (!res.ok) throw new Error(res.data?.error || "Could not load the industry preset.");
+    return res.data;
+  }, [authHeaders]);
+
+  const fetchInfo = useCallback(
+    () =>
+      safeJsonFetch("/api/call-config?scope=global_defaults", {
+        cache: "no-store",
+        headers: authHeaders(),
+      }),
+    [authHeaders]
+  );
+
+  const load = useCallback(async () => {
+    if (!isSuperAdmin || !session?.access_token) return;
+    setBusy(true);
+    setError("");
+    try {
+      let res = await fetchInfo();
+      if (!res.ok) throw new Error(res.data?.error || "Could not load Global Settings.");
+      // First time (or still on the old format): load the industry preset once.
+      if (!res.data?.record_id || !res.data?.live) {
+        await applyPreset();
+        onNotify?.("Loaded the industry-standard preset into Global Settings.");
+        res = await fetchInfo();
+        if (!res.ok) throw new Error(res.data?.error || "Could not load Global Settings.");
       }
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(
-          "s2c_global_campaign_defaults",
-          JSON.stringify(merged)
-        );
-      }
+      if (!res.data?.record_id) throw new Error("Global settings record could not be created.");
+      setInfo({ id: res.data.record_id, tenant_id: res.data.tenant_id || "" });
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(e?.message || "Failed to load Global Settings.");
+    } finally {
+      setBusy(false);
     }
-  }, [isSuperAdmin, session?.access_token, applyDefaultsToState]);
+  }, [isSuperAdmin, session?.access_token, applyPreset, fetchInfo, onNotify]);
 
   useEffect(() => {
-    if (isSuperAdmin && isActive) {
-      loadGlobalDefaults();
+    if (isSuperAdmin && isActive && !started.current) {
+      started.current = true;
+      load();
     }
-  }, [isSuperAdmin, isActive, loadGlobalDefaults]);
+  }, [isSuperAdmin, isActive, load]);
+
+  async function handleReset() {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(
+        "Replace everything in Global Settings with the industry-standard preset? Existing campaigns are not affected."
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      await applyPreset();
+      onNotify?.("Industry preset loaded. New campaigns will use it.");
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(e?.message || "Failed to load preset.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (!isSuperAdmin) return null;
 
-  function handleResetToNewDefaults() {
-    const clean = applyDefaultsToState(DEFAULT_GLOBAL_SETTINGS);
-    setEditingDispIndex(null);
-    setEditingDispSecondaryText("");
-    setEditingFormIndex(null);
-    setEditingFormReasonsText("");
-    setEditingTplKey(null);
-    setEditingCfIndex(null);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(
-        "s2c_global_campaign_defaults",
-        JSON.stringify(clean)
-      );
-    }
-    onNotify?.(
-      "Loaded the industry-standard statuses, dispositions, forms, templates and fields. Click 'Save Global Settings' to persist."
-    );
-  }
-
-  function updateDispositionAtIndex(idx, patch) {
-    setGlobalDispositions((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, ...patch } : row))
-    );
-  }
-
-  function updateFormAtIndex(idx, patch) {
-    setGlobalForms((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, ...patch } : row))
-    );
-  }
-
-  function updateCallFieldAtIndex(idx, patch) {
-    setGlobalCallFields((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, ...patch } : row))
-    );
-  }
-
-  function startEditingDisposition(idx) {
-    const target = globalDispositions[idx];
-    setEditingDispIndex(idx);
-    setEditingDispSecondaryText((target?.secondary_options || []).join(", "));
-  }
-
-  function finishEditingDisposition(idx) {
-    const parsedSecondary = parseCommaList(editingDispSecondaryText);
-    updateDispositionAtIndex(idx, { secondary_options: parsedSecondary });
-    setEditingDispIndex(null);
-    setEditingDispSecondaryText("");
-  }
-
-  function startEditingForm(idx) {
-    const target = globalForms[idx];
-    setEditingFormIndex(idx);
-    setEditingFormReasonsText((target?.linked_dispositions || []).join(", "));
-  }
-
-  function finishEditingForm(idx) {
-    const parsedLinked = parseCommaList(editingFormReasonsText);
-    updateFormAtIndex(idx, { linked_dispositions: parsedLinked });
-    setEditingFormIndex(null);
-    setEditingFormReasonsText("");
-  }
-
-  async function handleSaveGlobalDefaults(e) {
-    e?.preventDefault?.();
-    if (!isSuperAdmin) return;
-    setSavingGlobalDefaults(true);
-    try {
-      const finalizedDispositions = globalDispositions.map((row, i) =>
-        editingDispIndex === i
-          ? {
-              ...row,
-              secondary_options: parseCommaList(editingDispSecondaryText),
-            }
-          : row
-      );
-      const finalizedForms = globalForms.map((row, i) =>
-        editingFormIndex === i
-          ? { ...row, linked_dispositions: parseCommaList(editingFormReasonsText) }
-          : row
-      );
-      const finalizedCallFields = ensureDefaultEmailField(globalCallFields);
-
-      setGlobalDispositions(finalizedDispositions);
-      setGlobalForms(finalizedForms);
-      setGlobalCallFields(finalizedCallFields);
-      setEditingDispIndex(null);
-      setEditingDispSecondaryText("");
-      setEditingFormIndex(null);
-      setEditingFormReasonsText("");
-      setEditingTplKey(null);
-      setEditingCfIndex(null);
-
-      const payload = {
-        scope: "global_defaults",
-        tenant_scope: "all_tenants",
-        apply_to_new_campaigns_only: true,
-        allow_tenant_campaign_edit_later: true,
-        updated_by_role: "super_admin",
-        updated_by_email: profile?.email || session?.user?.email || "",
-        statuses: globalStatuses,
-        dispositions: finalizedDispositions,
-        forms: finalizedForms,
-        whatsapp_templates: globalWaTemplates,
-        sms_templates: globalSmsTemplates,
-        email_templates: globalEmailTemplates,
-        call_fields: finalizedCallFields,
-      };
-
-      let res = null;
-      if (session?.access_token) {
-        res = await safeJsonFetch("/api/call-config", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) {
-          onNotify?.(
-            res.data?.error || "Failed to save Global Campaign Settings."
-          );
-          return;
-        }
-      }
-
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(
-          "s2c_global_campaign_defaults",
-          JSON.stringify(payload)
-        );
-      }
-
-      const saved = res?.data?.global_defaults || payload;
-      const n = (k) => (Array.isArray(saved?.[k]) ? saved[k].length : 0);
-      onNotify?.(
-        `Saved & verified on server: ${n("statuses")} statuses, ${n("dispositions")} dispositions, ${n(
-          "forms"
-        )} forms, ${n("whatsapp_templates")} WhatsApp / ${n(
-          "sms_templates"
-        )} SMS / ${n("email_templates")} Email templates, ${n(
-          "call_fields"
-        )} fields. New campaigns will use these defaults.`
-      );
-    } finally {
-      setSavingGlobalDefaults(false);
-    }
-  }
-
-  function handleAddGlobalDisposition(e) {
-    e.preventDefault();
-    const name = newDispName.trim();
-    if (!name) return;
-    const secondaryOptions = parseCommaList(newDispSecondary);
-    setGlobalDispositions((prev) => [
-      ...prev,
-      {
-        name,
-        requires_followup: Boolean(newDispFollowUp),
-        secondary_options: secondaryOptions,
-      },
-    ]);
-    setNewDispName("");
-    setNewDispFollowUp(false);
-    setNewDispSecondary("");
-  }
-
-  function handleAddGlobalForm(e) {
-    e.preventDefault();
-    const name = newFormName.trim();
-    const fieldLabel = newFormFieldLabel.trim() || "Notes / Reason";
-    if (!name) return;
-    const linked = parseCommaList(newFormReasons);
-    const fieldKey = fieldLabel
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "");
-    setGlobalForms((prev) => [
-      ...prev,
-      {
-        id: `global-form-${Date.now()}`,
-        name,
-        linked_dispositions: linked,
-        fields: [
-          {
-            key: fieldKey || "custom_note",
-            label: fieldLabel,
-            field_type: newFormFieldType,
-            options: [],
-            allow_customer_edit: Boolean(newFormCustomerEdit),
-          },
-        ],
-      },
-    ]);
-    setNewFormName("");
-    setNewFormReasons("");
-    setNewFormFieldLabel("");
-    setNewFormFieldType("text");
-    setNewFormCustomerEdit(true);
-  }
-
-  function insertVariableIntoTemplate(token) {
-    if (templateChannel === "email" && !newTplBody && newTplSubject) {
-      setNewTplSubject((prev) => `${prev ? `${prev} ` : ""}${token}`);
-      return;
-    }
-    setNewTplBody((prev) => `${prev ? `${prev} ` : ""}${token}`);
-  }
-
-  function handleAddChannelTemplate(e) {
-    e.preventDefault();
-    const name = newTplName.trim();
-    const body = newTplBody.trim();
-    const subject = newTplSubject.trim();
-    if (!name || !body) return;
-
-    const baseItem = {
-      id: `global-${templateChannel}-${Date.now()}`,
-      name,
-      body,
-      variable_mode: newTplVariableMode,
-      fixed_value: newTplFixedValue.trim(),
-      allow_customer_edit: Boolean(newTplCustomerEdit),
-    };
-
-    if (templateChannel === "whatsapp") {
-      setGlobalWaTemplates((prev) => [...prev, baseItem]);
-    } else if (templateChannel === "sms") {
-      setGlobalSmsTemplates((prev) => [...prev, baseItem]);
-    } else {
-      setGlobalEmailTemplates((prev) => [
-        ...prev,
-        {
-          ...baseItem,
-          subject: subject || "Follow-up regarding {{campaign_name}}",
-        },
-      ]);
-    }
-
-    setNewTplName("");
-    setNewTplSubject("");
-    setNewTplBody("");
-    setNewTplFixedValue("");
-    setNewTplCustomerEdit(true);
-  }
-
-  function handleAddGlobalCallField(e) {
-    e.preventDefault();
-    const label = newCfLabel.trim();
-    if (!label) return;
-    const key =
-      newCfKey.trim() ||
-      label
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_|_$/g, "");
-    setGlobalCallFields((prev) => [
-      ...prev,
-      {
-        field_key: key || `field_${Date.now()}`,
-        label,
-        field_type: newCfType,
-        options: [],
-        is_editable: true,
-        allow_customer_edit: Boolean(newCfCustomerEdit),
-        is_displayed: true,
-      },
-    ]);
-    setNewCfLabel("");
-    setNewCfKey("");
-    setNewCfType("text");
-    setNewCfCustomerEdit(true);
-  }
-
-  const activeTemplatesList =
-    templateChannel === "whatsapp"
-      ? globalWaTemplates
-      : templateChannel === "sms"
-      ? globalSmsTemplates
-      : globalEmailTemplates;
-
-  const setActiveTemplatesList =
-    templateChannel === "whatsapp"
-      ? setGlobalWaTemplates
-      : templateChannel === "sms"
-      ? setGlobalSmsTemplates
-      : setGlobalEmailTemplates;
-
-  function updateTemplateAtIndex(idx, patch) {
-    setActiveTemplatesList((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, ...patch } : row))
-    );
-  }
-
-  const totalTemplatesCount =
-    globalWaTemplates.length +
-    globalSmsTemplates.length +
-    globalEmailTemplates.length;
-
   return (
-    <div
-      style={{
-        padding: 20,
-        borderRadius: 12,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
-        display: "grid",
-        gap: 16,
-      }}
-    >
+    <div style={{ display: "grid", gap: 12 }}>
       <div
         style={{
+          padding: 16,
+          border: "1px solid #cbd5e1",
+          borderRadius: 10,
+          background: "#ffffff",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -556,970 +123,52 @@ export default function GlobalCampaignDefaultsTab({
             Global Campaign Defaults — Super Admin Only (All Tenants · New Campaigns)
           </h3>
           <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
-            Visible and editable by Super Admin only. Saving updates defaults for
-            all tenants so newly created tenants and new campaigns automatically
-            receive these lead statuses, dispositions (with call result and status links), forms, WhatsApp/SMS/Email templates, and
-            fields (including Email &amp; Date), and can edit them later inside
-            their respective campaign.
+            Same screens as a campaign&apos;s settings. Every change saves
+            immediately; each new campaign gets a copy of these lead statuses,
+            dispositions, forms, templates and fields, and its admin can edit
+            them later. Existing campaigns are not changed.
           </p>
         </div>
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            onClick={handleResetToNewDefaults}
-            style={{
-              padding: "8px 12px",
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              color: "#0f172a",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
-          >
-            Load New Defaults
-          </button>
-
-          <button
-            type="button"
-            disabled={savingGlobalDefaults}
-            onClick={handleSaveGlobalDefaults}
-            style={{
-              padding: "8px 16px",
-              borderRadius: 8,
-              border: "1px solid #15803d",
-              background: "#16a34a",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 13,
-              cursor: "pointer",
-            }}
-          >
-            {savingGlobalDefaults ? "Saving..." : "Save Global Settings"}
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handleReset}
+          style={{
+            padding: "8px 12px",
+            borderRadius: 8,
+            border: "1px solid #cbd5e1",
+            background: "#f8fafc",
+            color: "#0f172a",
+            fontWeight: 700,
+            fontSize: 12.5,
+            cursor: "pointer",
+          }}
+        >
+          {busy ? "Working..." : "Reset to Industry Preset"}
+        </button>
       </div>
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {[
-          { id: "statuses", label: `Lead Status (${globalStatuses.length})` },
-          {
-            id: "dispositions",
-            label: `Dispositions (${globalDispositions.length})`,
-          },
-          { id: "forms", label: `Forms (${globalForms.length})` },
-          {
-            id: "whatsapp_templates",
-            label: `Templates (${totalTemplatesCount} · WA ${globalWaTemplates.length} / SMS ${globalSmsTemplates.length} / Email ${globalEmailTemplates.length})`,
-          },
-          {
-            id: "call_fields",
-            label: `Custom Fields (${globalCallFields.length})`,
-          },
-        ].map((sub) => (
-          <button
-            key={sub.id}
-            type="button"
-            onClick={() => setGlobalSection(sub.id)}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border:
-                globalSection === sub.id
-                  ? "1px solid #0f172a"
-                  : "1px solid #cbd5e1",
-              background: globalSection === sub.id ? "#0f172a" : "#f8fafc",
-              color: globalSection === sub.id ? "#ffffff" : "#334155",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
-          >
-            {sub.label}
+      {error && (
+        <div style={{ padding: 10, borderRadius: 8, background: "#fef2f2", color: "#991b1b", fontSize: 13 }}>
+          {error}{" "}
+          <button type="button" onClick={load} style={{ cursor: "pointer" }}>
+            Retry
           </button>
-        ))}
-      </div>
+        </div>
+      )}
 
-      {globalSection === "statuses" && (
-        <GlobalStatusesEditor
-          statuses={globalStatuses}
-          setStatuses={setGlobalStatuses}
-          setDispositions={setGlobalDispositions}
+      {info?.id && (
+        <CampaignSettingsTab
+          key={`${info.id}-${version}`}
+          globalMode
+          session={session}
+          profile={profile}
+          selectedTenantScope={info.tenant_id}
+          campaign={{ id: info.id, name: "Global Defaults", tenant_id: info.tenant_id }}
+          canManageCampaign
+          onReloadAll={() => {}}
           onNotify={onNotify}
         />
-      )}
-
-      {globalSection === "dispositions" && (
-        <GlobalDispositionsEditor
-          dispositions={globalDispositions}
-          setDispositions={setGlobalDispositions}
-          statuses={globalStatuses}
-          onRenameDisposition={(oldName, newName) =>
-            setGlobalForms((prev) =>
-              prev.map((f) => ({
-                ...f,
-                linked_dispositions: (f.linked_dispositions || []).map((n) =>
-                  n === oldName ? newName : n
-                ),
-              }))
-            )
-          }
-          onNotify={onNotify}
-        />
-      )}
-
-      {globalSection === "forms" && (
-        <div style={{ display: "grid", gap: 12 }}>
-          <form
-            onSubmit={handleAddGlobalForm}
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              alignItems: "center",
-            }}
-          >
-            <input
-              placeholder="Form name (e.g. Follow-Up Reason Form)"
-              value={newFormName}
-              onChange={(e) => setNewFormName(e.target.value)}
-              required
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            />
-            <input
-              placeholder="Trigger dispositions (comma separated)"
-              value={newFormReasons}
-              onChange={(e) => setNewFormReasons(e.target.value)}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                minWidth: 220,
-              }}
-            />
-            <input
-              placeholder="Field label (e.g. Next Call Date)"
-              value={newFormFieldLabel}
-              onChange={(e) => setNewFormFieldLabel(e.target.value)}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            />
-            <select
-              value={newFormFieldType}
-              onChange={(e) => setNewFormFieldType(e.target.value)}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            >
-              <option value="text">Text</option>
-              <option value="email">Email</option>
-              <option value="number">Number</option>
-              <option value="date">Date</option>
-            </select>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
-              <input
-                type="checkbox"
-                checked={newFormCustomerEdit}
-                onChange={(e) => setNewFormCustomerEdit(e.target.checked)}
-              />{" "}
-              Editable in campaign later
-            </label>
-            <button
-              type="submit"
-              style={{
-                padding: "7px 13px",
-                borderRadius: 6,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-            >
-              + Add Form
-            </button>
-          </form>
-
-          <div style={{ display: "grid", gap: 8 }}>
-            {globalForms.map((fm, idx) => {
-              const isEditing = editingFormIndex === idx;
-              const firstField = fm.fields?.[0] || {
-                key: "reason_or_notes",
-                label: "Reason / Call Summary",
-                field_type: "text",
-                options: [],
-                allow_customer_edit: true,
-              };
-              return (
-                <div
-                  key={fm.id || idx}
-                  style={{
-                    padding: "10px 12px",
-                    borderRadius: 7,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "grid",
-                    gap: 8,
-                    fontSize: 12.5,
-                  }}
-                >
-                  {isEditing ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                      }}
-                    >
-                      <input
-                        value={fm.name}
-                        onChange={(e) =>
-                          updateFormAtIndex(idx, { name: e.target.value })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      />
-                      <input
-                        value={editingFormReasonsText}
-                        onChange={(e) =>
-                          setEditingFormReasonsText(e.target.value)
-                        }
-                        placeholder="Dispositions (comma separated)"
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                          minWidth: 200,
-                        }}
-                      />
-                      <input
-                        value={firstField.label}
-                        onChange={(e) =>
-                          updateFormAtIndex(idx, {
-                            fields: [
-                              { ...firstField, label: e.target.value },
-                              ...(fm.fields || []).slice(1),
-                            ],
-                          })
-                        }
-                        placeholder="Field label"
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      />
-                      <select
-                        value={firstField.field_type || "text"}
-                        onChange={(e) =>
-                          updateFormAtIndex(idx, {
-                            fields: [
-                              { ...firstField, field_type: e.target.value },
-                              ...(fm.fields || []).slice(1),
-                            ],
-                          })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      >
-                        <option value="text">Text</option>
-                        <option value="email">Email</option>
-                        <option value="number">Number</option>
-                        <option value="date">Date</option>
-                      </select>
-                      <label style={{ fontSize: 12, fontWeight: 600 }}>
-                        <input
-                          type="checkbox"
-                          checked={firstField.allow_customer_edit !== false}
-                          onChange={(e) =>
-                            updateFormAtIndex(idx, {
-                              fields: [
-                                {
-                                  ...firstField,
-                                  allow_customer_edit: e.target.checked,
-                                },
-                                ...(fm.fields || []).slice(1),
-                              ],
-                            })
-                          }
-                        />{" "}
-                        Editable in campaign later
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => finishEditingForm(idx)}
-                        style={{
-                          padding: "4px 10px",
-                          borderRadius: 5,
-                          border: "1px solid #15803d",
-                          background: "#16a34a",
-                          color: "#ffffff",
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Done
-                      </button>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <div>
-                        <strong>{fm.name}</strong>
-                        {(fm.linked_dispositions || []).length > 0
-                          ? ` · For: ${fm.linked_dispositions.join(", ")}`
-                          : " · All dispositions"}
-                        {" · "}
-                        Fields:{" "}
-                        {(fm.fields || [])
-                          .map((f) => `${f.label} (${f.field_type || "text"})`)
-                          .join(", ")}
-                      </div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => startEditingForm(idx)}
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 5,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            color: "#0f172a",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setGlobalForms((prev) =>
-                              prev.filter((_, i) => i !== idx)
-                            )
-                          }
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 5,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#b91c1c",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {globalSection === "whatsapp_templates" && (
-        <div style={{ display: "grid", gap: 12 }}>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {[
-              {
-                id: "whatsapp",
-                label: `WhatsApp (${globalWaTemplates.length})`,
-              },
-              { id: "sms", label: `SMS (${globalSmsTemplates.length})` },
-              {
-                id: "email",
-                label: `Email (${globalEmailTemplates.length})`,
-              },
-            ].map((ch) => (
-              <button
-                key={ch.id}
-                type="button"
-                onClick={() => {
-                  setTemplateChannel(ch.id);
-                  setEditingTplKey(null);
-                }}
-                style={{
-                  padding: "5px 11px",
-                  borderRadius: 6,
-                  border:
-                    templateChannel === ch.id
-                      ? "1px solid #1d4ed8"
-                      : "1px solid #cbd5e1",
-                  background: templateChannel === ch.id ? "#eff6ff" : "#ffffff",
-                  color: templateChannel === ch.id ? "#1d4ed8" : "#334155",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
-              >
-                {ch.label}
-              </button>
-            ))}
-          </div>
-
-          <form
-            onSubmit={handleAddChannelTemplate}
-            style={{ display: "grid", gap: 8, maxWidth: 680 }}
-          >
-            <input
-              placeholder={`Template name (e.g. Default ${templateChannel.toUpperCase()} Follow-Up)`}
-              value={newTplName}
-              onChange={(e) => setNewTplName(e.target.value)}
-              required
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            />
-
-            {templateChannel === "email" && (
-              <input
-                placeholder="Email subject (supports {{customer_name}}, {{campaign_name}})"
-                value={newTplSubject}
-                onChange={(e) => setNewTplSubject(e.target.value)}
-                style={{
-                  padding: "7px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
-              />
-            )}
-
-            <div
-              style={{
-                display: "flex",
-                gap: 8,
-                flexWrap: "wrap",
-                alignItems: "center",
-              }}
-            >
-              <label style={{ fontSize: 12, fontWeight: 600 }}>
-                Value Mode:{" "}
-                <select
-                  value={newTplVariableMode}
-                  onChange={(e) => setNewTplVariableMode(e.target.value)}
-                  style={{
-                    padding: "5px 8px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
-                >
-                  <option value="variable_and_fixed">
-                    Variable + Fixed Value
-                  </option>
-                  <option value="variable_only">Variable Only</option>
-                  <option value="fixed_only">Fixed Value Only</option>
-                </select>
-              </label>
-
-              <input
-                placeholder="Fixed value / tag (optional)"
-                value={newTplFixedValue}
-                onChange={(e) => setNewTplFixedValue(e.target.value)}
-                style={{
-                  padding: "5px 8px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  minWidth: 180,
-                }}
-              />
-
-              <label style={{ fontSize: 12, fontWeight: 600 }}>
-                <input
-                  type="checkbox"
-                  checked={newTplCustomerEdit}
-                  onChange={(e) => setNewTplCustomerEdit(e.target.checked)}
-                />{" "}
-                Editable in campaign later
-              </label>
-            </div>
-
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {VARIABLE_TOKENS.map((tok) => (
-                <button
-                  key={tok}
-                  type="button"
-                  onClick={() => insertVariableIntoTemplate(tok)}
-                  style={{
-                    padding: "2px 7px",
-                    borderRadius: 5,
-                    border: "1px solid #cbd5e1",
-                    background: "#f8fafc",
-                    color: "#0f172a",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  + {tok}
-                </button>
-              ))}
-            </div>
-
-            <textarea
-              rows={3}
-              placeholder={`Template ${templateChannel.toUpperCase()} message body...`}
-              value={newTplBody}
-              onChange={(e) => setNewTplBody(e.target.value)}
-              required
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            />
-            <div>
-              <button
-                type="submit"
-                style={{
-                  padding: "7px 13px",
-                  borderRadius: 6,
-                  border: "1px solid #1d4ed8",
-                  background: "#2563eb",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
-              >
-                + Add {templateChannel.toUpperCase()} Template
-              </button>
-            </div>
-          </form>
-
-          <div style={{ display: "grid", gap: 8 }}>
-            {activeTemplatesList.map((tpl, idx) => {
-              const rowKey = `${templateChannel}-${idx}`;
-              const isEditing = editingTplKey === rowKey;
-              return (
-                <div
-                  key={tpl.id || idx}
-                  style={{
-                    padding: "10px 12px",
-                    borderRadius: 7,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "grid",
-                    gap: 8,
-                    fontSize: 12.5,
-                  }}
-                >
-                  {isEditing ? (
-                    <div style={{ display: "grid", gap: 8, maxWidth: 680 }}>
-                      <input
-                        value={tpl.name}
-                        onChange={(e) =>
-                          updateTemplateAtIndex(idx, { name: e.target.value })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      />
-                      {templateChannel === "email" && (
-                        <input
-                          value={tpl.subject || ""}
-                          placeholder="Subject"
-                          onChange={(e) =>
-                            updateTemplateAtIndex(idx, {
-                              subject: e.target.value,
-                            })
-                          }
-                          style={{
-                            padding: "6px 8px",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                          }}
-                        />
-                      )}
-                      <textarea
-                        rows={3}
-                        value={tpl.body}
-                        onChange={(e) =>
-                          updateTemplateAtIndex(idx, { body: e.target.value })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      />
-                      <label style={{ fontSize: 12, fontWeight: 600 }}>
-                        <input
-                          type="checkbox"
-                          checked={tpl.allow_customer_edit !== false}
-                          onChange={(e) =>
-                            updateTemplateAtIndex(idx, {
-                              allow_customer_edit: e.target.checked,
-                            })
-                          }
-                        />{" "}
-                        Editable in campaign later
-                      </label>
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => setEditingTplKey(null)}
-                          style={{
-                            padding: "4px 10px",
-                            borderRadius: 5,
-                            border: "1px solid #15803d",
-                            background: "#16a34a",
-                            color: "#ffffff",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Done
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ display: "grid", gap: 3 }}>
-                        <strong>
-                          [{templateChannel.toUpperCase()}] {tpl.name}
-                        </strong>
-                        {templateChannel === "email" && tpl.subject && (
-                          <span style={{ color: "#334155", fontWeight: 600 }}>
-                            Subject: {tpl.subject}
-                          </span>
-                        )}
-                        <span style={{ color: "#475569" }}>{tpl.body}</span>
-                        <span style={{ fontSize: 11, color: "#64748b" }}>
-                          Mode: {tpl.variable_mode || "variable_and_fixed"}
-                          {tpl.fixed_value
-                            ? ` · Fixed: ${tpl.fixed_value}`
-                            : ""}{" "}
-                          ·{" "}
-                          {tpl.allow_customer_edit !== false
-                            ? "Editable in campaign later"
-                            : "Fixed"}
-                        </span>
-                      </div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => setEditingTplKey(rowKey)}
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 5,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            color: "#0f172a",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveTemplatesList((prev) =>
-                              prev.filter((_, i) => i !== idx)
-                            )
-                          }
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 5,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#b91c1c",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {globalSection === "call_fields" && (
-        <div style={{ display: "grid", gap: 12 }}>
-          <form
-            onSubmit={handleAddGlobalCallField}
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              alignItems: "center",
-            }}
-          >
-            <input
-              placeholder="Field label (e.g. Email / Follow-Up Date)"
-              value={newCfLabel}
-              onChange={(e) => setNewCfLabel(e.target.value)}
-              required
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            />
-            <input
-              placeholder="Field key (optional)"
-              value={newCfKey}
-              onChange={(e) => setNewCfKey(e.target.value)}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            />
-            <select
-              value={newCfType}
-              onChange={(e) => setNewCfType(e.target.value)}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            >
-              <option value="text">Text</option>
-              <option value="email">Email</option>
-              <option value="number">Number</option>
-              <option value="date">Date</option>
-            </select>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
-              <input
-                type="checkbox"
-                checked={newCfCustomerEdit}
-                onChange={(e) => setNewCfCustomerEdit(e.target.checked)}
-              />{" "}
-              Editable in campaign later
-            </label>
-            <button
-              type="submit"
-              style={{
-                padding: "7px 13px",
-                borderRadius: 6,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-            >
-              + Add Custom Field
-            </button>
-          </form>
-
-          <div style={{ display: "grid", gap: 8 }}>
-            {globalCallFields.map((cf, idx) => {
-              const isEditing = editingCfIndex === idx;
-              const isDefaultEmail =
-                String(cf.field_key || "").toLowerCase() === "email";
-              return (
-                <div
-                  key={`${cf.field_key}-${idx}`}
-                  style={{
-                    padding: "10px 12px",
-                    borderRadius: 7,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "grid",
-                    gap: 8,
-                    fontSize: 12.5,
-                  }}
-                >
-                  {isEditing ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                      }}
-                    >
-                      <input
-                        value={cf.label}
-                        onChange={(e) =>
-                          updateCallFieldAtIndex(idx, { label: e.target.value })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      />
-                      <input
-                        value={cf.field_key || ""}
-                        disabled={isDefaultEmail}
-                        onChange={(e) =>
-                          updateCallFieldAtIndex(idx, {
-                            field_key: e.target.value,
-                          })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      />
-                      <select
-                        value={cf.field_type || "text"}
-                        onChange={(e) =>
-                          updateCallFieldAtIndex(idx, {
-                            field_type: e.target.value,
-                          })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      >
-                        <option value="text">Text</option>
-                        <option value="email">Email</option>
-                        <option value="number">Number</option>
-                        <option value="date">Date</option>
-                      </select>
-                      <label style={{ fontSize: 12, fontWeight: 600 }}>
-                        <input
-                          type="checkbox"
-                          checked={cf.allow_customer_edit !== false}
-                          onChange={(e) =>
-                            updateCallFieldAtIndex(idx, {
-                              allow_customer_edit: e.target.checked,
-                              is_editable: e.target.checked,
-                            })
-                          }
-                        />{" "}
-                        Editable in campaign later
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setEditingCfIndex(null)}
-                        style={{
-                          padding: "4px 10px",
-                          borderRadius: 5,
-                          border: "1px solid #15803d",
-                          background: "#16a34a",
-                          color: "#ffffff",
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Done
-                      </button>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <div>
-                        <strong>{cf.label}</strong> <code>({cf.field_key})</code>{" "}
-                        · {cf.field_type}
-                        {isDefaultEmail ? " · Default Email Field" : ""}
-                        {cf.allow_customer_edit !== false
-                          ? " · Editable in campaign later"
-                          : ""}
-                      </div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => setEditingCfIndex(idx)}
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 5,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            color: "#0f172a",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Edit
-                        </button>
-                        {!isDefaultEmail && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setGlobalCallFields((prev) =>
-                                prev.filter((_, i) => i !== idx)
-                              )
-                            }
-                            style={{
-                              padding: "3px 8px",
-                              borderRadius: 5,
-                              border: "1px solid #fecaca",
-                              background: "#fef2f2",
-                              color: "#b91c1c",
-                              fontSize: 11.5,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Remove
-                          </button> 
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
       )}
     </div>
   );
