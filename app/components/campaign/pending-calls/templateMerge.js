@@ -26,6 +26,17 @@ export function applyTemplateMergeTokens(text, tokenMap = {}) {
     }
   }
 
+  // Leads only store one customer name: first_name-style placeholders use it.
+  const customerNameVal =
+    normalizedMap.get("customer_name") ?? normalizedMap.get("name");
+  if (customerNameVal !== undefined) {
+    for (const alias of ["first_name", "firstname", "full_name", "fullname", "customer"]) {
+      if (!normalizedMap.has(alias) || !normalizedMap.get(alias)) {
+        normalizedMap.set(alias, customerNameVal);
+      }
+    }
+  }
+
   return out.replace(
     /\{\{\s*([^{}]+?)\s*\}\}|\{\s*([^{}]+?)\s*\}|\[\[\s*([^\[\]]+?)\s*\]\]|%([a-zA-Z0-9_.-]+)%/g,
     (match, k1, k2, k3, k4) => {

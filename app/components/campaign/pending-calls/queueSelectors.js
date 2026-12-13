@@ -11,7 +11,9 @@ export const CALL_ALLOWED_ROLES = new Set([
 ]);
 
 export function canRoleMakePendingCalls(role) {
-  return CALL_ALLOWED_ROLES.has(String(role || "").trim().toLowerCase());
+  const r = String(role || "").trim().toLowerCase();
+  if (r === "super_admin" || r === "superadmin") return false;
+  return CALL_ALLOWED_ROLES.has(r);
 }
 
 export function isManagerLikeRole(role) {
