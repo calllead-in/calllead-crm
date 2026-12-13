@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+import { globalStaffDenied } from "@/lib/accessControl";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { fetchAllRows } from "@/lib/fetchAllRows";
@@ -496,6 +497,13 @@ export async function GET(req) {
         { status: caller?.status || 401 }
       );
     }
+    {
+      const msg =
+      globalStaffDenied(caller.profile, "prospects_view") &&
+      globalStaffDenied(caller.profile, "view_reports") &&
+      globalStaffDenied(caller.profile, "campaigns_view");
+      if (msg) return NextResponse.json({ error: msg }, { status: 403 });
+    }
 
     const { user, profile } = caller;
     const role = normalizeRole(profile?.role);
@@ -635,6 +643,10 @@ export async function POST(req) {
         { error: caller?.error || "Unauthorized" },
         { status: caller?.status || 401 }
       );
+    }
+    {
+      const msg = globalStaffDenied(caller.profile, "prospects_add");
+      if (msg) return NextResponse.json({ error: msg }, { status: 403 });
     }
 
     const { user, profile } = caller;
@@ -841,6 +853,10 @@ export async function PATCH(req) {
         { error: caller?.error || "Unauthorized" },
         { status: caller?.status || 401 }
       );
+    }
+    {
+      const msg = globalStaffDenied(caller.profile, "prospects_edit");
+      if (msg) return NextResponse.json({ error: msg }, { status: 403 });
     }
 
     const { user, profile } = caller;
@@ -1075,6 +1091,10 @@ export async function DELETE(req) {
         { error: caller?.error || "Unauthorized" },
         { status: caller?.status || 401 }
       );
+    }
+    {
+      const msg = globalStaffDenied(caller.profile, "prospects_delete");
+      if (msg) return NextResponse.json({ error: msg }, { status: 403 });
     }
 
     const { user, profile } = caller;
