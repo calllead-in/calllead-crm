@@ -9,7 +9,7 @@ import {
   getDescendantUserIds,
   isTenantAdminRole,
 } from "@/lib/hierarchy";
-import {
+import { 
   GLOBAL_STAFF_ROLES,
   hasPermission,
   isGlobalStaffProfile,
