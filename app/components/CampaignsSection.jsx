@@ -118,6 +118,7 @@ export default function CampaignsSection({
   canDeleteProject: canDeleteProjectProp,
   selectedTenantScope,
   onChangeTenantScope,
+  hideTenantPicker = false,
   activeProjects = [],
   allProjects = [],
   selectedProjectId,
@@ -179,6 +180,10 @@ export default function CampaignsSection({
 
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
+  // A different tenant means different campaigns: leave any open campaign.
+  useEffect(() => {
+    setIsWorkspaceOpen(false);
+  }, [selectedTenantScope]);
   const [activeCampaignTab, setActiveCampaignTab] = useState(
     isAgent ? "pending_calls" : "setting"
   );
@@ -1085,7 +1090,7 @@ export default function CampaignsSection({
             Campaigns ({activeList.length} active / {totalCount} total)
           </h3>
 
-          {canSelectTenant && (tenants || []).length > 0 && (
+          {!hideTenantPicker && canSelectTenant && (tenants || []).length > 0 && (
             <label style={{ fontSize: 13, color: "#334155", fontWeight: 600 }}>
               Tenant:{" "}
               <select
