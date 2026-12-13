@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { buildWhatsAppUrl } from "./whatsappHelpers";
 
 function replacePlaceholders(templateText, lead = {}) {
-  const firstName = String(lead.name || lead.full_name || "there").trim().split(/\s+/)[0] || "there";
+  const firstName = String(lead.name || lead.full_name || "there").trim() || "there"; // customer name (no first-name split)
   const fullName = String(lead.name || lead.full_name || "there").trim() || "there";
   const phone = String(lead.phone || lead.mobile || "").trim();
   const campaignName = String(lead.campaign_name || lead.project_name || "").trim();
