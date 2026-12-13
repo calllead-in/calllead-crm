@@ -131,6 +131,7 @@ export default function CampaignSettingsTab(props) {
     onUpdateCampaignConfig,
     onSmsTemplatesChange,
     onEmailTemplatesChange,
+    globalMode = false,
   } = props;
 
   const currentCampaign = campaign || project || null;
@@ -623,6 +624,7 @@ export default function CampaignSettingsTab(props) {
     <div
       style={{ display: "grid", gap: 14, width: "100%", boxSizing: "border-box" }}
     >
+      {!globalMode && (<>
       <div
         style={{
           padding: "14px 16px",
@@ -798,6 +800,8 @@ export default function CampaignSettingsTab(props) {
           {savingHidePhone ? " (Saving...)" : ""}
         </span>
       </div>
+
+      </>)}
 
       <div
         role="tablist"
