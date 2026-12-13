@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
-import { hasPermission } from "@/lib/accessControl";
+import { canWorkAcrossTenants, globalStaffDenied } from "@/lib/accessControl";
 import { readGlobalCampaignDefaults } from "@/app/api/call-config/route";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { seedCampaignFromGlobalDefaults } from "@/lib/channelCore";
@@ -12,11 +12,14 @@ export const dynamic = "force-dynamic";
 // Super Admin + global staff (Provisioning / NOC) who may work on ANY tenant's
 // campaigns when the "manage_campaigns" capability is on. Customer data download
 // is a separate capability and is never implied here.
-const CROSS_TENANT_ROLES = new Set(["super_admin", "provisioning", "noc", "knock"]);
+const CROSS_TENANT_ROLES = new Set(["super_admin", "provisioning", "noc", "knock", "support"]);
 function canCrossTenant(profile) {
-  const role = normalizeRole(profile?.role);
-  if (role === "super_admin") return true;
-  return CROSS_TENANT_ROLES.has(role) && hasPermission(profile, "manage_campaigns");
+  return canWorkAcrossTenants(profile);
+}
+// Per-action capability check for global staff (campaigns_create / _edit / _delete).
+function denyGlobal(profile, perm) {
+  const msg = globalStaffDenied(profile, perm);
+  return msg ? NextResponse.json({ error: msg }, { status: 403 }) : null;
 }
 
 const FULL_ADMIN_ROLES = new Set(["super_admin", "tenant_admin", "admin"]);
@@ -401,6 +404,7 @@ export async function POST(req) {
         { status: caller.status || 401 }
       );
     }
+    { const denied = denyGlobal(caller.profile, "campaigns_create"); if (denied) return denied; }
 
     const role = normalizeRole(caller?.profile?.role);
     if (!CREATE_CAMPAIGN_ROLES.has(role) || (CROSS_TENANT_ROLES.has(role) && !canCrossTenant(caller.profile))) {
@@ -544,6 +548,7 @@ export async function PATCH(req) {
         { status: caller.status || 401 }
       );
     }
+    { const denied = denyGlobal(caller.profile, "campaigns_edit"); if (denied) return denied; }
 
     const role = normalizeRole(caller?.profile?.role);
     if (!ARCHIVE_ROLES.has(role) && !canCrossTenant(caller.profile)) {
@@ -732,6 +737,7 @@ export async function DELETE(req) {
         { status: caller.status || 401 }
       );
     }
+    { const denied = denyGlobal(caller.profile, "campaigns_delete"); if (denied) return denied; }
 
     const role = normalizeRole(caller?.profile?.role);
     if (!FULL_ADMIN_ROLES.has(role) && !canCrossTenant(caller.profile)) {
