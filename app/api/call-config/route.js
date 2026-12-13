@@ -7,6 +7,7 @@ import {
   resolveTemplatePlaceholders,
   seedCampaignFromGlobalDefaults,
 } from "@/lib/channelCore";
+import { INDUSTRY_PRESET } from "@/lib/globalDefaultsPreset";
 
 export const dynamic = "force-dynamic";
 
@@ -135,6 +136,40 @@ async function safeRecordAdminActivity(payload) {
   }
 }
 
+const bySort = (a, b) =>
+  (Number.isFinite(Number(a?.sort_order)) ? Number(a.sort_order) : 1e9) -
+  (Number.isFinite(Number(b?.sort_order)) ? Number(b.sort_order) : 1e9);
+
+// The Global Settings screen edits real rows that belong to the hidden global
+// record (same tables and screens as a campaign). New campaigns copy from them.
+async function readLiveGlobalRows(supabase, recordId) {
+  if (!recordId) return null;
+  const q = async (table) => {
+    const res = await queryByProjectOrCampaign(supabase, table, recordId);
+    return res.error ? [] : res.data || [];
+  };
+  const [st, di, fo, fi, wa, sm, em] = await Promise.all([
+    q("campaign_statuses"),
+    q("dispositions"),
+    q("campaign_forms"),
+    q("call_fields"),
+    q("campaign_whatsapp_templates"),
+    q("campaign_sms_templates"),
+    q("campaign_email_templates"),
+  ]);
+  const live = [st, di, fo, fi, wa, sm, em].some((l) => l.length > 0);
+  if (!live) return null;
+  return {
+    statuses: [...st].sort(bySort).map((x) => ({ name: x.name, status_type: x.status_type })),
+    dispositions: [...di].sort(bySort),
+    forms: fo,
+    call_fields: fi,
+    whatsapp_templates: wa.map((x) => normalizeChannelTemplateRow(x, "whatsapp")),
+    sms_templates: sm.map((x) => normalizeChannelTemplateRow(x, "sms")),
+    email_templates: em.map((x) => normalizeChannelTemplateRow(x, "email")),
+  };
+}
+
 export async function readGlobalCampaignDefaultsWithMeta(supabase) {
   const defaults = {
     statuses: [],
@@ -145,7 +180,7 @@ export async function readGlobalCampaignDefaultsWithMeta(supabase) {
     email_templates: [...FALLBACK_GLOBAL_DEFAULTS.email_templates],
     call_fields: [...FALLBACK_GLOBAL_DEFAULTS.call_fields],
   };
-  const meta = { source: "fallback", record_id: null, warning: "" };
+  const meta = { source: "fallback", record_id: null, tenant_id: null, live: false, warning: "" };
 
   if (!supabase) {
     meta.warning = "Supabase client not configured.";
@@ -155,7 +190,7 @@ export async function readGlobalCampaignDefaultsWithMeta(supabase) {
   try {
     const { data, error } = await supabase
       .from("projects")
-      .select("id, description, status")
+      .select("id, tenant_id, description, status")
       .eq("name", GLOBAL_DEFAULTS_KEY)
       .order("id", { ascending: true })
       .limit(1)
@@ -168,9 +203,11 @@ export async function readGlobalCampaignDefaultsWithMeta(supabase) {
         "Global defaults have never been saved. New campaigns use built-in defaults.";
     } else if (!data.description) {
       meta.record_id = data.id;
+      meta.tenant_id = data.tenant_id || null;
       meta.warning = "Global defaults record is empty.";
     } else {
       meta.record_id = data.id;
+      meta.tenant_id = data.tenant_id || null;
       let parsed = null;
       try {
         parsed = JSON.parse(data.description);
@@ -184,6 +221,12 @@ export async function readGlobalCampaignDefaultsWithMeta(supabase) {
         }
         meta.source = "saved";
       }
+    }
+    const live = await readLiveGlobalRows(supabase, meta.record_id);
+    if (live) {
+      Object.assign(defaults, live);
+      meta.source = "saved";
+      meta.live = true;
     }
   } catch (err) {
     meta.warning = err?.message || "Failed to read global defaults.";
@@ -450,6 +493,7 @@ const OPTIONAL_SCHEMA_COLS = [
   "requires_followup",
   "linked_status",
   "call_result",
+  "sort_order",
   "secondary_config",
   "options",
   "field_type",
@@ -616,13 +660,15 @@ export async function GET(req) {
           { status: 403 }
         );
       }
-      const { defaults, source, record_id, warning } =
+      const { defaults, source, record_id, tenant_id, live, warning } =
         await readGlobalCampaignDefaultsWithMeta(supabase);
       return NextResponse.json({
         ok: true,
         global_defaults: defaults,
         source,
         record_id,
+        tenant_id,
+        live,
         warning,
       });
     }
@@ -696,7 +742,7 @@ export async function GET(req) {
         ),
       ]);
 
-    const dispositions = dispRes.error ? [] : dispRes.data || [];
+    const dispositions = dispRes.error ? [] : [...(dispRes.data || [])].sort(bySort);
     const call_fields = fieldRes.error ? [] : fieldRes.data || [];
     const forms = formRes.error ? [] : formRes.data || [];
     const whatsapp_templates = waRes.error
@@ -791,6 +837,45 @@ export async function POST(req) {
     const isSuperAdmin = isSuperAdminProfile(callerProfile);
 
     const body = await req.json();
+
+    if (String(body?.scope || "").trim().toLowerCase() === "global_apply_preset") {
+      if (!isSuperAdminProfile(callerProfile)) {
+        return NextResponse.json(
+          { error: "Only Super Admin can load the industry preset." },
+          { status: 403 }
+        );
+      }
+      await writeGlobalCampaignDefaults(supabase, INDUSTRY_PRESET);
+      const meta = await readGlobalCampaignDefaultsWithMeta(supabase);
+      if (!meta.record_id) {
+        return NextResponse.json(
+          { error: meta.warning || "Could not create the global defaults record." },
+          { status: 500 }
+        );
+      }
+      const tables = [
+        "campaign_statuses",
+        "dispositions",
+        "campaign_forms",
+        "call_fields",
+        "campaign_whatsapp_templates",
+        "campaign_sms_templates",
+        "campaign_email_templates",
+      ];
+      for (const t of tables) {
+        for (const col of ["project_id", "campaign_id"]) {
+          await supabase.from(t).delete().eq(col, meta.record_id);
+        }
+      }
+      const seeded = await seedCampaignFromGlobalDefaults({
+        supabase,
+        globalDefaults: INDUSTRY_PRESET,
+        tenantId: meta.tenant_id,
+        projectId: meta.record_id,
+        insertRowFn: (table, row) => safeInsertSingle(supabase, table, row),
+      });
+      return NextResponse.json({ ok: true, record_id: meta.record_id, ...seeded });
+    }
 
     if (String(body?.scope || "").trim().toLowerCase() === "global_defaults") {
       if (!isSuperAdmin) {
@@ -901,6 +986,7 @@ export async function POST(req) {
         requires_followup: Boolean(d?.requires_followup),
         linked_status: String(d?.linked_status || "").trim() || null,
         call_result: cleanCallResult(d?.call_result) || null,
+        ...(Number.isFinite(Number(d?.sort_order)) ? { sort_order: Number(d.sort_order) } : {}),
         secondary_config: cleanSecondaryConfig(d?.secondary_config),
       };
       if (isUuid(d?.id)) payload.id = d.id;
@@ -1218,6 +1304,9 @@ export async function PATCH(req) {
           : {}),
         ...(d?.call_result !== undefined
           ? { call_result: cleanCallResult(d.call_result) || null }
+          : {}),
+        ...(d?.sort_order !== undefined && Number.isFinite(Number(d.sort_order))
+          ? { sort_order: Number(d.sort_order) }
           : {}),
         ...(d?.secondary_config !== undefined
           ? { secondary_config: cleanSecondaryConfig(d.secondary_config) }
