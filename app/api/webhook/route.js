@@ -36,7 +36,7 @@ function verifyWebhookAuth(req, rawBodyText) {
 
   if (!secret) {
     // Fail closed in production if webhook secret is missing
-    if (process.env.NODE_ENV === "production") {
+    if (process.env.NODE_ENV !== "development") {
       return { ok: false, status: 503, error: "Webhook secret not configured." };
     }
     return { ok: true };
@@ -84,6 +84,9 @@ export async function GET() {
 export async function POST(req) {
   try {
     const rawBodyText = await req.text();
+    if (rawBodyText.length > 256 * 1024) {
+      return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+    }
     const auth = verifyWebhookAuth(req, rawBodyText);
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -107,36 +110,50 @@ export async function POST(req) {
       .toLowerCase();
     const mappedState = STATE_MAP[rawStatus];
 
-    if (callId && mappedState) {
+    const safeCallId = callId ? String(callId).trim() : "";
+    if (safeCallId && safeCallId.length <= 128 && mappedState) {
       const supabase = getServiceSupabase();
       const updatePayload = {
         call_state: mappedState,
         raw_webhook_payload: payload,
       };
       if (typeof payload.duration === "number" && Number.isFinite(payload.duration)) {
-        updatePayload.duration_seconds = Math.max(0, Math.round(payload.duration));
+        updatePayload.duration_seconds = Math.min(
+          86400,
+          Math.max(0, Math.round(payload.duration))
+        );
       }
-      if (typeof payload.recording_url === "string" && payload.recording_url.trim()) {
+      if (
+        typeof payload.recording_url === "string" &&
+        /^https:\/\//i.test(payload.recording_url.trim()) &&
+        payload.recording_url.trim().length <= 2048
+      ) {
         updatePayload.recording_url = payload.recording_url.trim();
       }
       if (mappedState === "ended" || mappedState === "failed") {
         updatePayload.ended_at = new Date().toISOString();
       }
 
-      const { error: updErr } = await supabase
+      // A late "ringing" event must not reopen a call already ended/failed.
+      let q = supabase
         .from("call_logs")
         .update(updatePayload)
-        .eq("external_call_id", String(callId));
+        .eq("external_call_id", safeCallId);
+      if (mappedState !== "ended" && mappedState !== "failed") {
+        q = q.or("call_state.is.null,call_state.not.in.(ended,failed)");
+      }
+      const { error: updErr } = await q;
 
       if (updErr) {
-        return NextResponse.json({ error: updErr.message }, { status: 400 });
+        console.error("[webhook] update failed:", updErr.message);
+        return NextResponse.json({ error: "Webhook update failed." }, { status: 400 });
       }
     }
 
     return NextResponse.json({ received: true });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Webhook processing failed." },
+      { error: "Webhook processing failed." },
       { status: 500 }
     );
   }
