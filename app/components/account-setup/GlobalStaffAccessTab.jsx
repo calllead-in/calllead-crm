@@ -643,7 +643,7 @@ export default function GlobalStaffAccessTab({
                         padding: "8px 10px",
                         color: "#15803d",
                         fontWeight: 600,
-                      }}
+                      }} 
                     >
                       Global (All Tenants, Unlimited)
                     </td>
