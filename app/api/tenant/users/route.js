@@ -347,6 +347,18 @@ export async function POST(req) {
       );
     }
 
+    if (
+      password.length > 72 ||
+      fullName.length > 100 ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
+    ) {
+      return NextResponse.json(
+        { error: "Enter a valid email, a name up to 100 characters, and a password up to 72 characters." },
+        { status: 400 }
+      );
+    }
+
     const isGlobalInternal = GLOBAL_INTERNAL_ROLES.has(role);
     if (isGlobalInternal && !isSuperAdmin) {
       return NextResponse.json(
