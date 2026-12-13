@@ -11,7 +11,7 @@ import { INDUSTRY_PRESET } from "@/lib/globalDefaultsPreset";
 
 export const dynamic = "force-dynamic";
 
-import { canWorkAcrossTenants } from "@/lib/accessControl";
+import { canWorkAcrossTenants, globalStaffDenied } from "@/lib/accessControl";
 
 const GLOBAL_DEFAULTS_KEY = "__global_campaign_defaults__";
 
@@ -111,6 +111,13 @@ async function requireAuthenticatedCaller(supabase, req) {
         { status: caller?.status || 401 }
       ),
     };
+  }
+  {
+    const perm = req.method === "GET" ? "campaign_settings_view" : "campaign_settings_edit";
+    const msg = globalStaffDenied(caller.profile, perm);
+    if (msg) {
+      return { error: NextResponse.json({ error: msg }, { status: 403 }) };
+    }
   }
   return { profile: caller.profile, user: caller.user };
 }
