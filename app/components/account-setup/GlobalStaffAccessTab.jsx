@@ -16,21 +16,21 @@ import {
 const INTERNAL_PROFILES = [
   {
     role: "billing",
-    label: "Billing User (Global All-Tenant Billing)",
+    label: "Billing (KYC & Account Activity)",
     description:
-      "Global access across all tenants. Configure payment validation/approval, reports, or other pages/options.",
+      "Platform Setup only: KYC review, account activity details, and (if enabled) payments and license history across all tenants.",
   },
   {
     role: "noc",
-    label: "NOC (Support Team) (Global All-Tenant Support & Reports)",
+    label: "NOC (Select Tenant & Support)",
     description:
-      "Global access across all tenants. Grant or restrict reports, prospect browse, or specific pages/settings.",
+      "Picks any tenant from the tenant bar and sees that tenant exactly like its admin does (Account Setup, Reports, Campaigns, Prospects, Follow-Ups) so they can log in and fix configuration.",
   },
   {
     role: "provisioning",
-    label: "Provisioning User (Global All-Tenant Setup)",
+    label: "Provisioning (New Tenant Creation)",
     description:
-      "Global access across all tenants. Grant or restrict setup, prospect/campaign settings, or tabs.",
+      "Platform Setup → Tenants & Licenses: creates new tenants and their first admin.",
   },
 ];
 
@@ -50,7 +50,7 @@ export default function GlobalStaffAccessTab({
     password: "",
     role: "billing",
     visible_tabs: [
-      ...(ROLE_DEFAULT_TABS.billing || ["Account Setup", "Reports", "Profile"]),
+      ...(ROLE_DEFAULT_TABS.billing || ["Platform Setup", "Reports", "Profile"]),
     ],
     capabilities: resolveGranularPermissions({ role: "billing" }),
   });
