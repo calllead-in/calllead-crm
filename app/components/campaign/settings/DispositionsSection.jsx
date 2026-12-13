@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
-import { getSecondaryConfig } from "@/lib/dispositionConfig";
+import { getSecondaryConfig, cleanCallResult } from "@/lib/dispositionConfig";
 import {
   buildAuthHeaders,
   normalizeSecondaryList,
@@ -32,6 +32,35 @@ function splitNames(text) {
 
 const keyOf = (n) => String(n || "").trim().toLowerCase();
 
+// Connected / Not Connected picker. "" = decided automatically from the name.
+const resultSelect = (value, onChange, emptyLabel = "Call result: auto", style = inputStyle) => (
+  <select value={value || ""} onChange={(e) => onChange(e.target.value)} style={style}>
+    <option value="">{emptyLabel}</option>
+    <option value="connected">Call result: Connected</option>
+    <option value="not_connected">Call result: Not Connected</option>
+  </select>
+);
+
+function ResultBadge({ value }) {
+  const v = cleanCallResult(value);
+  if (!v) return null;
+  const ok = v === "connected";
+  return (
+    <span
+      style={{
+        fontSize: 11.5,
+        fontWeight: 700,
+        padding: "1px 7px",
+        borderRadius: 10,
+        background: ok ? "#dcfce7" : "#fee2e2",
+        color: ok ? "#166534" : "#991b1b",
+      }}
+    >
+      {ok ? "Connected" : "Not Connected"}
+    </span>
+  );
+}
+
 // Build the saved config. Every secondary gets an explicit follow-up value.
 function buildSecondaryConfig(names, cfg, primaryFollowUp) {
   return names.map((name) => {
@@ -41,6 +70,7 @@ function buildSecondaryConfig(names, cfg, primaryFollowUp) {
       requires_followup:
         typeof c.requires_followup === "boolean" ? c.requires_followup : primaryFollowUp,
       linked_status: c.linked_status || "",
+      call_result: cleanCallResult(c.call_result),
     };
   });
 }
@@ -61,7 +91,7 @@ function SecondaryRows({ names, cfg, setCfg, primaryFollowUp, statusNames }) {
       }}
     >
       <div style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
-        Per secondary disposition: follow-up needed and linked status
+        Per secondary disposition: follow-up, linked status and call result (connected / not connected)
       </div>
       {names.map((name) => {
         const c = cfg[keyOf(name)] || {};
@@ -104,6 +134,16 @@ function SecondaryRows({ names, cfg, setCfg, primaryFollowUp, statusNames }) {
                 </option>
               ))}
             </select>
+            {resultSelect(
+              c.call_result,
+              (v) =>
+                setCfg((prev) => ({
+                  ...prev,
+                  [keyOf(name)]: { ...(prev[keyOf(name)] || {}), call_result: v },
+                })),
+              "Result: same as primary",
+              { ...inputStyle, padding: "5px 8px" }
+            )}
           </div>
         );
       })}
@@ -117,6 +157,7 @@ function cfgFromDisposition(d) {
     out[keyOf(s.name)] = {
       requires_followup: s.requires_followup === null ? Boolean(d?.requires_followup) : s.requires_followup,
       linked_status: s.linked_status || "",
+      call_result: s.call_result || "",
     };
   }
   return out;
@@ -138,6 +179,7 @@ export default function DispositionsSection({
   const [secondaryDispInput, setSecondaryDispInput] = useState("");
   const [requiresFollowup, setRequiresFollowup] = useState(false);
   const [linkedStatus, setLinkedStatus] = useState("");
+  const [callResult, setCallResult] = useState("");
   const [secCfg, setSecCfg] = useState({});
   const [editingDispId, setEditingDispId] = useState(null);
   const [editingDispForm, setEditingDispForm] = useState({
@@ -145,6 +187,7 @@ export default function DispositionsSection({
     secondaryText: "",
     requires_followup: false,
     linked_status: "",
+    call_result: "",
   });
   const [editSecCfg, setEditSecCfg] = useState({});
 
@@ -159,6 +202,7 @@ export default function DispositionsSection({
     setSecondaryDispInput("");
     setRequiresFollowup(false);
     setLinkedStatus("");
+    setCallResult("");
     setSecCfg({});
   }, [campaign?.id]);
 
@@ -170,10 +214,11 @@ export default function DispositionsSection({
     const wantsLink =
       sent.linked_status || (sent.secondary_config || []).some((s) => s.linked_status);
     const hasColumns =
-      row && ("linked_status" in row || "secondary_config" in row);
+      row && ("linked_status" in row || "secondary_config" in row) &&
+      (!sent.call_result || "call_result" in row);
     if ((wantsLink || (sent.secondary_config || []).length > 0) && row && !hasColumns) {
       onNotify?.(
-        "Saved, but status links and per-secondary follow-up were not stored. Run migrations/001_campaign_statuses_and_disposition_links.sql in Supabase."
+        "Saved, but status links and per-secondary follow-up were not stored. Run migrations/001_campaign_statuses_and_disposition_links.sql and migrations/002_disposition_call_result.sql in Supabase."
       );
     }
   }
@@ -196,6 +241,7 @@ export default function DispositionsSection({
       sub_dispositions: secondaryList,
       requires_followup: primaryFlag,
       linked_status: linkedStatus,
+      call_result: callResult,
       secondary_config: secondaryConfig,
     };
 
@@ -235,6 +281,7 @@ export default function DispositionsSection({
     setSecondaryDispInput("");
     setRequiresFollowup(false);
     setLinkedStatus("");
+    setCallResult("");
     setSecCfg({});
     onNotify?.(`Added primary disposition "${cleanPrimary}".`);
     await onReloadAll?.();
@@ -261,6 +308,7 @@ export default function DispositionsSection({
       sub_dispositions: updatedSecondary,
       requires_followup: primaryFlag,
       linked_status: editingDispForm.linked_status,
+      call_result: editingDispForm.call_result || "",
       secondary_config: secondaryConfig,
     };
 
@@ -390,6 +438,7 @@ export default function DispositionsSection({
             </span>
           )}
           {statusSelect(linkedStatus, setLinkedStatus)}
+          {resultSelect(callResult, setCallResult)}
           <button
             type="submit"
             style={{
@@ -420,7 +469,7 @@ export default function DispositionsSection({
           <tr style={{ background: "#f8fafc", textAlign: "left" }}>
             <th>Primary Disposition</th>
             <th>Secondary Dispositions</th>
-            <th>Linked Status</th>
+            <th>Linked Status / Call Result</th>
             <th>Follow-Up</th>
             {effectiveCanManage && <th>Modify</th>}
           </tr>
@@ -464,6 +513,11 @@ export default function DispositionsSection({
                               <span style={{ fontSize: 11.5, color: fu ? "#b45309" : "#64748b" }}>
                                 {fu ? "· Follow-Up" : "· No follow-up"}
                               </span>
+                              {s.call_result && (
+                                <span style={{ marginLeft: 6 }}>
+                                  <ResultBadge value={s.call_result} />
+                                </span>
+                              )}
                               {s.linked_status && (
                                 <span style={{ fontSize: 11.5, color: "#1d4ed8" }}> → {s.linked_status}</span>
                               )}
@@ -476,11 +530,21 @@ export default function DispositionsSection({
                     )}
                   </td>
                   <td>
-                    {isEditing
-                      ? statusSelect(editingDispForm.linked_status, (v) =>
+                    {isEditing ? (
+                      <div style={{ display: "grid", gap: 4 }}>
+                        {statusSelect(editingDispForm.linked_status, (v) =>
                           setEditingDispForm((f) => ({ ...f, linked_status: v }))
-                        )
-                      : d.linked_status || "—"}
+                        )}
+                        {resultSelect(editingDispForm.call_result, (v) =>
+                          setEditingDispForm((f) => ({ ...f, call_result: v }))
+                        )}
+                      </div>
+                    ) : (
+                      <div style={{ display: "grid", gap: 4 }}>
+                        <span>{d.linked_status || "—"}</span>
+                        <ResultBadge value={d.call_result} />
+                      </div>
+                    )}
                   </td>
                   <td>
                     {isEditing ? (
@@ -528,6 +592,7 @@ export default function DispositionsSection({
                                 secondaryText: normalizeSecondaryList(d).join(", "),
                                 requires_followup: Boolean(d.requires_followup),
                                 linked_status: d.linked_status || "",
+                                call_result: cleanCallResult(d.call_result),
                               });
                               setEditSecCfg(cfgFromDisposition(d));
                             }}
