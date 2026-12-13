@@ -96,9 +96,25 @@ export async function POST(req, context) {
     const configuredIngestSecret = String(
       process.env.CAMPAIGN_INGEST_SECRET || ""
     ).trim();
-    const hasValidIngestSecret =
+    // Per-campaign key = HMAC(secret, campaignId): works for ONE campaign only.
+    // The old shared secret still works unless CAMPAIGN_INGEST_ALLOW_SHARED=false.
+    const sharedKeyOk =
       Boolean(configuredIngestSecret) &&
       timingSafeEqualsString(providedIngestKey, configuredIngestSecret);
+    const allowShared =
+      String(process.env.CAMPAIGN_INGEST_ALLOW_SHARED ?? "true")
+        .trim()
+        .toLowerCase() !== "false";
+    const campaignKey = configuredIngestSecret
+      ? crypto
+          .createHmac("sha256", configuredIngestSecret)
+          .update(projectId.toLowerCase())
+          .digest("hex")
+      : "";
+    const hasValidIngestSecret =
+      (Boolean(campaignKey) &&
+        timingSafeEqualsString(providedIngestKey, campaignKey)) ||
+      (sharedKeyOk && allowShared);
 
     const hasLoggedInCaller = !caller.error && Boolean(caller.profile);
     if (!hasLoggedInCaller && !hasValidIngestSecret) {
