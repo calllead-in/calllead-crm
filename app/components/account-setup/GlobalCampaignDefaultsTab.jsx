@@ -2,140 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
+import { INDUSTRY_PRESET } from "@/lib/globalDefaultsPreset";
+import {
+  GlobalDispositionsEditor,
+  GlobalStatusesEditor,
+} from "./GlobalDispositionsEditor";
 
+// Industry-standard starter set lives in lib/globalDefaultsPreset.js.
 export const DEFAULT_GLOBAL_SETTINGS = {
   scope: "all_tenants_new_campaigns",
   super_admin_only: true,
   allow_tenant_campaign_edit_later: true,
-  dispositions: [
-    {
-      name: "Connected",
-      requires_followup: false,
-      secondary_options: ["Interested", "Callback Requested", "Qualified"],
-    },
-    {
-      name: "Follow Up",
-      requires_followup: true,
-      secondary_options: ["Morning", "Evening", "Callback Scheduled"],
-    },
-    {
-      name: "Not Reachable",
-      requires_followup: true,
-      secondary_options: ["Switched Off", "No Answer", "Busy", "RNR"],
-    },
-    {
-      name: "Interested",
-      requires_followup: true,
-      secondary_options: ["Demo Requested", "Quote Requested", "Site Visit"],
-    },
-    {
-      name: "Not Interested",
-      requires_followup: false,
-      secondary_options: ["Price High", "Competitor", "Not Looking Now"],
-    },
-    {
-      name: "Do Not Call",
-      requires_followup: false,
-      secondary_options: ["DND Request", "Wrong Number"],
-    },
-    {
-      name: "Close",
-      requires_followup: false,
-      secondary_options: ["Converted", "Closed Lost"],
-    },
-  ],
-  forms: [
-    {
-      id: "global-form-default",
-      name: "Call Outcome Form",
-      linked_dispositions: ["Connected", "Follow Up", "Interested"],
-      fields: [
-        {
-          key: "reason_or_notes",
-          label: "Reason / Call Summary",
-          field_type: "text",
-          options: [],
-          allow_customer_edit: true,
-        },
-        {
-          key: "next_action_date",
-          label: "Next Action Date",
-          field_type: "date",
-          options: [],
-          allow_customer_edit: true,
-        },
-      ],
-    },
-  ],
-  whatsapp_templates: [
-    {
-      id: "global-wa-default",
-      name: "Standard WhatsApp Follow-Up",
-      body: "Hello {{customer_name}}, following up regarding your inquiry with {{campaign_name}}. Please let us know a convenient time to connect.",
-      variable_mode: "variable_and_fixed",
-      fixed_value: "SmartCall",
-      allow_customer_edit: true,
-    },
-  ],
-  sms_templates: [
-    {
-      id: "global-sms-default",
-      name: "Standard SMS Follow-Up",
-      body: "Hi {{customer_name}}, thank you for speaking with {{agent_name}} regarding {{campaign_name}}. Reply or call us back for assistance.",
-      variable_mode: "variable_and_fixed",
-      fixed_value: "SmartCall",
-      allow_customer_edit: true,
-    },
-  ],
-  email_templates: [
-    {
-      id: "global-email-default",
-      name: "Standard Email Follow-Up",
-      subject: "Follow-up regarding {{campaign_name}} — {{customer_name}}",
-      body: "Hi {{customer_name}},\n\nThank you for your time regarding {{campaign_name}}. Sharing a quick summary and next steps.\n\nBest regards,\n{{agent_name}}",
-      variable_mode: "variable_and_fixed",
-      fixed_value: "SmartCall",
-      allow_customer_edit: true,
-    },
-  ],
-  call_fields: [
-    {
-      field_key: "email",
-      label: "Email",
-      field_type: "email",
-      options: [],
-      is_editable: true,
-      allow_customer_edit: true,
-      is_displayed: true,
-    },
-    {
-      field_key: "city",
-      label: "City",
-      field_type: "text",
-      options: [],
-      is_editable: true,
-      allow_customer_edit: true,
-      is_displayed: true,
-    },
-    {
-      field_key: "follow_up_date",
-      label: "Follow-Up Date",
-      field_type: "date",
-      options: [],
-      is_editable: true,
-      allow_customer_edit: true,
-      is_displayed: true,
-    },
-    {
-      field_key: "remark",
-      label: "Remark",
-      field_type: "text",
-      options: [],
-      is_editable: true,
-      allow_customer_edit: true,
-      is_displayed: true,
-    },
-  ],
+  ...INDUSTRY_PRESET,
 };
 
 const VARIABLE_TOKENS = [
@@ -182,13 +60,15 @@ function normalizeLoadedDefaults(raw) {
     return { ...DEFAULT_GLOBAL_SETTINGS };
   }
 
-  const loadedDispositions = Array.isArray(raw.dispositions)
-    ? raw.dispositions
-    : [];
   const dispositions =
-    loadedDispositions.length >= DEFAULT_GLOBAL_SETTINGS.dispositions.length
-      ? loadedDispositions
+    Array.isArray(raw.dispositions) && raw.dispositions.length > 0
+      ? raw.dispositions
       : DEFAULT_GLOBAL_SETTINGS.dispositions;
+
+  const statuses =
+    Array.isArray(raw.statuses) && raw.statuses.length > 0
+      ? raw.statuses
+      : DEFAULT_GLOBAL_SETTINGS.statuses;
 
   const forms =
     Array.isArray(raw.forms) && raw.forms.length > 0
@@ -211,14 +91,14 @@ function normalizeLoadedDefaults(raw) {
       : DEFAULT_GLOBAL_SETTINGS.email_templates;
 
   const loadedFields = Array.isArray(raw.call_fields) ? raw.call_fields : [];
-  const call_fields =
-    loadedFields.length >= DEFAULT_GLOBAL_SETTINGS.call_fields.length
-      ? ensureDefaultEmailField(loadedFields)
-      : DEFAULT_GLOBAL_SETTINGS.call_fields;
+  const call_fields = ensureDefaultEmailField(
+    loadedFields.length > 0 ? loadedFields : DEFAULT_GLOBAL_SETTINGS.call_fields
+  );
 
   return {
     ...DEFAULT_GLOBAL_SETTINGS,
     ...raw,
+    statuses,
     dispositions,
     forms,
     whatsapp_templates,
@@ -239,6 +119,7 @@ export default function GlobalCampaignDefaultsTab({
   const [globalDispositions, setGlobalDispositions] = useState(
     DEFAULT_GLOBAL_SETTINGS.dispositions
   );
+  const [globalStatuses, setGlobalStatuses] = useState(DEFAULT_GLOBAL_SETTINGS.statuses);
   const [newDispName, setNewDispName] = useState("");
   const [newDispFollowUp, setNewDispFollowUp] = useState(false);
   const [newDispSecondary, setNewDispSecondary] = useState("");
@@ -287,6 +168,7 @@ export default function GlobalCampaignDefaultsTab({
 
   const applyDefaultsToState = useCallback((settingsObj) => {
     const clean = normalizeLoadedDefaults(settingsObj);
+    setGlobalStatuses(clean.statuses);
     setGlobalDispositions(clean.dispositions);
     setGlobalForms(clean.forms);
     setGlobalWaTemplates(clean.whatsapp_templates);
@@ -364,7 +246,7 @@ export default function GlobalCampaignDefaultsTab({
       );
     }
     onNotify?.(
-      "Loaded the updated 7 dispositions, forms, WhatsApp/SMS/Email templates, and 4 call fields. Click 'Save Global Settings' to persist."
+      "Loaded the industry-standard statuses, dispositions, forms, templates and fields. Click 'Save Global Settings' to persist."
     );
   }
 
@@ -449,6 +331,7 @@ export default function GlobalCampaignDefaultsTab({
         allow_tenant_campaign_edit_later: true,
         updated_by_role: "super_admin",
         updated_by_email: profile?.email || session?.user?.email || "",
+        statuses: globalStatuses,
         dispositions: finalizedDispositions,
         forms: finalizedForms,
         whatsapp_templates: globalWaTemplates,
@@ -485,7 +368,7 @@ export default function GlobalCampaignDefaultsTab({
       const saved = res?.data?.global_defaults || payload;
       const n = (k) => (Array.isArray(saved?.[k]) ? saved[k].length : 0);
       onNotify?.(
-        `Saved & verified on server: ${n("dispositions")} dispositions, ${n(
+        `Saved & verified on server: ${n("statuses")} statuses, ${n("dispositions")} dispositions, ${n(
           "forms"
         )} forms, ${n("whatsapp_templates")} WhatsApp / ${n(
           "sms_templates"
@@ -675,7 +558,7 @@ export default function GlobalCampaignDefaultsTab({
           <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
             Visible and editable by Super Admin only. Saving updates defaults for
             all tenants so newly created tenants and new campaigns automatically
-            receive these dispositions, forms, WhatsApp/SMS/Email templates, and
+            receive these lead statuses, dispositions (with call result and status links), forms, WhatsApp/SMS/Email templates, and
             fields (including Email &amp; Date), and can edit them later inside
             their respective campaign.
           </p>
@@ -721,6 +604,7 @@ export default function GlobalCampaignDefaultsTab({
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {[
+          { id: "statuses", label: `Lead Status (${globalStatuses.length})` },
           {
             id: "dispositions",
             label: `Dispositions (${globalDispositions.length})`,
@@ -758,203 +642,32 @@ export default function GlobalCampaignDefaultsTab({
         ))}
       </div>
 
-      {globalSection === "dispositions" && (
-        <div style={{ display: "grid", gap: 12 }}>
-          <form
-            onSubmit={handleAddGlobalDisposition}
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              alignItems: "center",
-            }}
-          >
-            <input
-              placeholder="Disposition name (e.g. Call Back / Interested)"
-              value={newDispName}
-              onChange={(e) => setNewDispName(e.target.value)}
-              required
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-              }}
-            />
-            <input
-              placeholder="Secondary options (comma separated)"
-              value={newDispSecondary}
-              onChange={(e) => setNewDispSecondary(e.target.value)}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                minWidth: 220,
-              }}
-            />
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
-              <input
-                type="checkbox"
-                checked={newDispFollowUp}
-                onChange={(e) => setNewDispFollowUp(e.target.checked)}
-              />{" "}
-              Requires Follow-Up
-            </label>
-            <button
-              type="submit"
-              style={{
-                padding: "7px 13px",
-                borderRadius: 6,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-            >
-              + Add Disposition
-            </button>
-          </form>
+      {globalSection === "statuses" && (
+        <GlobalStatusesEditor
+          statuses={globalStatuses}
+          setStatuses={setGlobalStatuses}
+          setDispositions={setGlobalDispositions}
+          onNotify={onNotify}
+        />
+      )}
 
-          <div style={{ display: "grid", gap: 8 }}>
-            {globalDispositions.map((d, idx) => {
-              const isEditing = editingDispIndex === idx;
-              return (
-                <div
-                  key={`${d.name}-${idx}`}
-                  style={{
-                    padding: "10px 12px",
-                    borderRadius: 7,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "grid",
-                    gap: 8,
-                    fontSize: 12.5,
-                  }}
-                >
-                  {isEditing ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                      }}
-                    >
-                      <input
-                        value={d.name}
-                        onChange={(e) =>
-                          updateDispositionAtIndex(idx, { name: e.target.value })
-                        }
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                        }}
-                      />
-                      <input
-                        value={editingDispSecondaryText}
-                        onChange={(e) =>
-                          setEditingDispSecondaryText(e.target.value)
-                        }
-                        placeholder="Secondary options (comma separated)"
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                          minWidth: 220,
-                        }}
-                      />
-                      <label style={{ fontSize: 12, fontWeight: 600 }}>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(d.requires_followup)}
-                          onChange={(e) =>
-                            updateDispositionAtIndex(idx, {
-                              requires_followup: e.target.checked,
-                            })
-                          }
-                        />{" "}
-                        Requires Follow-Up
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => finishEditingDisposition(idx)}
-                        style={{
-                          padding: "4px 10px",
-                          borderRadius: 5,
-                          border: "1px solid #15803d",
-                          background: "#16a34a",
-                          color: "#ffffff",
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Done
-                      </button>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <div>
-                        <strong>{d.name}</strong>
-                        {d.requires_followup ? " · Follow-up required" : ""}
-                        {(d.secondary_options || []).length > 0
-                          ? ` · Sub: ${d.secondary_options.join(", ")}`
-                          : ""}
-                      </div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => startEditingDisposition(idx)}
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 5,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            color: "#0f172a",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setGlobalDispositions((prev) =>
-                              prev.filter((_, i) => i !== idx)
-                            )
-                          }
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: 5,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#b91c1c",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      {globalSection === "dispositions" && (
+        <GlobalDispositionsEditor
+          dispositions={globalDispositions}
+          setDispositions={setGlobalDispositions}
+          statuses={globalStatuses}
+          onRenameDisposition={(oldName, newName) =>
+            setGlobalForms((prev) =>
+              prev.map((f) => ({
+                ...f,
+                linked_dispositions: (f.linked_dispositions || []).map((n) =>
+                  n === oldName ? newName : n
+                ),
+              }))
+            )
+          }
+          onNotify={onNotify}
+        />
       )}
 
       {globalSection === "forms" && (
