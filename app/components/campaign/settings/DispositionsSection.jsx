@@ -340,6 +340,45 @@ export default function DispositionsSection({
     await onReloadAll?.();
   }
 
+  const orderedDisps = useMemo(
+    () =>
+      [...(dispositions || [])].sort(
+        (a, b) =>
+          (Number.isFinite(Number(a?.sort_order)) ? Number(a.sort_order) : 1e9) -
+          (Number.isFinite(Number(b?.sort_order)) ? Number(b.sort_order) : 1e9)
+      ),
+    [dispositions]
+  );
+  const [moving, setMoving] = useState(false);
+
+  // Move a disposition up / down. Order is saved so every screen uses it.
+  async function handleMove(idx, dir) {
+    const j = idx + dir;
+    if (moving || !campaign?.id || j < 0 || j >= orderedDisps.length) return;
+    const list = [...orderedDisps];
+    [list[idx], list[j]] = [list[j], list[idx]];
+    const next = list.map((d, i) => ({ ...d, sort_order: i + 1 }));
+    onDispositionsChange?.(next);
+    setMoving(true);
+    for (const [i, d] of list.entries()) {
+      if (Number(d.sort_order) === i + 1 || !session?.access_token) continue;
+      await safeJsonFetch("/api/call-config", {
+        method: "PATCH",
+        headers: buildAuthHeaders(session),
+        body: JSON.stringify({
+          kind: "disposition",
+          id: d.id,
+          sort_order: i + 1,
+          campaign_id: campaign.id,
+          project_id: campaign.id,
+          ...tenantPayloadExtra({ profile, selectedTenantScope, campaign }),
+        }),
+      });
+    }
+    setMoving(false);
+    await onReloadAll?.();
+  }
+
   async function handleDeleteDisposition(disp) {
     if (!effectiveCanManage || !disp?.id || !campaign?.id) return;
     const confirmed =
@@ -475,7 +514,7 @@ export default function DispositionsSection({
           </tr>
         </thead>
         <tbody>
-          {(dispositions || []).map((d) => {
+          {orderedDisps.map((d, dIdx) => {
             const isEditing = editingDispId === d.id;
             const secCfgList = getSecondaryConfig(d);
             const hasSecondary = secCfgList.length > 0;
@@ -583,6 +622,8 @@ export default function DispositionsSection({
                         </div>
                       ) : (
                         <div style={{ display: "flex", gap: 6 }}>
+                          <button type="button" title="Move up" disabled={moving || dIdx === 0} onClick={() => handleMove(dIdx, -1)} style={smallBtn}>▲</button>
+                          <button type="button" title="Move down" disabled={moving || dIdx === orderedDisps.length - 1} onClick={() => handleMove(dIdx, 1)} style={smallBtn}>▼</button>
                           <button
                             type="button"
                             onClick={() => {
