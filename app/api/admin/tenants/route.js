@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+import { hasPermission } from "@/lib/accessControl";
 
 const READ_ROLES = new Set([
   "super_admin",
@@ -192,10 +193,7 @@ export async function POST(req) {
     if (caller.error) {
       return NextResponse.json({ error: caller.error }, { status: 401 });
     }
-    const isProvisioningAllowed =
-      caller.profile.role === "provisioning" &&
-      caller.profile.permissions?.manage_tenants !== false;
-    if (caller.profile.role !== "super_admin" && !isProvisioningAllowed) {
+    if (!hasPermission(caller.profile, "create_tenant")) {
       return NextResponse.json(
         { error: "Only super_admin or authorized provisioning users can create tenants" },
         { status: 403 }
@@ -313,12 +311,17 @@ export async function PATCH(req) {
     if (caller.error) {
       return NextResponse.json({ error: caller.error }, { status: caller.status });
     }
-    if (!WRITE_ROLES.has(caller.profile.role)) {
+    if (!WRITE_ROLES.has(caller.profile.role) && !["billing", "billing_admin", "provisioning"].includes(caller.profile.role)) {
       return NextResponse.json({ error: "Not authorized to update tenant licenses" }, { status: 403 });
     }
 
     const body = await req.json();
     const action = body.action || "add_block";
+    // Billing: seat blocks only. Provisioning: disable/enable only.
+    const neededPerm = action === "set_status" ? "toggle_tenant" : "add_seat_block";
+    if (!hasPermission(caller.profile, neededPerm)) {
+      return NextResponse.json({ error: `Your role is not allowed to do this (${neededPerm}).` }, { status: 403 });
+    }
     const tenantId = body.tenant_id;
 
     if (!tenantId) {
