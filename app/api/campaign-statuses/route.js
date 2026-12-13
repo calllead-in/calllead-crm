@@ -4,6 +4,8 @@ import { isUuid } from "@/lib/channelCore";
 
 export const dynamic = "force-dynamic";
 
+import { canWorkAcrossTenants } from "@/lib/accessControl";
+
 const TABLE = "campaign_statuses";
 const EDITOR_ROLES = new Set([
   "super_admin",
@@ -18,7 +20,7 @@ const EDITOR_ROLES = new Set([
 const TYPES = new Set(["open", "follow_up", "closed"]);
 
 const role = (p) => String(p?.role || "").trim().toLowerCase();
-const isSuper = (p) => role(p) === "super_admin";
+const isSuper = (p) => canWorkAcrossTenants(p);
 
 function missingTable(err) {
   const m = String(err?.message || "").toLowerCase();
