@@ -11,6 +11,8 @@ import { INDUSTRY_PRESET } from "@/lib/globalDefaultsPreset";
 
 export const dynamic = "force-dynamic";
 
+import { canWorkAcrossTenants } from "@/lib/accessControl";
+
 const GLOBAL_DEFAULTS_KEY = "__global_campaign_defaults__";
 
 const CONFIG_EDITOR_ROLES = new Set([
@@ -97,7 +99,7 @@ function isSuperAdminProfile(profile) {
 
 function canEditCallConfig(profile) {
   const role = String(profile?.role || "").trim().toLowerCase();
-  return CONFIG_EDITOR_ROLES.has(role);
+  return CONFIG_EDITOR_ROLES.has(role) || canWorkAcrossTenants(profile);
 }
 
 async function requireAuthenticatedCaller(supabase, req) {
@@ -344,7 +346,7 @@ async function writeGlobalCampaignDefaults(supabase, payload) {
 }
 
 async function resolveTenantId({ supabase, req, body, projectId, callerProfile }) {
-  const isSuperAdmin = isSuperAdminProfile(callerProfile);
+  const isSuperAdmin = canWorkAcrossTenants(callerProfile);
 
   const requestedCandidates = [
     body?.tenant_id,
@@ -648,13 +650,14 @@ export async function GET(req) {
     const auth = await requireAuthenticatedCaller(supabase, req);
     if (auth.error) return auth.error;
     const callerProfile = auth.profile;
-    const isSuperAdmin = isSuperAdminProfile(callerProfile);
+    const isSuperAdmin = canWorkAcrossTenants(callerProfile);
+    const isRealSuperAdmin = isSuperAdminProfile(callerProfile);
 
     const { searchParams } = new URL(req.url);
     const scope = String(searchParams.get("scope") || "").trim().toLowerCase();
 
     if (scope === "global_defaults") {
-      if (!isSuperAdmin) {
+      if (!isRealSuperAdmin) {
         return NextResponse.json(
           { error: "Forbidden: only Super Admin can view global defaults." },
           { status: 403 }
@@ -834,7 +837,8 @@ export async function POST(req) {
     const auth = await requireAuthenticatedCaller(supabase, req);
     if (auth.error) return auth.error;
     const callerProfile = auth.profile;
-    const isSuperAdmin = isSuperAdminProfile(callerProfile);
+    const isSuperAdmin = canWorkAcrossTenants(callerProfile);
+    const isRealSuperAdmin = isSuperAdminProfile(callerProfile);
 
     const body = await req.json();
 
@@ -878,7 +882,7 @@ export async function POST(req) {
     }
 
     if (String(body?.scope || "").trim().toLowerCase() === "global_defaults") {
-      if (!isSuperAdmin) {
+      if (!isRealSuperAdmin) {
         return NextResponse.json(
           { error: "Only Super Admin can save global campaign defaults." },
           { status: 403 }
@@ -1280,7 +1284,7 @@ export async function PATCH(req) {
       return NextResponse.json({ error: "Record not found." }, { status: 404 });
     }
 
-    const isSuperAdmin = isSuperAdminProfile(callerProfile);
+    const isSuperAdmin = canWorkAcrossTenants(callerProfile);
     if (
       !isSuperAdmin &&
       String(existingRow?.tenant_id || "") !== String(callerProfile?.tenant_id || "")
@@ -1726,7 +1730,7 @@ export async function DELETE(req) {
       return NextResponse.json({ error: "Record not found." }, { status: 404 });
     }
 
-    const isSuperAdmin = isSuperAdminProfile(callerProfile);
+    const isSuperAdmin = canWorkAcrossTenants(callerProfile);
     if (
       !isSuperAdmin &&
       String(existingRow?.tenant_id || "") !== String(callerProfile?.tenant_id || "")
