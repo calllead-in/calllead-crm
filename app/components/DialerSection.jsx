@@ -1126,7 +1126,8 @@ export default function DialerSection({
         );
       }
 
-      await onReload?.();
+      // PERF: refresh in the background; local patches already reflect this save.
+      Promise.resolve(onReload?.()).catch(() => {});
 
       const remainingAfterSave = queueLeads.filter((l) => l.id !== activeLeadId);
       if (moveToNext && queueActive && remainingAfterSave.length > 0) {
