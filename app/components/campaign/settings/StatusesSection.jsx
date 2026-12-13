@@ -79,6 +79,22 @@ export default function StatusesSection({
     await onReload?.();
   }
 
+  // Move a status up / down; saved as sort_order so every screen uses the same order.
+  async function handleMove(idx, dir) {
+    const j = idx + dir;
+    if (busy || j < 0 || j >= statuses.length) return;
+    const list = [...statuses];
+    [list[idx], list[j]] = [list[j], list[idx]];
+    setBusy(true);
+    for (const [i, s] of list.entries()) {
+      if (Number(s.sort_order) !== i + 1) {
+        await call("PATCH", { id: s.id, sort_order: i + 1 });
+      }
+    }
+    setBusy(false);
+    await onReload?.();
+  }
+
   async function handleSave(s) {
     if (!editForm.name.trim() || busy) return;
     setBusy(true);
@@ -231,7 +247,7 @@ export default function StatusesSection({
           </tr>
         </thead>
         <tbody>
-          {statuses.map((s) => {
+          {statuses.map((s, idx) => {
             const isEditing = editingId === s.id;
             const isBuiltIn = usingDefaults || String(s.id).startsWith("default-");
             return (
@@ -291,6 +307,12 @@ export default function StatusesSection({
                         >
                           Edit
                         </button>
+                        {!isBuiltIn && (
+                          <>
+                            <button type="button" title="Move up" disabled={busy || idx === 0} onClick={() => handleMove(idx, -1)} style={smallBtn}>▲</button>
+                            <button type="button" title="Move down" disabled={busy || idx === statuses.length - 1} onClick={() => handleMove(idx, 1)} style={smallBtn}>▼</button>
+                          </>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleDelete(s)}
