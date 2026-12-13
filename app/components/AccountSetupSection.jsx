@@ -75,6 +75,7 @@ export default function AccountSetupSection({
   session,
   profile,
   initialSubTab = "",
+  mode = "",
   tenants = [],
   selectedTenantScope = "",
   onChangeTenantScope,
@@ -107,13 +108,19 @@ export default function AccountSetupSection({
     ["tenant_admin", "admin"].includes(normalizedRole);
 
   const visibleSubTabs = useMemo(() => {
+    // Account Setup of the tenant picked in the header bar (Super Admin / NOC).
+    if ((isSuperAdmin || isGlobalStaff) && mode === "tenant") {
+      return [
+        { id: "user_config", label: "Tenant User Configuration" },
+        { id: "activity_tracker", label: "Activity Tracker" },
+      ];
+    }
+
     if (isSuperAdmin) {
       return [
         { id: "tenants_licenses", label: "Tenants & Licenses" },
         { id: "global_settings", label: "Global Settings (New Campaigns)" },
         { id: "internal_access", label: "Global Staff & Access Control" },
-        { id: "user_config", label: "Tenant User Configuration" },
-        { id: "activity_tracker", label: "Activity Tracker" },
         { id: "license_history", label: "License History" },
         { id: "payment", label: "Payment" },
         { id: "kyc", label: "KYC" },
@@ -131,8 +138,11 @@ export default function AccountSetupSection({
       if (canApprovePayments || normalizedRole === "billing") {
         tabs.push({ id: "payment", label: "Payment (All Tenants)" });
       }
-      tabs.push({ id: "activity_tracker", label: "Activity Tracker" });
-      tabs.push({ id: "kyc", label: "KYC" });
+      // Billing reviews KYC and account activity; Provisioning only creates tenants.
+      if (normalizedRole !== "provisioning") {
+        tabs.push({ id: "activity_tracker", label: "Account Activity" });
+        tabs.push({ id: "kyc", label: "KYC" });
+      }
       return tabs;
     }
 
@@ -150,13 +160,12 @@ export default function AccountSetupSection({
     canViewLicenses,
     canApprovePayments,
     normalizedRole,
+    mode,
   ]);
 
   const [activeSubTab, setActiveSubTab] = useState(
     initialSubTab && visibleSubTabs.some((t) => t.id === initialSubTab)
       ? initialSubTab
-      : isSuperAdmin
-      ? "global_settings"
       : visibleSubTabs[0]?.id || "user_config"
   );
   const [kycStatusFilter, setKycStatusFilter] = useState("all");
@@ -578,10 +587,14 @@ export default function AccountSetupSection({
         >
           <div>
             <h2 style={{ margin: 0, fontSize: 18, color: "#0f172a" }}>
-              Account Setup
+              {mode === "platform" ? "Platform Setup" : "Account Setup"}
             </h2>
             <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
-              {isSuperAdmin
+              {mode === "tenant" && (isSuperAdmin || isGlobalStaff)
+                ? "Selected tenant — Tenant User Configuration and Activity Tracker. Change the tenant in the bar above."
+                : mode === "platform" && isSuperAdmin
+                ? "Platform — Tenants & Licenses, Global Settings (New Campaigns), Global Staff & Access Control, License History, Payment and KYC (all tenants)."
+                : isSuperAdmin
                 ? "Super Admin — Tenants & Licenses, Global Settings (New Campaigns), Global Staff & Access Control, Tenant User Configuration, Activity Tracker, License History, Payment, and KYC."
                 : isGlobalStaff
                 ? `Global ${
