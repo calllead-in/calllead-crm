@@ -310,6 +310,12 @@ export function resolveVisibleTabsForProfile(prof) {
     resolved = resolved.filter((t) => !customHidden.has(t));
   }
 
+  // Global staff: a tab also needs its matching capability tick-box.
+  if (GLOBAL_STAFF_ROLES.has(normalizedRole)) {
+    const needs = { Reports: "view_reports", Campaigns: "campaigns_view", Prospects: "prospects_view" };
+    resolved = resolved.filter((t) => !needs[t] || hasPermission(prof, needs[t]));
+  }
+
   if (isTenantAdminRole(normalizedRole) || normalizedRole === "super_admin") {
     resolved = resolved.filter((t) => t !== "Dialer");
   }
