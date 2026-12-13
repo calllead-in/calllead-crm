@@ -289,7 +289,10 @@ export default function CampaignProspectsTab({
     const nextMap = {};
     for (const h of headers) {
       const k = toKey(h);
-      if (stdMap[k]) nextMap[h] = { target: stdMap[k], newFieldName: h };
+      // Lead Status / source are fixed on upload (new / csv_import) - never imported from the file.
+      if (["status", "lead_status", "lead_stage", "stage", "lead_state", "source"].includes(k))
+        nextMap[h] = { target: "ignore", newFieldName: h };
+      else if (stdMap[k]) nextMap[h] = { target: stdMap[k], newFieldName: h };
       else if (fieldKeys.has(k)) nextMap[h] = { target: `custom:${k}`, newFieldName: h };
       else nextMap[h] = { target: "new_field", newFieldName: h };
     }
