@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+import { globalStaffDenied } from "@/lib/accessControl";
 import {
   extractCustomFieldsFromRow,
   normalizeAndValidatePhone,
@@ -47,6 +48,10 @@ export async function POST(req) {
         { error: caller?.error || "Unauthorized" },
         { status: caller?.status || 401 }
       );
+    }
+    {
+      const msg = globalStaffDenied(caller.profile, "prospects_add");
+      if (msg) return NextResponse.json({ error: msg }, { status: 403 });
     }
 
     const profile = caller.profile;
