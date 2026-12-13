@@ -68,7 +68,7 @@ function cleanTabList(list) {
 
 // Seat check used whenever an INACTIVE user is switched to ACTIVE.
 async function seatLimitResponse(supabase, isSuperAdmin, target) {
-  if (isSuperAdmin) return null;
+  // Super Admin is bound by the tenant's license too (only global staff are unlimited).
   if (!target.tenant_id || GLOBAL_INTERNAL_ROLES.has(target.role)) return null;
 
   const activeSeats = await computeActiveSeats(supabase, target.tenant_id);
@@ -430,7 +430,8 @@ export async function POST(req) {
       }
       mgrReportsTo = mgrCheck.reports_to;
 
-      if (!isSuperAdmin) {
+      // License limit applies to every tenant user, including Super Admin creations.
+      {
         const activeSeats = await computeActiveSeats(supabase, tenantId);
         const activeUsersCount = (tenantProfiles || []).filter(
           (u) => u.is_active && !GLOBAL_INTERNAL_ROLES.has(u.role)
