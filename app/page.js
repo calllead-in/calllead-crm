@@ -29,8 +29,10 @@ import ReportsSection from "@/app/components/ReportsSection";
 import { registerCampaignStatuses } from "@/lib/dispositionConfig";
 import { registerDispositionResults } from "@/lib/callOutcome";
 import ProfileSection from "@/app/components/ProfileSection";
+import TenantScopeBar from "@/app/components/TenantScopeBar";
 
 export const ALL_WORKSPACE_TABS = [
+  "Platform Setup",
   "Account Setup",
   "Reports",
   "Campaigns",
@@ -42,6 +44,7 @@ export const ALL_WORKSPACE_TABS = [
 
 export const ROLE_DEFAULT_TABS = {
   super_admin: [
+    "Platform Setup",
     "Account Setup",
     "Reports",
     "Campaigns",
@@ -66,12 +69,13 @@ export const ROLE_DEFAULT_TABS = {
     "Follow-Ups",
     "Profile",
   ],
-  billing: ["Account Setup", "Reports", "Profile"],
+  billing: ["Platform Setup", "Reports", "Profile"],
   support: ["Reports", "Campaigns", "Prospects", "Profile"],
-  noc: ["Reports", "Campaigns", "Prospects", "Profile"],
-  provisioning: ["Account Setup", "Campaigns", "Profile"],
+  noc: ["Account Setup", "Reports", "Campaigns", "Prospects", "Follow-Ups", "Profile"],
+  knock: ["Account Setup", "Reports", "Campaigns", "Prospects", "Follow-Ups", "Profile"],
+  provisioning: ["Platform Setup", "Campaigns", "Profile"],
   manager: ["Reports", "Campaigns", "Prospects", "Follow-Ups", "Profile"],
-  platform_ops: ["Account Setup", "Reports", "Profile"],
+  platform_ops: ["Platform Setup", "Reports", "Profile"],
   supervisor: [
     "Reports",
     "Campaigns",
@@ -92,15 +96,16 @@ export const ROLE_DEFAULT_TABS = {
 };
 
 const DEFAULT_LANDING_TAB = {
-  super_admin: "Account Setup",
+  super_admin: "Platform Setup",
   admin: "Account Setup",
   tenant_admin: "Reports",
-  billing: "Account Setup",
+  billing: "Platform Setup",
   support: "Reports",
-  noc: "Reports",
-  provisioning: "Account Setup",
+  noc: "Account Setup",
+  knock: "Account Setup",
+  provisioning: "Platform Setup",
   manager: "Reports",
-  platform_ops: "Account Setup",
+  platform_ops: "Platform Setup",
   supervisor: "Reports",
   team_leader: "Reports",
   agent: "Campaigns",
@@ -113,6 +118,7 @@ const ADMIN_ROLES = new Set([
   "billing",
   "support",
   "noc",
+  "knock",
   "provisioning",
   "platform_ops",
 ]);
@@ -307,8 +313,15 @@ export function resolveVisibleTabsForProfile(prof) {
     resolved = resolved.filter((t) => t !== "Dialer");
   }
 
-  if (normalizedRole === "super_admin" && !resolved.includes("Account Setup")) {
-    resolved.unshift("Account Setup");
+  if (["billing", "provisioning", "platform_ops"].includes(normalizedRole)) {
+    // Older saved tab lists still say "Account Setup": it is now "Platform Setup".
+    resolved = resolved.map((t) => (t === "Account Setup" ? "Platform Setup" : t));
+    resolved = resolved.filter((t, i) => resolved.indexOf(t) === i);
+  }
+
+  if (normalizedRole === "super_admin") {
+    if (!resolved.includes("Account Setup")) resolved.unshift("Account Setup");
+    if (!resolved.includes("Platform Setup")) resolved.unshift("Platform Setup");
   }
 
   return resolved.length > 0 ? resolved : ["Profile"];
@@ -374,6 +387,7 @@ export default function HomePage() {
 
   const [tenants, setTenants] = useState([]);
   const [selectedTenantScope, setSelectedTenantScope] = useState("");
+  const [switchingTenant, setSwitchingTenant] = useState(false);
 
   const [teamUsers, setTeamUsers] = useState([]);
   const [globalStaffUsers, setGlobalStaffUsers] = useState([]);
@@ -618,6 +632,7 @@ export default function HomePage() {
     isSuperAdmin ||
     isProvisioning ||
     profile?.role === "platform_ops" ||
+    ["noc", "knock"].includes(String(profile?.role || "").toLowerCase()) ||
     Boolean(profile?.permissions?.manage_tenants);
 
   const baseAllowedTabs = useMemo(
@@ -1279,7 +1294,7 @@ export default function HomePage() {
           loadedTenants = dedupeById(tRes.data?.tenants || []);
           setTenants(loadedTenants);
           if (
-            (role === "super_admin" || role === "provisioning") &&
+            ["super_admin", "provisioning", "noc", "knock"].includes(role) &&
             !tenantScope &&
             loadedTenants[0]?.id
           ) {
@@ -1292,7 +1307,9 @@ export default function HomePage() {
 
       const effectiveScope =
         tenantScope ||
-        (role === "super_admin" || isProv ? loadedTenants[0]?.id || "" : "");
+        (["super_admin", "noc", "knock"].includes(role) || isProv
+          ? loadedTenants[0]?.id || ""
+          : "");
 
       const usersUrl = globalUser
         ? "/api/tenant/users?scope=global"
@@ -1846,6 +1863,27 @@ export default function HomePage() {
       hasPermission(profile, "view_reports") ||
       REPORTING_ROLES.has(normalizedRole));
 
+  const showTenantBar =
+    (isSuperAdmin || ["noc", "knock"].includes(normalizedRole)) &&
+    !["Platform Setup", "Profile"].includes(effectiveActiveTab);
+
+  async function handleChangeTenantScope(nextTenant) {
+    selectedTenantScopeRef.current = nextTenant;
+    setSelectedTenantScope(nextTenant);
+    setSelectedProjectId("");
+    selectedProjectIdRef.current = "";
+    setSwitchingTenant(true);
+    try {
+      await loadRoleData(
+        sessionRef.current || session,
+        profileRef.current || profile,
+        nextTenant
+      );
+    } finally {
+      setSwitchingTenant(false);
+    }
+  }
+
   return (
     <div
       style={{
@@ -1890,7 +1928,7 @@ export default function HomePage() {
             sessionRef.current?.access_token
           );
 
-          if (tab === "Profile" || tab === "Account Setup") {
+          if (tab === "Profile" || tab === "Account Setup" || tab === "Platform Setup") {
             await syncProfileAndTeam(token);
           }
 
@@ -2138,10 +2176,47 @@ export default function HomePage() {
           />
         )}
 
+      {showTenantBar && (
+        <TenantScopeBar
+          tenants={tenants}
+          value={selectedTenantScope}
+          busy={switchingTenant}
+          onChange={handleChangeTenantScope}
+        />
+      )}
+
+      {effectiveActiveTab === "Platform Setup" &&
+        ADMIN_ROLES.has(profile.role) &&
+        allowedTabs.includes("Platform Setup") && (
+          <AccountSetupSection
+            key="platform"
+            mode="platform"
+            session={session}
+            profile={profile}
+            initialSubTab={accountSetupSubTabRequest}
+            tenants={tenants}
+            selectedTenantScope={selectedTenantScope}
+            onChangeTenantScope={handleChangeTenantScope}
+            teamUsers={teamUsers}
+            globalStaffUsers={globalStaffUsers}
+            licenseSummary={licenseSummaryForSection}
+            licenseHistory={tenantLicenseHistory}
+            onReload={() =>
+              loadRoleData(
+                sessionRef.current || session,
+                profileRef.current || profile
+              )
+            }
+            onNotify={setStatusMessage}
+          />
+        )}
+
       {effectiveActiveTab === "Account Setup" &&
         ADMIN_ROLES.has(profile.role) &&
         allowedTabs.includes("Account Setup") && (
           <AccountSetupSection
+            key="tenant"
+            mode="tenant"
             session={session}
             profile={profile}
             initialSubTab={accountSetupSubTabRequest}
@@ -2173,6 +2248,7 @@ export default function HomePage() {
       {isCampaignTab &&
         (!isGlobalStaff || isProvisioning || canViewProspectBrowse) && (
           <CampaignsSection
+            hideTenantPicker={showTenantBar}
             session={session}
             profile={profile}
             tenants={tenants}
