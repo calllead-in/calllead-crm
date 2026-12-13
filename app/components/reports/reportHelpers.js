@@ -1,3 +1,4 @@
+import { isNotConnectedDisposition } from "@/lib/callOutcome";
 import { isClosedStatusLike, isFollowUpStatusLike } from "@/lib/dispositionConfig";
 import { getDescendantUserIds, isTenantAdminRole } from "@/lib/hierarchy";
 
@@ -146,17 +147,8 @@ export function classifyLeadBucket(lead) {
   return "pending";
 }
 
-export function isNotConnectedDisposition(disp) {
-  return [
-    "rnr",
-    "not reachable",
-    "busy",
-    "switched off",
-    "no answer",
-    "failed",
-    "voicemail",
-  ].includes(String(disp || "").trim().toLowerCase());
-}
+// One shared rule (configured Call Result first, then name keywords).
+export { isNotConnectedDisposition };
 
 export function isConnectedCallRow(c) {
   const status = String(c?.status || "").trim().toLowerCase();
