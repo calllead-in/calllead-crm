@@ -1724,7 +1724,7 @@ export default function CampaignsSection({
               downloadLeadCsvSample={downloadLeadCsvSample}
               buildIngestCurlSample={buildIngestCurlSample}
             />
-          )}
+          )} 
         </div>
       )}
 
