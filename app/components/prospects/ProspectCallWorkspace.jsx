@@ -1157,37 +1157,19 @@ export default function ProspectCallWorkspace({
         custom_fields: mergedCustom,
       };
 
-      // Record the call (duration + connected / not connected from the
-      // disposition) so reports and history count it. Never blocks saving.
-      if (session?.access_token) {
-        try {
-          await safeJsonFetch("/api/calls", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({
-              ...(profile?.role === "super_admin" && selectedTenantScope
-                ? { tenant_id: selectedTenantScope }
-                : {}),
-              project_id: lead.project_id || null,
-              lead_id: lead.id,
-              phone: callTargetPhone || primaryPhoneVal || lead.phone,
-              status: callStatusFromDisposition(
-                selectedDisposition,
-                selectedDispositionObj,
-                selectedSecondaryDisposition
-              ),
-              disposition: selectedDisposition || null,
-              notes: remark.trim() || null,
-              duration_seconds: callDurationSec,
-            }),
-          });
-        } catch {
-          // call log is best-effort
-        }
-      }
+      // The call log is saved by the same request as the lead (one round trip).
+      const callLogPayload = {
+        project_id: lead.project_id || null,
+        phone: callTargetPhone || primaryPhoneVal || lead.phone,
+        status: callStatusFromDisposition(
+          selectedDisposition,
+          selectedDispositionObj,
+          selectedSecondaryDisposition
+        ),
+        disposition: selectedDisposition || null,
+        notes: remark.trim() || null,
+        duration_seconds: callDurationSec,
+      };
 
       if (session?.access_token) {
         const res = await safeJsonFetch("/api/leads", {
@@ -1200,6 +1182,7 @@ export default function ProspectCallWorkspace({
             id: lead.id,
             lead_ids: [lead.id],
             ...patchPayload,
+            call_log: callLogPayload,
             ...(profile?.role === "super_admin" && selectedTenantScope
               ? { tenant_id: selectedTenantScope }
               : {}),
@@ -1220,7 +1203,8 @@ export default function ProspectCallWorkspace({
         }.`
       );
       onClose?.();
-      await onReload?.();
+      // PERF: local state is already patched; refresh in the background.
+      Promise.resolve(onReload?.()).catch(() => {});
     } finally {
       setSavingCall(false);
     }
