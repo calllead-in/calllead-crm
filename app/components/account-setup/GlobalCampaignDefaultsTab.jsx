@@ -1510,7 +1510,7 @@ export default function GlobalCampaignDefaultsTab({
                             }}
                           >
                             Remove
-                          </button>
+                          </button> 
                         )}
                       </div>
                     </div>
