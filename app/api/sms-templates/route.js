@@ -7,7 +7,7 @@ import {
   resolveTemplatePlaceholders,
 } from "@/lib/channelCore";
 import {
-  assertProjectAccess,
+  assertProjectAccess, 
   assertTemplatePayloadSize,
   assertTemplateRowAccess,
   authorizeTemplateRequest,
