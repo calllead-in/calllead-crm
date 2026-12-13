@@ -222,6 +222,7 @@ export default function CampaignPendingCallsTab({
           secondary_options: extractSecondaryOptions(d),
           secondary_config: d?.secondary_config,
           linked_status: d?.linked_status || "",
+          call_result: d?.call_result || "",
         });
       }
     }
@@ -950,7 +951,11 @@ export default function CampaignPendingCallsTab({
               project_id: lead.project_id || campaign?.id || null,
               lead_id: lead.id,
               phone: safeDialedPhone || lead.phone,
-              status: callStatusFromDisposition(selectedDisposition),
+              status: callStatusFromDisposition(
+                selectedDisposition,
+                selectedDispositionObj,
+                selectedSecondaryDisposition
+              ),
               disposition: selectedDisposition || null,
               notes: remark.trim() || null,
               duration_seconds: callDurationSec,
