@@ -137,6 +137,7 @@ async function safeRecordAdminActivity(payload) {
 
 export async function readGlobalCampaignDefaultsWithMeta(supabase) {
   const defaults = {
+    statuses: [],
     dispositions: [...FALLBACK_GLOBAL_DEFAULTS.dispositions],
     forms: [...FALLBACK_GLOBAL_DEFAULTS.forms],
     whatsapp_templates: [...FALLBACK_GLOBAL_DEFAULTS.whatsapp_templates],
@@ -198,6 +199,16 @@ export async function readGlobalCampaignDefaults(supabase) {
 
 async function writeGlobalCampaignDefaults(supabase, payload) {
   const cleanPayload = {
+    statuses: Array.isArray(payload?.statuses)
+      ? payload.statuses
+          .map((s) => ({
+            name: String(s?.name || "").trim().slice(0, 40),
+            status_type: ["open", "follow_up", "closed"].includes(s?.status_type)
+              ? s.status_type
+              : "open",
+          }))
+          .filter((s) => s.name)
+      : [],
     dispositions: Array.isArray(payload?.dispositions)
       ? payload.dispositions
       : FALLBACK_GLOBAL_DEFAULTS.dispositions,
@@ -395,6 +406,11 @@ function tableForKind(kind) {
   return "dispositions";
 }
 
+function cleanCallResult(v) {
+  const s = String(v || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return s === "connected" || s === "not_connected" ? s : "";
+}
+
 function cleanSecondaryConfig(raw) {
   let list = raw;
   if (typeof list === "string") {
@@ -411,6 +427,7 @@ function cleanSecondaryConfig(raw) {
       requires_followup:
         typeof s?.requires_followup === "boolean" ? s.requires_followup : null,
       linked_status: String(s?.linked_status || "").trim(),
+      call_result: cleanCallResult(s?.call_result),
     }))
     .filter((s) => s.name);
 }
@@ -432,6 +449,7 @@ const OPTIONAL_SCHEMA_COLS = [
   "secondary_options",
   "requires_followup",
   "linked_status",
+  "call_result",
   "secondary_config",
   "options",
   "field_type",
@@ -882,6 +900,7 @@ export async function POST(req) {
           : [],
         requires_followup: Boolean(d?.requires_followup),
         linked_status: String(d?.linked_status || "").trim() || null,
+        call_result: cleanCallResult(d?.call_result) || null,
         secondary_config: cleanSecondaryConfig(d?.secondary_config),
       };
       if (isUuid(d?.id)) payload.id = d.id;
@@ -1196,6 +1215,9 @@ export async function PATCH(req) {
           : {}),
         ...(d?.linked_status !== undefined
           ? { linked_status: String(d.linked_status || "").trim() || null }
+          : {}),
+        ...(d?.call_result !== undefined
+          ? { call_result: cleanCallResult(d.call_result) || null }
           : {}),
         ...(d?.secondary_config !== undefined
           ? { secondary_config: cleanSecondaryConfig(d.secondary_config) }
