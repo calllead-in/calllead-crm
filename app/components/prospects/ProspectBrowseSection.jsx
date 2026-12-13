@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import ProspectFilterDrawer from "./ProspectFilterDrawer";
+import { guardDownload } from "@/lib/downloadGuard";
 import ProspectCallWorkspace from "./ProspectCallWorkspace";
 import ProspectEditForm from "./ProspectEditForm";
 
@@ -212,6 +213,7 @@ function csvEscape(v) {
 }
 
 function downloadFilteredCsv(rows, extraFields = []) {
+  if (!guardDownload()) return;
   const baseHeaders = [
     "Name",
     "Phone",
