@@ -188,7 +188,7 @@ export default function DialerActiveCallCard({
   const primaryTokens = {
     ...activeMergeTokens,
     customer_name: customerDisplay,
-    first_name: customerDisplay.split(" ")[0] || customerDisplay,
+    first_name: customerDisplay,
     phone: primaryPhoneVal,
     mobile: primaryPhoneVal,
     phone_number: primaryPhoneVal,

@@ -77,7 +77,7 @@ export default function DialerQueueTable({
 
             const rowTokens = {
               customer_name: displayName,
-              first_name: displayName.split(" ")[0] || displayName,
+              first_name: displayName,
               customer: displayName,
               name: displayName,
               phone: lead?.phone || "",
