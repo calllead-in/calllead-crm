@@ -4,7 +4,7 @@ import { isUuid } from "@/lib/channelCore";
 
 export const dynamic = "force-dynamic";
 
-import { canWorkAcrossTenants } from "@/lib/accessControl";
+import { canWorkAcrossTenants, globalStaffDenied } from "@/lib/accessControl";
 
 const TABLE = "campaign_statuses";
 const EDITOR_ROLES = new Set([
@@ -39,6 +39,13 @@ async function auth(req, supabase) {
         { status: caller?.status || 401 }
       ),
     };
+  }
+  {
+    const perm = req.method === "GET" ? "campaign_settings_view" : "campaign_settings_edit";
+    const msg = globalStaffDenied(caller.profile, perm);
+    if (msg) {
+      return { error: NextResponse.json({ error: msg }, { status: 403 }) };
+    }
   }
   return { profile: caller.profile };
 }
