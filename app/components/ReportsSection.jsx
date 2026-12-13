@@ -1,5 +1,6 @@
 "use client";
 
+import { LEAD_ORIGINS, getLeadOrigin, getLeadSourceLabel } from "@/lib/leadOrigin";
 import { useEffect, useMemo, useState } from "react";
 import { isTenantAdminRole } from "@/lib/hierarchy";
 import { safeJsonFetch } from "@/lib/crmHelpers";
@@ -1171,6 +1172,21 @@ export default function ReportsSection({
     });
   }, [normalizedCallRecords, userById, projectNameById]);
 
+  // How leads entered: CSV upload / API / Manual (separate from marketing "source").
+  const originBreakdown = useMemo(() => {
+    const today = getIstDayBounds(0);
+    const rows = LEAD_ORIGINS.map((o) => ({ origin: o.key, label: o.label, total: 0, selected_period: 0, today: 0 }));
+    const byKey = new Map(rows.map((r) => [r.origin, r]));
+    for (const l of userAndProjectScopedLeads) {
+      const r = byKey.get(getLeadOrigin(l));
+      r.total += 1;
+      const ts = l.created_at || l.last_called_at;
+      if (inDateRange(ts, activeRange.start, activeRange.end)) r.selected_period += 1;
+      if (inDateRange(ts, today.start, today.end)) r.today += 1;
+    }
+    return rows;
+  }, [userAndProjectScopedLeads, activeRange]);
+
   const sourceBreakdown = useMemo(() => {
     const today = getIstDayBounds(0);
     const yesterday = getIstDayBounds(-1);
@@ -1178,7 +1194,7 @@ export default function ReportsSection({
     const map = new Map();
 
     for (const l of userAndProjectScopedLeads) {
-      const label = String(l.source || "").trim() || "Direct / Unknown";
+      const label = getLeadSourceLabel(l);
       if (!map.has(label)) {
         map.set(label, {
           source: label,
@@ -2404,6 +2420,7 @@ export default function ReportsSection({
           campaignBreakdown={campaignBreakdown}
           agentBreakdown={agentBreakdown}
           sourceBreakdown={sourceBreakdown}
+          originBreakdown={originBreakdown}
           dispositionBreakdown={dispositionBreakdown}
           hourlyReportRows={hourlyReportRows}
           hourlyReportDate={hourlyReportDate}

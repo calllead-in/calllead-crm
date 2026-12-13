@@ -43,6 +43,8 @@ function LicensePeriodBadge({ period }) {
   );
 }
 
+import { hasPermission } from "@/lib/accessControl";
+
 export default function TenantsSection({ session, profile, tenants, onReload, onNotify }) {
   const [expandedTenantId, setExpandedTenantId] = useState(null);
   const [showCreateTenant, setShowCreateTenant] = useState(false);
@@ -269,7 +271,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
         <h3 style={{ margin: 0 }}>
           🏢 Tenants & Licenses ({filteredTenants.length} of {(tenants || []).length})
         </h3>
-        {profile?.role === "super_admin" && (
+        {hasPermission(profile, "create_tenant") && (
           <button
             type="button"
             onClick={() => setShowCreateTenant((prev) => !prev)}
@@ -563,6 +565,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                   </td>
                   <td><strong>{t.remaining_licenses}</strong></td>
                   <td>
+                    {hasPermission(profile, "add_seat_block") && (
                     <button
                       type="button"
                       onClick={() => openSeatBlockEditor(t)}
@@ -570,6 +573,8 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                     >
                       + Add Seat Block
                     </button>
+                    )}
+                    {hasPermission(profile, "toggle_tenant") && (
                     <button
                       type="button"
                       onClick={() => handleToggleTenantState(t)}
@@ -577,6 +582,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                     >
                       {isDisabled ? "Enable Tenant" : "Disable Tenant"}
                     </button>
+                    )}
                     {profile?.role === "super_admin" && (
                       <button
                         type="button"

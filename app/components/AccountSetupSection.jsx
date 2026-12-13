@@ -142,12 +142,14 @@ export default function AccountSetupSection({
       if (canViewLicenses) {
         tabs.push({ id: "license_history", label: "License History" });
       }
-      if (canApprovePayments || normalizedRole === "billing") {
+      if (canApprovePayments) {
         tabs.push({ id: "payment", label: "Payment (All Tenants)" });
       }
-      // Billing reviews KYC and account activity; Provisioning only creates tenants.
+      // Billing reviews KYC and account activity; Provisioning only manages tenants.
       if (normalizedRole !== "provisioning") {
         tabs.push({ id: "activity_tracker", label: "Account Activity" });
+      }
+      if (hasPermission(profile, "approve_kyc")) {
         tabs.push({ id: "kyc", label: "KYC" });
       }
       return tabs;
