@@ -8,7 +8,7 @@ import {
 } from "@/lib/channelCore";
 import {
   assertProjectAccess,
-  assertTemplatePayloadSize,
+  assertTemplatePayloadSize, 
   assertTemplateRowAccess,
   authorizeTemplateRequest,
   filterRowsToTenant,
