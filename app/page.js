@@ -372,6 +372,8 @@ export default function HomePage() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Data (campaigns, leads, reports...) keeps loading behind the already-visible workspace.
+  const [dataLoading, setDataLoading] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1605,7 +1607,11 @@ export default function HomePage() {
         profileRef.current = prof;
         setSession(currentSession);
         setProfile(prof);
-        await loadRoleData(currentSession, prof, null, forceLandingTab);
+        // PERF: show the workspace now; load campaigns/leads/reports in the background.
+        setDataLoading(true);
+        loadRoleData(currentSession, prof, null, forceLandingTab)
+          .catch((err) => setStatusMessage(err?.message || "Failed to load data"))
+          .finally(() => setDataLoading(false));
       } catch (err) {
         setStatusMessage(err?.message || "Failed to load session");
       } finally {
@@ -1818,7 +1824,12 @@ export default function HomePage() {
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
-        Loading workspace...
+        <style>{`@keyframes s2cspin{to{transform:rotate(360deg)}}@keyframes s2cbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
+        <div style={{ display: "grid", placeItems: "center", minHeight: "70vh", gap: 14, textAlign: "center" }}>
+          <div style={{ width: 54, height: 54, borderRadius: "50%", border: "5px solid #e2e8f0", borderTopColor: "#2563eb", animation: "s2cspin 0.9s linear infinite" }} />
+          <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>📞 S2C Telecalling CRM</div>
+          <div style={{ fontSize: 13, color: "#64748b" }}>Preparing your workspace…</div>
+        </div>
       </div>
     );
   }
@@ -1966,6 +1977,12 @@ export default function HomePage() {
         color: "#0f172a",
       }}
     >
+      {dataLoading && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: "#dbeafe", zIndex: 9999, overflow: "hidden" }}>
+          <style>{`@keyframes s2cbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
+          <div style={{ width: "40%", height: "100%", background: "#2563eb", animation: "s2cbar 1.1s ease-in-out infinite" }} />
+        </div>
+      )}
       <PortalHeader
         profile={profile}
         tabs={baseAllowedTabs}
