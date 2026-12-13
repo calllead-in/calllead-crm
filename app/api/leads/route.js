@@ -451,7 +451,7 @@ function canUserAccessLead(
 async function fetchExistingLeadsForIds(supabase, targetIds) {
   const primary = await supabase
     .from("leads")
-    .select("id, tenant_id, assigned_to, created_by, name, phone")
+    .select("id, tenant_id, project_id, assigned_to, created_by, name, phone")
     .in("id", targetIds);
 
   if (!primary.error) {
@@ -461,7 +461,7 @@ async function fetchExistingLeadsForIds(supabase, targetIds) {
   if (isMissingCreatedByError(primary.error)) {
     const fallback = await supabase
       .from("leads")
-      .select("id, tenant_id, assigned_to, name, phone")
+      .select("id, tenant_id, project_id, assigned_to, name, phone")
       .in("id", targetIds);
     return {
       data: (fallback.data || []).map((row) => ({ ...row, created_by: null })),
@@ -1050,13 +1050,60 @@ export async function PATCH(req) {
       );
     }
 
-    const { data: updatedRows, error: updErr } = await runWithColumnFallback(
-      (fields) =>
-        supabase.from("leads").update(fields).in("id", authorizedIds).select("*"),
-      updateFields
-    );
+    // PERF: "Save & Next" sends the call log together with the lead update, so
+    // the browser makes ONE request instead of two. The lead update and the
+    // call-log insert run at the same time on the server.
+    const callLogInput =
+      body?.call_log && typeof body.call_log === "object" ? body.call_log : null;
+    const logLead =
+      callLogInput && authorizedIds.length === 1
+        ? (existingLeads || []).find((l) => l.id === authorizedIds[0])
+        : null;
+
+    const insertCallLog = async () => {
+      if (!callLogInput || !logLead) return { skipped: true };
+      const phoneCheck = normalizeAndValidatePhone(
+        callLogInput.phone ?? logLead.phone ?? ""
+      );
+      if (!phoneCheck.valid) return { error: { message: phoneCheck.reason } };
+      const logTenantId = logLead.tenant_id || tenantId || null;
+      const logProjectId = logLead.project_id || callLogInput.project_id || null;
+      const customFields =
+        callLogInput.custom_fields && typeof callLogInput.custom_fields === "object"
+          ? callLogInput.custom_fields
+          : {};
+      const payload = {
+        phone: phoneCheck.normalized,
+        status: callLogInput.status || "connected",
+        disposition: callLogInput.disposition || null,
+        notes: callLogInput.notes ?? null,
+        duration_seconds: Math.max(0, Number(callLogInput.duration_seconds ?? 0) || 0),
+        custom_fields: customFields,
+        provider: callLogInput.provider || "smartcall",
+        lead_id: logLead.id,
+        ...(logProjectId ? { project_id: logProjectId } : {}),
+        ...(logTenantId ? { tenant_id: logTenantId } : {}),
+        ...(user?.id ? { agent_id: user.id } : {}),
+      };
+      return supabase.from("call_logs").insert(payload).select("id").single();
+    };
+
+    const [updateResult, callLogResult] = await Promise.all([
+      runWithColumnFallback(
+        (fields) =>
+          supabase.from("leads").update(fields).in("id", authorizedIds).select("*"),
+        updateFields
+      ),
+      insertCallLog().catch((e) => ({ error: { message: e?.message || "call log failed" } })),
+    ]);
+
+    const { data: updatedRows, error: updErr } = updateResult;
 
     if (updErr) {
+      // Lead was not saved -> do not leave an orphan call log behind.
+      if (callLogResult?.data?.id) {
+        await supabase.from("call_logs").delete().eq("id", callLogResult.data.id);
+      }
       return NextResponse.json({ error: updErr.message }, { status: 400 });
     }
 
@@ -1066,6 +1113,15 @@ export async function PATCH(req) {
       lead: list[0] || null,
       leads: list,
       updated_count: list.length,
+      // The lead is saved even when the call log could not be written.
+      ...(callLogInput
+        ? {
+            call_log_saved: Boolean(callLogResult?.data?.id),
+            ...(callLogResult?.error
+              ? { call_log_error: callLogResult.error.message }
+              : {}),
+          }
+        : {}),
     });
   } catch (err) {
     return NextResponse.json(
