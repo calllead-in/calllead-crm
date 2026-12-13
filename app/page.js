@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { safeJsonFetch } from "@/lib/crmHelpers";
+import { setDownloadAllowed } from "@/lib/downloadGuard";
 import {
   canRoleBeAllocatedLeads,
   canRoleMakeCalls,
@@ -370,6 +371,7 @@ export default function HomePage() {
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [submittingLogin, setSubmittingLogin] = useState(false);
+  const [resetNotice, setResetNotice] = useState("");
 
   const [activeTab, setActiveTab] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
@@ -616,6 +618,12 @@ export default function HomePage() {
   ]);
 
   const isGlobalStaff = useMemo(() => isGlobalStaffProfile(profile), [profile]);
+  // Customer-data downloads: tenant users + Super Admin yes; global staff only with "download_data".
+  useEffect(() => {
+    setDownloadAllowed(
+      !profile || profile.role === "super_admin" || !isGlobalStaff || hasPermission(profile, "download_data")
+    );
+  }, [profile, isGlobalStaff]);
   const isSuperAdmin = profile?.role === "super_admin";
   const isProvisioning = profile?.role === "provisioning";
   const isTenantAdmin = isTenantAdminRole(profile?.role);
@@ -1754,6 +1762,25 @@ export default function HomePage() {
     ]
   );
 
+  async function handleForgotPassword() {
+    setAuthError("");
+    setResetNotice("");
+    const addr = email.trim();
+    if (!addr) {
+      setAuthError("Enter your email above, then click “Forgot password?”.");
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(addr, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+    // Same message whether or not the email exists (no account probing).
+    setResetNotice("If this email is registered, a password reset link has been sent. Check your inbox (and spam).");
+  }
+
   async function handleLogin(e) {
     e.preventDefault();
     if (submittingLogin) return;
@@ -1855,7 +1882,17 @@ export default function HomePage() {
           >
             {submittingLogin ? "Signing In..." : "Sign In"}
           </button>
+          <button
+            type="button"
+            onClick={handleForgotPassword}
+            style={{ background: "none", border: "none", color: "#2563eb", cursor: "pointer", fontSize: 13, textAlign: "left", padding: 0 }}
+          >
+            Forgot password? Email me a reset link
+          </button>
         </form>
+        {resetNotice && (
+          <p style={{ color: "#166534", marginTop: 12, fontSize: 13 }}>{resetNotice}</p>
+        )}
         {authError && (
           <p style={{ color: "#b91c1c", marginTop: 12, fontSize: 13 }}>
             {authError}
