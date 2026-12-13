@@ -113,6 +113,13 @@ export default function AccountSetupSection({
       return [
         { id: "user_config", label: "Tenant User Configuration" },
         { id: "activity_tracker", label: "Activity Tracker" },
+        ...(isSuperAdmin
+          ? [
+              { id: "license_history", label: "License History" },
+              { id: "payment", label: "Payment" },
+              { id: "kyc", label: "KYC" },
+            ]
+          : []),
       ];
     }
 
@@ -190,6 +197,28 @@ export default function AccountSetupSection({
       ) || null
     );
   }, [tenants, effectiveTenantId]);
+
+  // Super Admin inside a selected tenant sees only that tenant's records.
+  const scopedTenantId =
+    isSuperAdmin && mode === "tenant" ? String(selectedTenantScope || "") : "";
+  const scopedLicenseHistory = useMemo(
+    () =>
+      scopedTenantId
+        ? (licenseHistory || []).filter(
+            (h) => String(h.tenant_id || "") === scopedTenantId
+          )
+        : licenseHistory,
+    [licenseHistory, scopedTenantId]
+  );
+  const scopedKycSubmissions = useMemo(
+    () =>
+      scopedTenantId
+        ? (kycSubmissions || []).filter(
+            (k) => String(k.tenant_id || "") === scopedTenantId
+          )
+        : kycSubmissions,
+    [kycSubmissions, scopedTenantId]
+  );
 
   const [tenantTimeoutMins, setTenantTimeoutMins] = useState(15);
   const [selectedUserIdForTimeout, setSelectedUserIdForTimeout] = useState("");
@@ -1265,7 +1294,7 @@ export default function AccountSetupSection({
       {activeSubTab === "license_history" && (
         <LicenseHistoryTab
           tenants={tenants}
-          licenseHistory={licenseHistory}
+          licenseHistory={scopedLicenseHistory}
           isAuditViewer={isAuditViewer}
           isCustomerView={isCustomerView}
         />
@@ -1277,6 +1306,7 @@ export default function AccountSetupSection({
           profile={profile}
           tenants={tenants}
           isGlobalApprovalScope={isAuditViewer}
+          scopedTenantId={scopedTenantId}
           canApprovePayments={canApprovePayments}
           selectedTenantScope={selectedTenantScope}
           licenseSummary={licenseSummary}
@@ -1296,7 +1326,7 @@ export default function AccountSetupSection({
           isGlobalStaff={isGlobalStaff}
           isAuditViewer={isAuditViewer}
           kycRecord={kycRecord}
-          kycSubmissions={kycSubmissions}
+          kycSubmissions={scopedKycSubmissions}
           pendingKycCount={pendingKycCount}
           kycLoading={kycLoading}
           statusFilterProp={kycStatusFilter}

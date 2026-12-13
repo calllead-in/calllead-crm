@@ -115,6 +115,7 @@ export default function TransactionSection({
   profile,
   tenants = [],
   isGlobalApprovalScope = false,
+  scopedTenantId = "",
   canApprovePayments: canApproveProp = null,
   selectedTenantScope = "",
   licenseSummary = { total_seats: 0, used_seats: 0, available_seats: 0 },
@@ -189,6 +190,9 @@ export default function TransactionSection({
   const filteredTransactions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return (transactions || []).filter((tx) => {
+      if (scopedTenantId && String(tx.tenant_id) !== String(scopedTenantId)) {
+        return false;
+      }
       if (
         hasGlobalView &&
         tenantFilter !== "all" &&
@@ -218,7 +222,7 @@ export default function TransactionSection({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [transactions, hasGlobalView, tenantFilter, statusFilter, searchQuery, tenants]);
+  }, [transactions, hasGlobalView, tenantFilter, statusFilter, searchQuery, tenants, scopedTenantId]);
 
   const loadTransactions = useCallback(async () => {
     if (!session?.access_token) return;

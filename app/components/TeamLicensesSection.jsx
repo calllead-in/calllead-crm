@@ -79,19 +79,20 @@ export default function TeamLicensesSection({
     }
   }, [isSuperAdmin, newUserForm.role]);
 
-  // Reflect Super Admin created/internal users under Super Admin's User Configuration
+  // Only the selected tenant's own users (Super Admin sees one tenant at a time).
   const scopedUsers = useMemo(() => {
     const list = Array.isArray(teamUsers) ? teamUsers : [];
     if (isSuperAdmin) {
       return list.filter(
         (u) =>
-          u.created_by_super_admin ||
-          GLOBAL_INTERNAL_ROLES.has(u.role) ||
-          !u.tenant_id
+          !GLOBAL_INTERNAL_ROLES.has(u.role) &&
+          u.role !== "super_admin" &&
+          (!selectedTenantScope ||
+            String(u.tenant_id || "") === String(selectedTenantScope))
       );
     }
     return list;
-  }, [teamUsers, isSuperAdmin]);
+  }, [teamUsers, isSuperAdmin, selectedTenantScope]);
 
   const userById = useMemo(() => {
     const map = new Map();
@@ -125,23 +126,28 @@ export default function TeamLicensesSection({
   }, [userFilterTab, disabledUsers, activeUsers, searchQuery]);
 
   const createHierarchyOptions = useMemo(() => {
-    const candidates = (teamUsers || []).filter(
+    const candidates = (scopedUsers || []).filter(
       (u) => (u.status || "active") === "active"
     );
-    return buildHierarchyOptions(candidates, newUserForm.role, profile, null);
-  }, [teamUsers, newUserForm.role, profile]);
+    return buildHierarchyOptions(
+      candidates,
+      newUserForm.role,
+      isSuperAdmin ? null : profile,
+      null
+    );
+  }, [teamUsers, newUserForm.role, profile, isSuperAdmin, scopedUsers]);
 
   const editHierarchyOptions = useMemo(() => {
-    const candidates = (teamUsers || []).filter(
+    const candidates = (scopedUsers || []).filter(
       (u) => (u.status || "active") === "active"
     );
     return buildHierarchyOptions(
       candidates,
       editForm.role,
-      profile,
+      isSuperAdmin ? null : profile,
       editingUserId
     );
-  }, [teamUsers, editForm.role, profile, editingUserId]);
+  }, [teamUsers, editForm.role, profile, editingUserId, isSuperAdmin, scopedUsers]);
 
   // Tenant Admin is not charged/counted as a paid seat; only active non-admin team users use seats
   const totalSeats = Number(licenseSummary?.total_seats || 0);
@@ -156,7 +162,7 @@ export default function TeamLicensesSection({
   }, [teamUsers, licenseSummary?.used_seats]);
 
   const availableSeats = Math.max(0, totalSeats - billableUsedSeats);
-  const hasZeroLicense = !isSuperAdmin && totalSeats <= 0;
+  const hasZeroLicense = totalSeats <= 0;
   const usagePct =
     totalSeats > 0
       ? Math.min(100, Math.round((billableUsedSeats / totalSeats) * 100))
@@ -180,7 +186,7 @@ export default function TeamLicensesSection({
       return;
     }
 
-    if (!isSuperAdmin && availableSeats <= 0) {
+    if (availableSeats <= 0) {
       onNotify?.(
         "No license seats available. Increase seat capacity in Payment first."
       );
@@ -309,7 +315,7 @@ export default function TeamLicensesSection({
 
     const nextStatus =
       (u.status || "active") === "active" ? "disabled" : "active";
-    if (!isSuperAdmin && nextStatus === "active" && availableSeats <= 0) {
+    if (nextStatus === "active" && availableSeats <= 0) {
       onNotify?.("No available license seats to re-enable this user.");
       return;
     }
@@ -456,21 +462,11 @@ export default function TeamLicensesSection({
                 borderRadius: 999,
                 fontSize: 12,
                 fontWeight: 700,
-                background: isSuperAdmin
-                  ? "#eff6ff"
-                  : availableSeats > 0
-                  ? "#dcfce7"
-                  : "#fee2e2",
-                color: isSuperAdmin
-                  ? "#1d4ed8"
-                  : availableSeats > 0
-                  ? "#166534"
-                  : "#991b1b",
+                background: availableSeats > 0 ? "#dcfce7" : "#fee2e2",
+                color: availableSeats > 0 ? "#166534" : "#991b1b",
               }}
             >
-              {isSuperAdmin
-                ? "Unlimited (No License Restriction)"
-                : `${availableSeats} available of ${totalSeats} team licenses (Tenant Admin free)`}
+              {`${availableSeats} available of ${totalSeats} team licenses (Tenant Admin free)`}
             </span>
           </div>
 
@@ -533,7 +529,7 @@ export default function TeamLicensesSection({
           </div>
         )}
 
-        {!isSuperAdmin && (
+        {(
           <div
             style={{
               height: 8,
@@ -733,13 +729,6 @@ export default function TeamLicensesSection({
                 <option value="agent">agent</option>
                 <option value="team_leader">team_leader</option>
                 <option value="supervisor">supervisor</option>
-                {isSuperAdmin && (
-                  <>
-                    <option value="billing">billing</option>
-                    <option value="noc">noc (NOC (Support Team))</option>
-                    <option value="provisioning">provisioning</option>
-                  </>
-                )}
               </select>
             </label>
 
@@ -821,7 +810,7 @@ export default function TeamLicensesSection({
           <div>
             <button
               type="submit"
-              disabled={creatingUser || (!isSuperAdmin && availableSeats <= 0)}
+              disabled={creatingUser || availableSeats <= 0}
               style={{
                 padding: "9px 16px",
                 borderRadius: 7,
