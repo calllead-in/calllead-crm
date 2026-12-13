@@ -1,3 +1,4 @@
+import { guardDownload } from "@/lib/downloadGuard";
 import { isNotConnectedDisposition } from "@/lib/callOutcome";
 import { isClosedStatusLike, isFollowUpStatusLike } from "@/lib/dispositionConfig";
 import { getDescendantUserIds, isTenantAdminRole } from "@/lib/hierarchy";
@@ -221,6 +222,7 @@ export function extractCustomFormEntries(callRow = {}, linkedLead = null) {
 }
 
 function triggerDownload(blob, filename) {
+  if (!guardDownload()) return;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

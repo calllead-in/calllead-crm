@@ -4,6 +4,7 @@ import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
 import { exportRowsToCsv, formatDuration } from "@/app/components/reports/reportHelpers";
 
 export default function ReportTablesAndExports({
+  originBreakdown = [],
   activeReportTab,
   isAgentRole,
   dateStamp,
@@ -757,6 +758,28 @@ export default function ReportTablesAndExports({
             ⬇️ Export Source CSV
           </button>
         </div>
+        <h5 style={{ margin: "4px 0 6px" }}>How leads were added (Lead Origin)</h5>
+        <table border="1" cellPadding="8" style={{ width: "100%", maxWidth: 560, borderCollapse: "collapse", fontSize: 13, marginBottom: 16 }}>
+          <thead>
+            <tr style={{ background: "#f1f5f9" }}>
+              <th>Origin</th>
+              <th>Today</th>
+              <th>Selected Period</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(originBreakdown || []).map((r) => (
+              <tr key={r.origin}>
+                <td><strong>{r.label}</strong></td>
+                <td>{r.today}</td>
+                <td>{r.selected_period}</td>
+                <td><strong>{r.total}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h5 style={{ margin: "4px 0 6px" }}>Lead Source (website, Facebook, ...)</h5>
         <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead>
             <tr style={{ background: "#f1f5f9" }}>
