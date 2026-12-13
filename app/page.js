@@ -27,6 +27,7 @@ import FollowUpsSection from "@/app/components/FollowUpsSection";
 import DialerSection from "@/app/components/DialerSection";
 import ReportsSection from "@/app/components/ReportsSection";
 import { registerCampaignStatuses } from "@/lib/dispositionConfig";
+import { registerDispositionResults } from "@/lib/callOutcome";
 import ProfileSection from "@/app/components/ProfileSection";
 
 export const ALL_WORKSPACE_TABS = [
@@ -1196,6 +1197,7 @@ export default function HomePage() {
 
       if (cfgRes?.ok) {
         setCallFields(dedupeById(cfgRes.data?.call_fields || []));
+        registerDispositionResults(cfgRes.data?.dispositions || []);
         setDispositions(dedupeById(cfgRes.data?.dispositions || []));
         setForms(dedupeById(cfgRes.data?.forms || []));
         setSmsTemplates(
