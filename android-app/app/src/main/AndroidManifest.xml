@@ -1,0 +1,20 @@
+This XML file does not appear to have any style information associated with it. The document tree is shown below.
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.CALL_PHONE"/>
+<uses-permission android:name="android.permission.READ_CALL_LOG"/>
+<!--  Recording files saved by the phone's dialer  -->
+<uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+<uses-feature android:name="android.hardware.telephony" android:required="false"/>
+<application android:allowBackup="false" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="@string/app_name" android:theme="@style/Theme.S2C" android:usesCleartextTraffic="false">
+<activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize">
+<intent-filter>
+<action android:name="android.intent.action.MAIN"/>
+<category android:name="android.intent.category.LAUNCHER"/>
+</intent-filter>
+<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+</activity>
+<activity android:name=".SetupActivity" android:exported="false"/>
+</application>
+</manifest>
