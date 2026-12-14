@@ -1,0 +1,243 @@
+package com.s2c.crm
+
+import android.Manifest
+import android.app.DownloadManager
+import android.content.ContentValues
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Executors
+
+/**
+ * Hosts the CRM web app in a WebView. The CRM is unchanged: when it opens a tel: link we place the
+ * call natively, remember it, and after the call sync the call-log entry + the dialer's recording.
+ */
+class MainActivity : AppCompatActivity() {
+    private lateinit var web: WebView
+    private val handler = Handler(Looper.getMainLooper())
+    private val exec = Executors.newSingleThreadExecutor()
+    private val baseHost: String = Uri.parse(BuildConfig.BASE_URL).host ?: ""
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingDial: String? = null
+    private var attempt = 0
+
+    private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
+        fileCallback = null
+    }
+
+    private val callPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val n = pendingDial ?: return@registerForActivityResult
+        pendingDial = null
+        if (ok) placeCall(n, direct = true) else placeCall(n, direct = false)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        web = WebView(this)
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.WHITE)
+            addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        setContentView(root)
+        // Android 15 draws edge-to-edge; keep the page clear of status/navigation bars and keyboard.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            insets
+        }
+
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            allowFileAccess = false
+            allowContentAccess = false
+            userAgentString = userAgentString + " S2CApp/" + BuildConfig.VERSION_NAME   // web can detect the app
+        }
+        CookieManager.getInstance().setAcceptCookie(true)
+        web.addJavascriptInterface(Bridge(), "S2CApp")
+
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val u = request.url
+                return when (u.scheme) {
+                    "tel" -> { startCall(u.schemeSpecificPart ?: ""); true }
+                    "http", "https" -> if (u.host == baseHost) false else { openExternal(u); true }
+                    "blob", "data", "about" -> false
+                    else -> { openExternal(u); true }          // sms:, mailto:, whatsapp:, ...
+                }
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = cb
+                try { fileChooser.launch(p.createIntent()) }
+                catch (e: Exception) { fileCallback = null; cb.onReceiveValue(null) }
+                return true
+            }
+        }
+        web.setDownloadListener { url, _, cd, mime, _ ->
+            val name = URLUtil.guessFileName(url, cd, mime)
+            if (url.startsWith("blob:")) {
+                val js = "(function(){var x=new XMLHttpRequest();x.open('GET'," + JSONObject.quote(url) +
+                    ",true);x.responseType='blob';x.onload=function(){var r=new FileReader();r.onloadend=function(){" +
+                    "S2CApp.saveBase64(" + JSONObject.quote(name) + "," + JSONObject.quote(mime ?: "application/octet-stream") +
+                    ",String(r.result).split(',')[1]);};r.readAsDataURL(x.response);};x.send();})()"
+                web.evaluateJavascript(js, null)
+            } else {
+                try {
+                    val req = DownloadManager.Request(Uri.parse(url))
+                        .setTitle(name)
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+                    CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
+                    (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+                } catch (e: Exception) { openExternal(Uri.parse(url)) }
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (web.canGoBack()) web.goBack() else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            }
+        })
+
+        if (savedInstanceState != null) web.restoreState(savedInstanceState)
+        else web.loadUrl(BuildConfig.BASE_URL + "/portal")
+
+        if (!Store.setupSeen(this)) {
+            Store.markSetupSeen(this)
+            startActivity(Intent(this, SetupActivity::class.java))
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.onResume()
+        attempt = 0
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ syncNow() }, 2000)   // returning from a call: let the call log settle first
+    }
+
+    override fun onPause() {
+        handler.removeCallbacksAndMessages(null)
+        web.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        web.destroy()
+        super.onDestroy()
+    }
+
+    // ---------- calling ----------
+
+    private fun startCall(raw: String) {
+        val number = raw.filter { it.isDigit() || it == '+' }       // digits only: blocks USSD (*#) codes
+        if (number.length < 4) return
+        if (granted(Manifest.permission.CALL_PHONE)) placeCall(number, direct = true)
+        else { pendingDial = number; callPermission.launch(Manifest.permission.CALL_PHONE) }
+    }
+
+    private fun placeCall(number: String, direct: Boolean) {
+        if (granted(Manifest.permission.READ_CALL_LOG)) Store.addPending(this, number)
+        val i = Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+        try { startActivity(i) } catch (e: Exception) { toast("No phone app available") }
+    }
+
+    private fun openExternal(u: Uri) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) { toast("No app found to open this link") }
+    }
+
+    // ---------- sync ----------
+
+    private val tokenJs = "(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);" +
+        "if(/^sb-.*-auth-token\$/.test(k)){var v=JSON.parse(localStorage.getItem(k));" +
+        "var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token));if(t)return t;}}}catch(e){}return '';})()"
+
+    private fun syncNow() {
+        if (!granted(Manifest.permission.READ_CALL_LOG) || Store.pending(this).length() == 0) return
+        web.evaluateJavascript(tokenJs) { raw ->
+            val token = (raw ?: "").trim('"')
+            if (token.isEmpty() || token == "null") { scheduleRetry(); return@evaluateJavascript }   // not signed in yet
+            exec.execute {
+                val left = CallSync.run(applicationContext, token)
+                val missing = Store.takeMissing(applicationContext)
+                runOnUiThread {
+                    if (missing > 0) toast("Call saved, but no recording was found. Turn on automatic call recording in your phone's Phone app settings (see S2C CRM > Permissions & setup).")
+                    if (left != 0) scheduleRetry()
+                }
+            }
+        }
+    }
+
+    private fun scheduleRetry() {
+        val waits = longArrayOf(3, 8, 15, 30, 60, 90, 180, 300)
+        if (attempt >= waits.size) return                 // next app resume tries again
+        handler.postDelayed({ syncNow() }, waits[attempt++] * 1000)
+    }
+
+    private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+
+    /** Exposed to the CRM page as window.S2CApp (only our own site is ever loaded in this WebView). */
+    inner class Bridge {
+        @JavascriptInterface
+        fun saveBase64(name: String, mime: String, b64: String) {
+            try {
+                val bytes = Base64.decode(b64, Base64.DEFAULT)
+                val safe = name.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val cv = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, safe)
+                        put(MediaStore.Downloads.MIME_TYPE, mime)
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    }
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)!!
+                    contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+                } else {
+                    val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)!!
+                    File(dir, safe).writeBytes(bytes)
+                }
+                runOnUiThread { toast("Saved to Downloads: $safe") }
+            } catch (e: Exception) {
+                runOnUiThread { toast("Could not save file") }
+            }
+        }
+    }
+}
