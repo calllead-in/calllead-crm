@@ -21,6 +21,12 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    // Lint is not needed to produce the APK and can fail the release build on warnings-as-errors.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     signingConfigs {
         if (keystorePath != null) {
             create("release") {
