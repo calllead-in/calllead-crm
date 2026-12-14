@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Create Android APK
 
 on:
   workflow_dispatch: {}
@@ -20,7 +20,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.10.2 }
 
-      # Optional: sign with your own key (store these 4 values + the base64 keystore as repo secrets)
       - name: Prepare keystore
         if: env.HAS_KEYSTORE == 'true'
         run: |
@@ -30,7 +29,7 @@ jobs:
           echo "KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
 
-      - name: Build APK
+      - name: Compile APK
         run: gradle -p android-app assembleRelease -PbaseUrl="${{ vars.CRM_BASE_URL }}"
 
       - uses: actions/upload-artifact@v4
@@ -38,7 +37,6 @@ jobs:
           name: s2c-crm-apk
           path: android-app/app/build/outputs/apk/release/*.apk
 
-      # Put the APK in the website's downloads folder; Vercel then redeploys and the Download button turns on.
       - name: Publish APK to website
         run: |
           mkdir -p public/downloads
