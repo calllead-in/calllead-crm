@@ -237,7 +237,7 @@ export async function POST(req) {
       }
 
       const origin = new URL(req.url).origin;
-      const loginUrl = sameOriginUrl(body.login_url, origin) || `${origin}/`;
+      const loginUrl = sameOriginUrl(body.login_url, origin) || `${origin}/portal`;
 
       const provisioned = await provisionVerifiedTenantAdmin(
         supabase,
