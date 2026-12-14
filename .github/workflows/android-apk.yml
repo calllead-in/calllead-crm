@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
@@ -35,3 +37,14 @@ jobs:
         with:
           name: s2c-crm-apk
           path: android-app/app/build/outputs/apk/release/*.apk
+
+      # Put the APK in the website's downloads folder; Vercel then redeploys and the Download button turns on.
+      - name: Publish APK to website
+        run: |
+          mkdir -p public/downloads
+          cp android-app/app/build/outputs/apk/release/*.apk public/downloads/s2c-crm.apk
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add public/downloads/s2c-crm.apk
+          git commit -m "Update Android APK" || echo "no change"
+          git push
