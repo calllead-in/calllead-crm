@@ -54,12 +54,12 @@ export default function ResetPasswordPage() {
       {done ? (
         <>
           <p style={{ color: "#166534" }}>{msg}</p>
-          <a href="/" style={{ color: "#2563eb", fontWeight: 700 }}>Go to Sign In</a>
+          <a href="/portal" style={{ color: "#2563eb", fontWeight: 700 }}>Go to Sign In</a>
         </>
       ) : !ready ? (
         <p style={{ color: "#64748b", fontSize: 13 }}>
           Verifying your reset link... If nothing happens, the link may have expired —
-          go back to <a href="/">Sign In</a> and use “Forgot password?” again.
+          go back to <a href="/portal">Sign In</a> and use “Forgot password?” again.
         </p>
       ) : (
         <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
