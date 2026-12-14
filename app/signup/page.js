@@ -55,7 +55,7 @@ export default function SignupPage() {
     setCheckingVerify(true);
     try {
       const loginUrl =
-        typeof window !== "undefined" ? `${window.location.origin}/` : "/";
+        typeof window !== "undefined" ? `${window.location.origin}/portal` : "/portal";
       const res = await safeJsonFetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -384,7 +384,7 @@ export default function SignupPage() {
           </div>
 
           <Link
-            href="/"
+            href="/portal"
             style={{
               display: "inline-block",
               textAlign: "center",
@@ -622,7 +622,7 @@ export default function SignupPage() {
 
           <div style={{ marginTop: 18, fontSize: 13 }}>
             Already have an account?{" "}
-            <Link href="/" style={{ color: "#2563eb", fontWeight: 600 }}>
+            <Link href="/portal" style={{ color: "#2563eb", fontWeight: 600 }}>
               Sign In
             </Link>
           </div>
