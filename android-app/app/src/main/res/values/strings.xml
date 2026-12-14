@@ -1,4 +1,4 @@
 <resources>
-<string name="app_name">S2C CRM</string>
-<string name="shortcut_setup">Permissions & setup</string>
+    <string name="app_name">S2C CRM</string>
+    <string name="shortcut_setup">Permissions &amp; setup</string>
 </resources>
