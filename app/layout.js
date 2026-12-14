@@ -1,12 +1,47 @@
+import { SITE } from "@/lib/siteConfig";
+
 export const metadata = {
-title: "S2C Telecalling CRM",
-description: "Multi-tenant telecalling CRM and Smartcall API console",
+  metadataBase: new URL(SITE.url),
+  title: {
+    default: `${SITE.name} | Lead management, calling and call recording app`,
+    template: `%s | ${SITE.short}`,
+  },
+  description: SITE.description,
+  applicationName: SITE.name,
+  keywords: [
+    "telecalling CRM",
+    "lead management software",
+    "call recording app",
+    "call log sync",
+    "sales CRM India",
+    "WhatsApp SMS email CRM",
+    "telecaller app",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE.name,
+    title: `${SITE.name} - lead management with mobile calling`,
+    description: SITE.description,
+    url: "/",
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image", title: SITE.name, description: SITE.description },
+  robots: { index: true, follow: true },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: SITE.short, statusBarStyle: "default" },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#4f46e5",
 };
 
 export default function RootLayout({ children }) {
-return (
-<html lang="en">
-  <body>{children}</body>
-</html>
-);
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
 }
