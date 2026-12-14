@@ -6,7 +6,7 @@ import {
   ALL_WORKSPACE_TABS,
   ROLE_DEFAULT_TABS,
   resolveVisibleTabsForProfile,
-} from "@/app/page";
+} from "@/app/portal/page";
 import {
   GLOBAL_STAFF_ROLES,
   GRANULAR_PERMISSIONS,
