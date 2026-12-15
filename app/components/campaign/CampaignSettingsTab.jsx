@@ -3,14 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { canUserManageCampaignSettings } from "@/lib/hierarchy";
-import CampaignWhatsAppTemplatesTab from "@/app/components/whatsapp/CampaignWhatsAppTemplatesTab";
+import dynamic from "next/dynamic";
 import DispositionsSection from "./settings/DispositionsSection";
 import StatusesSection from "./settings/StatusesSection";
 import useCampaignStatuses from "@/lib/useCampaignStatuses";
-import CampaignFieldsSection from "./settings/CampaignFieldsSection";
-import DispositionFormsSection from "./settings/DispositionFormsSection";
-import SmsTemplatesSection from "./settings/SmsTemplatesSection";
-import EmailTemplatesSection from "./settings/EmailTemplatesSection";
 import {
   buildAuthHeaders,
   buildTemplateAuthHeaders,
@@ -19,6 +15,16 @@ import {
   tenantPayloadExtra,
   toKey,
 } from "./settings/settingsHelpers";
+
+const SectionSkeleton = () => <div className="ss-skel" aria-hidden="true" />;
+const CampaignWhatsAppTemplatesTab = dynamic(
+  () => import("@/app/components/whatsapp/CampaignWhatsAppTemplatesTab"),
+  { loading: SectionSkeleton }
+);
+const CampaignFieldsSection = dynamic(() => import("./settings/CampaignFieldsSection"), { loading: SectionSkeleton });
+const DispositionFormsSection = dynamic(() => import("./settings/DispositionFormsSection"), { loading: SectionSkeleton });
+const SmsTemplatesSection = dynamic(() => import("./settings/SmsTemplatesSection"), { loading: SectionSkeleton });
+const EmailTemplatesSection = dynamic(() => import("./settings/EmailTemplatesSection"), { loading: SectionSkeleton });
 
 const SETTINGS_SECTIONS = [
   { id: "all", label: "All Settings" },
@@ -619,205 +625,108 @@ export default function CampaignSettingsTab(props) {
   }
 
   const hasDescription = Boolean(persistedDescription.trim());
+  const campaignLabel = currentCampaign?.name || "Campaign";
+  const hidePhoneOn = Boolean(currentCampaign?.hide_phone_numbers);
+  const show = (id) => (activeSection === "all" || activeSection === id) && campaignId;
+
+  if (!campaignId && !globalMode) {
+    return (
+      <div className="cp-empty" role="status">
+        <span className="cp-empty-icon" aria-hidden="true">⚙️</span>
+        Select a campaign to see its settings.
+      </div>
+    );
+  }
 
   return (
-    <div
-      style={{ display: "grid", gap: 14, width: "100%", boxSizing: "border-box" }}
-    >
-      {!globalMode && (<>
-      <div
-        style={{
-          padding: "14px 16px",
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-          display: "grid",
-          gap: 10,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <div style={{ display: "grid", gap: 2 }}>
-            <span
-              style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}
-            >
-              Campaign Description
-            </span>
-            <span style={{ fontSize: 11.5, color: "#64748b" }}>
-              {hasDescription
-                ? "Current campaign description / note"
-                : "No description set yet — showing default placeholder until added"}
-            </span>
-          </div>
-
-          {effectiveCanManage && !editingDescription && (
-            <button
-              type="button"
-              disabled={savingDescription}
-              onClick={() => {
-                setDescriptionDraft(persistedDescription);
-                setEditingDescription(true);
-              }}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
-                color: "#0f172a",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: savingDescription ? "not-allowed" : "pointer",
-              }}
-            >
-              {hasDescription ? "Edit Description" : "+ Add Description"}
-            </button>
-          )}
-        </div>
-
-        {editingDescription && effectiveCanManage ? (
-          <form
-            onSubmit={handleSaveDescription}
-            style={{ display: "grid", gap: 10 }}
-          >
-            <textarea
-              rows={3}
-              value={descriptionDraft}
-              onChange={(e) => setDescriptionDraft(e.target.value)}
-              placeholder={`Default description for ${
-                currentCampaign?.name || "this campaign"
-              } (e.g., Outbound follow-up & qualification)...`}
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                fontSize: 13,
-                lineHeight: 1.45,
-                boxSizing: "border-box",
-                color: "#0f172a",
-              }}
-            />
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
-                type="submit"
-                disabled={savingDescription}
-                style={{
-                  padding: "6px 14px",
-                  borderRadius: 7,
-                  border: "1px solid #047857",
-                  background: "#059669",
-                  color: "#ffffff",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: savingDescription ? "not-allowed" : "pointer",
-                }}
-              >
-                {savingDescription ? "Saving..." : "Save Description"}
-              </button>
-              <button
-                type="button"
-                disabled={savingDescription}
-                onClick={handleCancelDescriptionEdit}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  color: "#334155",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: savingDescription ? "not-allowed" : "pointer",
-                }}
-              >
-                Cancel
-              </button>
+    <div className="ss-stack">
+      {!globalMode && (
+        <>
+          <section className="ss-panel">
+            <div className="ss-head">
+              <div>
+                <div className="ss-title">Campaign Description</div>
+                <div className="ss-hint">
+                  {hasDescription
+                    ? "Current campaign description / note"
+                    : "No description set yet — showing default placeholder until added"}
+                </div>
+              </div>
+              {effectiveCanManage && !editingDescription && (
+                <button
+                  type="button"
+                  className="cp-btn"
+                  disabled={savingDescription}
+                  onClick={() => {
+                    setDescriptionDraft(persistedDescription);
+                    setEditingDescription(true);
+                  }}
+                >
+                  {hasDescription ? "Edit Description" : "+ Add Description"}
+                </button>
+              )}
             </div>
-          </form>
-        ) : (
-          <div
-            style={{
-              padding: "8px 12px",
-              borderRadius: 7,
-              background: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              fontSize: 13,
-              color: hasDescription ? "#1e293b" : "#64748b",
-              fontStyle: hasDescription ? "normal" : "italic",
-              whiteSpace: "pre-wrap",
-            }}
-          >
-            {hasDescription
-              ? persistedDescription
-              : `Default: ${
-                  currentCampaign?.name || "Campaign"
-                } calling & lead follow-up (click "+ Add Description" to customize).`}
-          </div>
-        )}
-      </div>
 
-      <div
-        style={{
-          padding: "12px 16px",
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <label
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            fontSize: 13.5,
-            fontWeight: 700,
-            color: "#0f172a",
-            cursor:
-              effectiveCanManage && !savingHidePhone ? "pointer" : "default",
-          }}
-        >
-          <input
-            type="checkbox"
-            disabled={!effectiveCanManage || savingHidePhone}
-            checked={Boolean(currentCampaign?.hide_phone_numbers)}
-            onChange={(e) => handleToggleHidePhone(e.target.checked)}
-          />
-          <span>Hide phone number</span>
-        </label>
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: "#475569" }}>
-          {currentCampaign?.hide_phone_numbers ? "Enabled" : "Disabled"}
-          {savingHidePhone ? " (Saving...)" : ""}
-        </span>
-      </div>
+            {editingDescription && effectiveCanManage ? (
+              <form onSubmit={handleSaveDescription} className="ss-stack" style={{ marginTop: 10 }}>
+                <textarea
+                  className="ss-textarea"
+                  rows={3}
+                  aria-label="Campaign description"
+                  value={descriptionDraft}
+                  disabled={savingDescription}
+                  onChange={(e) => setDescriptionDraft(e.target.value)}
+                  placeholder={`Default description for ${
+                    currentCampaign?.name || "this campaign"
+                  } (e.g., Outbound follow-up & qualification)...`}
+                />
+                <div className="ss-actions">
+                  <button type="submit" className="cp-btn cp-btn--primary" disabled={savingDescription}>
+                    {savingDescription ? "Saving..." : "Save Description"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-btn"
+                    disabled={savingDescription}
+                    onClick={handleCancelDescriptionEdit}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div
+                className={`ss-note${hasDescription ? "" : " ss-note--empty"}`}
+                style={{ marginTop: 10 }}
+              >
+                {hasDescription
+                  ? persistedDescription
+                  : `Default: ${campaignLabel} calling & lead follow-up (click "+ Add Description" to customize).`}
+              </div>
+            )}
+          </section>
 
-      </>)}
+          <section className="ss-panel ss-head">
+            <label
+              className={`ss-check${effectiveCanManage && !savingHidePhone ? "" : " ss-check--off"}`}
+            >
+              <input
+                type="checkbox"
+                disabled={!effectiveCanManage || savingHidePhone}
+                checked={hidePhoneOn}
+                onChange={(e) => handleToggleHidePhone(e.target.checked)}
+              />
+              <span>Hide phone number</span>
+            </label>
+            <span className="ss-hint" role="status">
+              {hidePhoneOn ? "Enabled" : "Disabled"}
+              {savingHidePhone ? " (Saving...)" : ""}
+            </span>
+          </section>
+        </>
+      )}
 
-      <div
-        role="tablist"
-        aria-label="Campaign Settings Sections"
-        style={{
-          display: "flex",
-          justifyContent: "flex-start",
-          alignItems: "center",
-          gap: 8,
-          flexWrap: "wrap",
-          padding: 10,
-          borderRadius: 10,
-          border: "1px solid #e2e8f0",
-          background: "#f8fafc",
-        }}
-      >
+      <div role="tablist" aria-label="Campaign Settings Sections" className="ss-tabs">
         {SETTINGS_SECTIONS.map((sec) => {
           const isActive = activeSection === sec.id;
           const count = sectionCounts[sec.id];
@@ -827,50 +736,22 @@ export default function CampaignSettingsTab(props) {
               type="button"
               role="tab"
               aria-selected={isActive}
+              className="ss-tab"
               onClick={() => setActiveSection(sec.id)}
-              style={{
-                padding: "8px 13px",
-                borderRadius: 8,
-                border: isActive
-                  ? "1px solid #047857"
-                  : "1px solid #cbd5e1",
-                background: isActive ? "#ecfdf5" : "#ffffff",
-                color: isActive ? "#047857" : "#334155",
-                fontWeight: isActive ? 700 : 600,
-                fontSize: 12.5,
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                whiteSpace: "nowrap",
-              }}
             >
               <span>{sec.label}</span>
-              {typeof count === "number" && (
-                <span
-                  style={{
-                    padding: "1px 7px",
-                    borderRadius: 999,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    background: isActive ? "#d1fae5" : "#e2e8f0",
-                    color: isActive ? "#065f46" : "#334155",
-                  }}
-                >
-                  {count}
-                </span>
-              )}
+              {typeof count === "number" && <span className="ss-count">{count}</span>}
             </button>
           );
         })}
         {loadingCampaignData && (
-          <span style={{ fontSize: 11.5, color: "#64748b", paddingLeft: 4 }}>
-            Syncing campaign data...
+          <span className="ss-sync" role="status">
+            <span className="ss-spin" aria-hidden="true" /> Syncing…
           </span>
         )}
       </div>
 
-      {(activeSection === "all" || activeSection === "status") && campaignId && (
+      {show("status") && (
         <StatusesSection
           key={`status-${campaignId}`}
           session={session}
@@ -884,30 +765,29 @@ export default function CampaignSettingsTab(props) {
         />
       )}
 
-      {(activeSection === "all" || activeSection === "disposition") &&
-        campaignId && (
-          <DispositionsSection
-            key={`disp-${campaignId}`}
-            session={session}
-            profile={profile}
-            selectedTenantScope={selectedTenantScope}
-            campaign={currentCampaign}
-            effectiveCanManage={effectiveCanManage}
-            dispositions={resolvedDispositions}
-            statuses={campaignStatuses}
-            onDispositionsChange={(nextList) => {
-              setFetchedDispositions(nextList);
-              onUpdateCampaignConfig?.((cur) => ({
-                ...cur,
-                dispositions: nextList,
-              }));
-            }}
-            onReloadAll={onReloadAll}
-            onNotify={onNotify}
-          />
-        )}
+      {show("disposition") && (
+        <DispositionsSection
+          key={`disp-${campaignId}`}
+          session={session}
+          profile={profile}
+          selectedTenantScope={selectedTenantScope}
+          campaign={currentCampaign}
+          effectiveCanManage={effectiveCanManage}
+          dispositions={resolvedDispositions}
+          statuses={campaignStatuses}
+          onDispositionsChange={(nextList) => {
+            setFetchedDispositions(nextList);
+            onUpdateCampaignConfig?.((cur) => ({
+              ...cur,
+              dispositions: nextList,
+            }));
+          }}
+          onReloadAll={onReloadAll}
+          onNotify={onNotify}
+        />
+      )}
 
-      {(activeSection === "all" || activeSection === "fields") && campaignId && (
+      {show("fields") && (
         <CampaignFieldsSection
           key={`fields-${campaignId}`}
           session={session}
@@ -929,7 +809,7 @@ export default function CampaignSettingsTab(props) {
         />
       )}
 
-      {(activeSection === "all" || activeSection === "forms") && campaignId && (
+      {show("forms") && (
         <DispositionFormsSection
           key={`forms-${campaignId}`}
           session={session}
@@ -948,62 +828,30 @@ export default function CampaignSettingsTab(props) {
         />
       )}
 
-      {(activeSection === "all" || activeSection === "whatsapp") &&
-        campaignId && (
-          <div
-            key={`wa-${campaignId}`}
-            style={{
-              padding: 18,
-              border: "1px solid #cbd5e1",
-              borderRadius: 10,
-              background: "#ffffff",
-              width: "100%",
-              boxSizing: "border-box",
-            }}
-          >
-            <style>{`
-            .wa-settings-shell textarea {
-              width: 100% !important;
-              max-width: 100% !important;
-              min-height: 92px;
-              display: block;
-              margin-top: 8px;
-              box-sizing: border-box;
-              border-radius: 7px;
-              border: 1px solid #cbd5e1;
-              padding: 8px 10px;
-              font-size: 13px;
-            }
-            .wa-settings-shell input[type="text"],
-            .wa-settings-shell select {
-              border-radius: 7px;
-              border: 1px solid #cbd5e1;
-              padding: 6px 10px;
-              font-size: 13px;
-            }
-          `}</style>
-            <div className="wa-settings-shell">
-              <CampaignWhatsAppTemplatesTab
-                projectId={campaignId}
-                customFields={resolvedCallFields}
-                authHeaders={buildTemplateAuthHeaders({
-                  session,
-                  profile,
-                  selectedTenantScope,
-                  campaign: currentCampaign,
-                })}
-                onTemplatesChange={(list) => {
-                  if (Array.isArray(list)) setWhatsappCount(list.length);
-                }}
-                onTemplatesCountChange={(cnt) => {
-                  if (typeof cnt === "number") setWhatsappCount(cnt);
-                }}
-              />
-            </div>
+      {show("whatsapp") && (
+        <section key={`wa-${campaignId}`} className="ss-panel">
+          <div className="ss-wa">
+            <CampaignWhatsAppTemplatesTab
+              projectId={campaignId}
+              customFields={resolvedCallFields}
+              authHeaders={buildTemplateAuthHeaders({
+                session,
+                profile,
+                selectedTenantScope,
+                campaign: currentCampaign,
+              })}
+              onTemplatesChange={(list) => {
+                if (Array.isArray(list)) setWhatsappCount(list.length);
+              }}
+              onTemplatesCountChange={(cnt) => {
+                if (typeof cnt === "number") setWhatsappCount(cnt);
+              }}
+            />
           </div>
-        )}
+        </section>
+      )}
 
-      {(activeSection === "all" || activeSection === "sms") && campaignId && (
+      {show("sms") && (
         <SmsTemplatesSection
           key={`sms-${campaignId}`}
           session={session}
@@ -1018,11 +866,11 @@ export default function CampaignSettingsTab(props) {
             setLocalSmsTemplates(next);
             onSmsTemplatesChange?.(next);
           }}
-          onNotify={onNotify} 
+          onNotify={onNotify}
         />
       )}
 
-      {(activeSection === "all" || activeSection === "email") && campaignId && (
+      {show("email") && (
         <EmailTemplatesSection
           key={`email-${campaignId}`}
           session={session}
