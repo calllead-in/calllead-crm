@@ -1839,7 +1839,8 @@ export default function HomePage() {
       <div
         style={{
           maxWidth: 400,
-          margin: "64px auto",
+          width: "calc(100% - 32px)",
+          margin: "clamp(16px, 8vh, 64px) auto",
           padding: 24,
           border: "1px solid #cbd5e1",
           borderRadius: 10,
