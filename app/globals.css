@@ -318,3 +318,35 @@ html {
     min-width: 0;
   }
 }
+
+/* ---------- Portal shell ---------- */
+.s2c-shell {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--s2c-ink);
+}
+
+body:has(.s2c-shell) {
+  background: var(--s2c-bg);
+}
+
+@media (min-width: 768px) {
+  .s2c-shell {
+    padding: 16px 20px 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .s2c-shell {
+    padding: 24px 24px 40px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .s2c-shell {
+    max-width: 1440px;
+  }
+}
