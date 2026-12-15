@@ -1,76 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
 const ROLE_META = {
-  super_admin: {
-    label: "Super Admin",
-    badgeBg: "#ede9fe",
-    badgeColor: "#5b21b6",
-    badgeBorder: "#c4b5fd",
-    icon: "🛡️",
-  },
-  platform_ops: {
-    label: "Platform Ops",
-    badgeBg: "#e0f2fe",
-    badgeColor: "#075985",
-    badgeBorder: "#7dd3fc",
-    icon: "⚙️",
-  },
-  admin: {
-    label: "Admin",
-    badgeBg: "#dbeafe",
-    badgeColor: "#1e40af",
-    badgeBorder: "#93c5fd",
-    icon: "🧭",
-  },
-  tenant_admin: {
-    label: "Tenant Admin",
-    badgeBg: "#dbeafe",
-    badgeColor: "#1e40af",
-    badgeBorder: "#93c5fd",
-    icon: "🏢",
-  },
-  manager: {
-    label: "Manager",
-    badgeBg: "#fef3c7",
-    badgeColor: "#92400e",
-    badgeBorder: "#fcd34d",
-    icon: "📊",
-  },
-  supervisor: {
-    label: "Supervisor",
-    badgeBg: "#fef3c7",
-    badgeColor: "#92400e",
-    badgeBorder: "#fcd34d",
-    icon: "👁️",
-  },
-  team_leader: {
-    label: "Team Leader",
-    badgeBg: "#fef3c7",
-    badgeColor: "#92400e",
-    badgeBorder: "#fcd34d",
-    icon: "👥",
-  },
-  agent: {
-    label: "Telecaller",
-    badgeBg: "#dcfce7",
-    badgeColor: "#166534",
-    badgeBorder: "#86efac",
-    icon: "🎧",
-  },
+  super_admin: { label: "Super Admin", bg: "#ede9fe", color: "#5b21b6", border: "#c4b5fd", icon: "🛡️" },
+  platform_ops: { label: "Platform Ops", bg: "#e0f2fe", color: "#075985", border: "#7dd3fc", icon: "⚙️" },
+  admin: { label: "Admin", bg: "#dbeafe", color: "#1e40af", border: "#93c5fd", icon: "🧭" },
+  tenant_admin: { label: "Tenant Admin", bg: "#dbeafe", color: "#1e40af", border: "#93c5fd", icon: "🏢" },
+  manager: { label: "Manager", bg: "#fef3c7", color: "#92400e", border: "#fcd34d", icon: "📊" },
+  supervisor: { label: "Supervisor", bg: "#fef3c7", color: "#92400e", border: "#fcd34d", icon: "👁️" },
+  team_leader: { label: "Team Leader", bg: "#fef3c7", color: "#92400e", border: "#fcd34d", icon: "👥" },
+  agent: { label: "Telecaller", bg: "#dcfce7", color: "#166534", border: "#86efac", icon: "🎧" },
 };
 
 const TAB_ICONS = {
+  "Platform Setup": "🌐",
+  "Account Setup": "🧩",
   "Tenants & Licenses": "🏢",
   "Team & Licenses": "👥",
   Reports: "📈",
   Campaigns: "📋",
+  Prospects: "🔎",
   "Follow-Ups": "⏰",
   "Settings / Rules": "🎛️",
   Dialer: "📞",
+  Profile: "👤",
 };
+
+function initialsOf(profile) {
+  const source = (profile?.full_name || profile?.email || "U").trim();
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : source.slice(0, 2);
+  return letters.toUpperCase();
+}
 
 export default function PortalHeader({
   profile,
@@ -82,9 +45,16 @@ export default function PortalHeader({
   onSignedOut,
 }) {
   const [signingOut, setSigningOut] = useState(false);
+  const stripRef = useRef(null);
   const roleKey = profile?.role || "agent";
   const meta = ROLE_META[roleKey] || ROLE_META.agent;
   const disabledSet = new Set(disabledTabs || []);
+
+  // Keep the active tab visible when the strip scrolls on phones and tablets.
+  useEffect(() => {
+    const el = stripRef.current?.querySelector('[aria-current="page"]');
+    el?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [activeTab]);
 
   async function handleLogout() {
     if (signingOut) return;
@@ -101,117 +71,62 @@ export default function PortalHeader({
   }
 
   return (
-    <header
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        gap: 14,
-        flexWrap: "wrap",
-        padding: 16,
-        marginBottom: 18,
-        borderRadius: 12,
-        background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)",
-        border: "1px solid #cbd5e1",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.05)",
-      }}
-    >
-      <div style={{ flex: "1 1 640px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "4px 10px",
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 700,
-              background: meta.badgeBg,
-              color: meta.badgeColor,
-              border: `1px solid ${meta.badgeBorder}`,
-            }}
-          >
-            <span>{meta.icon}</span>
-            <span>{meta.label}</span>
-          </span>
+    <header className="s2c-hdr">
+      <div className="s2c-hdr-top">
+        <span className="s2c-avatar" aria-hidden="true">
+          {initialsOf(profile)}
+        </span>
 
-          <span style={{ fontSize: 17, fontWeight: 700, color: "#0f172a" }}>
-            {profile?.full_name || profile?.email || "User"}
-          </span>
-
-          {profile?.email && (
-            <span style={{ fontSize: 12, color: "#64748b" }}>({profile.email})</span>
-          )}
+        <div className="s2c-hdr-id">
+          <span className="s2c-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
+          <div className="s2c-hdr-meta">
+            <span
+              className="s2c-role"
+              style={{
+                "--role-bg": meta.bg,
+                "--role-color": meta.color,
+                "--role-border": meta.border,
+              }}
+            >
+              <span aria-hidden="true">{meta.icon}</span>
+              <span>{meta.label}</span>
+            </span>
+            {profile?.email && <span className="s2c-hdr-email">{profile.email}</span>}
+          </div>
         </div>
 
-        <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          {(tabs || []).map((tab) => {
-            const isActive = activeTab === tab;
-            const isLocked = disabledSet.has(tab);
-            const icon = TAB_ICONS[tab] || "•";
-            return (
-              <button
-                key={tab}
-                type="button"
-                aria-disabled={isLocked}
-                onClick={() => onSelectTab?.(tab)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "8px 14px",
-                  borderRadius: 8,
-                  border: isActive
-                    ? "1px solid #0f172a"
-                    : isLocked
-                    ? "1px solid #e2e8f0"
-                    : "1px solid #cbd5e1",
-                  background: isActive
-                    ? "#0f172a"
-                    : isLocked
-                    ? "#f1f5f9"
-                    : "#ffffff",
-                  color: isActive
-                    ? "#ffffff"
-                    : isLocked
-                    ? "#94a3b8"
-                    : "#1e293b",
-                  fontWeight: isActive ? 700 : 500,
-                  fontSize: 13,
-                  cursor: isLocked ? "not-allowed" : "pointer",
-                  opacity: isLocked ? 0.65 : 1,
-                }}
-              >
-                <span>{isLocked ? "🔒" : icon}</span>
-                <span>{tab}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <button
+          type="button"
+          className="s2c-logout"
+          onClick={handleLogout}
+          disabled={signingOut}
+          aria-label="Logout"
+        >
+          <span aria-hidden="true">🚪</span>
+          <span className="s2c-logout-label">{signingOut ? "Signing out..." : "Logout"}</span>
+        </button>
       </div>
 
-      <button
-        type="button"
-        onClick={handleLogout}
-        disabled={signingOut}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "8px 14px",
-          borderRadius: 8,
-          border: "1px solid #fecaca",
-          background: "#fff5f5",
-          color: "#991b1b",
-          fontWeight: 600,
-          fontSize: 13,
-          cursor: "pointer",
-        }}
-      >
-        <span>🚪</span>
-        <span>{signingOut ? "Signing out..." : "Logout"}</span>
-      </button>
+      <nav className="s2c-tabs" ref={stripRef} aria-label="Workspace sections">
+        {(tabs || []).map((tab) => {
+          const isActive = activeTab === tab;
+          const isLocked = disabledSet.has(tab);
+          const icon = TAB_ICONS[tab] || "•";
+          return (
+            <button
+              key={tab}
+              type="button"
+              className="s2c-tab"
+              aria-current={isActive ? "page" : undefined}
+              aria-disabled={isLocked}
+              onClick={() => onSelectTab?.(tab)}
+            >
+              <span aria-hidden="true">{isLocked ? "🔒" : icon}</span>
+              <span>{tab}</span>
+            </button>
+          );
+        })}
+      </nav>
     </header>
   );
 }
