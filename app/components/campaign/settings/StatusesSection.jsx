@@ -5,14 +5,6 @@ import { safeJsonFetch } from "@/lib/crmHelpers";
 import { STATUS_TYPES } from "@/lib/dispositionConfig";
 import { buildAuthHeaders } from "./settingsHelpers";
 
-const inputStyle = {
-  padding: "7px 10px",
-  borderRadius: 7,
-  border: "1px solid #cbd5e1",
-  fontSize: 13,
-};
-const smallBtn = { padding: "4px 9px", borderRadius: 6, cursor: "pointer" };
-
 const TYPE_LABEL = {
   open: "Open",
   follow_up: "Follow-up",
@@ -134,35 +126,16 @@ export default function StatusesSection({
   }
 
   return (
-    <div
-      style={{
-        padding: 18,
-        border: "1px solid #cbd5e1",
-        borderRadius: 10,
-        background: "#ffffff",
-      }}
-    >
-      <h4 style={{ marginTop: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-        Lead Status ({statuses.length})
-      </h4>
-      <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "#64748b" }}>
+    <section className="ss-panel" aria-busy={busy}>
+      <h4 className="ss-h">Lead Status ({statuses.length})</h4>
+      <p className="ss-sub">
         Create the stages a lead moves through (for example New, Follow Up, Closed
         Won, Closed Lost). Then link each disposition to a status under
         Disposition settings. &quot;Closed&quot; statuses leave the pending-call queue.
       </p>
 
       {tableMissing && (
-        <div
-          style={{
-            padding: "8px 12px",
-            borderRadius: 8,
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#991b1b",
-            fontSize: 12.5,
-            marginBottom: 12,
-          }}
-        >
+        <div className="ss-alert ss-alert--err" role="alert">
           The statuses table is not created yet. Run
           migrations/001_campaign_statuses_and_disposition_links.sql in Supabase,
           then reload.
@@ -170,18 +143,23 @@ export default function StatusesSection({
       )}
 
       {effectiveCanManage && (
-        <form
-          onSubmit={handleAdd}
-          style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}
-        >
+        <form className="ss-form" onSubmit={handleAdd}>
           <input
+            className="cp-input"
             placeholder="Status name (e.g. Closed Won)"
+            aria-label="Status name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            style={{ ...inputStyle, minWidth: 200 }}
+            disabled={busy}
           />
-          <select value={type} onChange={(e) => setType(e.target.value)} style={inputStyle}>
+          <select
+            className="cp-select"
+            aria-label="Status type"
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            disabled={busy}
+          >
             {STATUS_TYPES.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
@@ -190,150 +168,159 @@ export default function StatusesSection({
           </select>
           <button
             type="submit"
-            disabled={busy}
-            style={{
-              padding: "7px 14px",
-              borderRadius: 7,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 600,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="cp-btn cp-btn--primary"
+            disabled={busy || !name.trim()}
           >
-            + Add Status
+            {busy ? "Working…" : "+ Add Status"}
           </button>
         </form>
       )}
 
       {usingDefaults && effectiveCanManage && !tableMissing && (
-        <div
-          style={{
-            padding: "8px 12px",
-            borderRadius: 8,
-            background: "#eff6ff",
-            border: "1px solid #bfdbfe",
-            color: "#1e3a8a",
-            fontSize: 12.5,
-            marginBottom: 12,
-            display: "flex",
-            gap: 10,
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
+        <div className="ss-alert">
           This campaign uses the built-in statuses below.
           <button
             type="button"
+            className="cp-btn ss-btn-sm"
+            disabled={busy}
             onClick={copyDefaultsIntoCampaign}
-            style={{ ...smallBtn, border: "1px solid #93c5fd", background: "#ffffff" }}
           >
             Customize this list
           </button>
         </div>
       )}
 
-      <table
-        border="1"
-        cellPadding="8"
-        style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
-      >
-        <thead>
-          <tr style={{ background: "#f8fafc", textAlign: "left" }}>
-            <th>Status</th>
-            <th>Type</th>
-            {effectiveCanManage && <th>Modify</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {statuses.map((s, idx) => {
-            const isEditing = editingId === s.id;
-            const isBuiltIn = usingDefaults || String(s.id).startsWith("default-");
-            return (
-              <tr key={s.id}>
-                <td>
-                  {isEditing ? (
-                    <input
-                      value={editForm.name}
-                      onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
-                      style={{ ...inputStyle, padding: "5px 8px" }}
-                    />
-                  ) : (
-                    <strong>{s.name}</strong>
-                  )}
+      <div className="ss-tablewrap">
+        <table className="ss-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Type</th>
+              {effectiveCanManage && <th>Modify</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {statuses.length === 0 && (
+              <tr className="ss-tr-plain">
+                <td colSpan={effectiveCanManage ? 3 : 2} className="ss-empty-row">
+                  No statuses yet.
+                  {effectiveCanManage ? " Add your first one above." : ""}
                 </td>
-                <td>
-                  {isEditing ? (
-                    <select
-                      value={editForm.status_type}
-                      onChange={(e) =>
-                        setEditForm((f) => ({ ...f, status_type: e.target.value }))
-                      }
-                      style={{ ...inputStyle, padding: "5px 8px" }}
-                    >
-                      {STATUS_TYPES.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    TYPE_LABEL[s.status_type] || s.status_type
-                  )}
-                </td>
-                {effectiveCanManage && (
-                  <td>
-                    {isBuiltIn ? (
-                      <span style={{ color: "#94a3b8", fontSize: 12 }}>Built-in</span>
-                    ) : isEditing ? (
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button type="button" onClick={() => handleSave(s)} style={smallBtn}>
-                          Save
-                        </button>
-                        <button type="button" onClick={() => setEditingId(null)} style={smallBtn}>
-                          Cancel
-                        </button>
-                      </div>
+              </tr>
+            )}
+            {statuses.map((s, idx) => {
+              const isEditing = editingId === s.id;
+              const isBuiltIn = usingDefaults || String(s.id).startsWith("default-");
+              return (
+                <tr key={s.id}>
+                  <td data-label="Status">
+                    {isEditing ? (
+                      <input
+                        className="cp-input"
+                        aria-label="Status name"
+                        value={editForm.name}
+                        onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                        disabled={busy}
+                      />
                     ) : (
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingId(s.id);
-                            setEditForm({ name: s.name || "", status_type: s.status_type || "open" });
-                          }}
-                          style={smallBtn}
-                        >
-                          Edit
-                        </button>
-                        {!isBuiltIn && (
-                          <>
-                            <button type="button" title="Move up" disabled={busy || idx === 0} onClick={() => handleMove(idx, -1)} style={smallBtn}>▲</button>
-                            <button type="button" title="Move down" disabled={busy || idx === statuses.length - 1} onClick={() => handleMove(idx, 1)} style={smallBtn}>▼</button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(s)}
-                          style={{
-                            ...smallBtn,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#991b1b",
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </div>
+                      <strong>{s.name}</strong>
                     )}
                   </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                  <td data-label="Type">
+                    {isEditing ? (
+                      <select
+                        className="cp-select"
+                        aria-label="Status type"
+                        value={editForm.status_type}
+                        onChange={(e) =>
+                          setEditForm((f) => ({ ...f, status_type: e.target.value }))
+                        }
+                        disabled={busy}
+                      >
+                        {STATUS_TYPES.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      TYPE_LABEL[s.status_type] || s.status_type
+                    )}
+                  </td>
+                  {effectiveCanManage && (
+                    <td data-label="Modify">
+                      {isBuiltIn ? (
+                        <span className="ss-hint">Built-in</span>
+                      ) : isEditing ? (
+                        <div className="ss-actions">
+                          <button
+                            type="button"
+                            className="cp-btn cp-btn--primary ss-btn-sm"
+                            disabled={busy || !editForm.name.trim()}
+                            onClick={() => handleSave(s)}
+                          >
+                            {busy ? "Saving…" : "Save"}
+                          </button>
+                          <button
+                            type="button"
+                            className="cp-btn ss-btn-sm"
+                            disabled={busy}
+                            onClick={() => setEditingId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="ss-actions">
+                          <button
+                            type="button"
+                            className="cp-btn ss-btn-sm"
+                            disabled={busy}
+                            onClick={() => {
+                              setEditingId(s.id);
+                              setEditForm({ name: s.name || "", status_type: s.status_type || "open" });
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="cp-btn ss-btn-sm"
+                            title="Move up"
+                            aria-label={`Move ${s.name} up`}
+                            disabled={busy || idx === 0}
+                            onClick={() => handleMove(idx, -1)}
+                          >
+                            ▲
+                          </button>
+                          <button
+                            type="button"
+                            className="cp-btn ss-btn-sm"
+                            title="Move down"
+                            aria-label={`Move ${s.name} down`}
+                            disabled={busy || idx === statuses.length - 1}
+                            onClick={() => handleMove(idx, 1)}
+                          >
+                            ▼
+                          </button>
+                          <button
+                            type="button"
+                            className="cp-btn cp-btn--danger ss-btn-sm"
+                            disabled={busy}
+                            onClick={() => handleDelete(s)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
