@@ -9,14 +9,6 @@ import {
   tenantPayloadExtra,
 } from "./settingsHelpers";
 
-const inputStyle = {
-  padding: "7px 10px",
-  borderRadius: 7,
-  border: "1px solid #cbd5e1",
-  fontSize: 13,
-};
-const smallBtn = { padding: "4px 9px", borderRadius: 6, cursor: "pointer" };
-
 function splitNames(text) {
   const seen = new Set();
   const out = [];
@@ -33,8 +25,14 @@ function splitNames(text) {
 const keyOf = (n) => String(n || "").trim().toLowerCase();
 
 // Connected / Not Connected picker. "" = decided automatically from the name.
-const resultSelect = (value, onChange, emptyLabel = "Call result: auto", style = inputStyle) => (
-  <select value={value || ""} onChange={(e) => onChange(e.target.value)} style={style}>
+const resultSelect = (value, onChange, emptyLabel = "Call result: auto", disabled = false) => (
+  <select
+    className="cp-select"
+    aria-label="Call result"
+    value={value || ""}
+    onChange={(e) => onChange(e.target.value)}
+    disabled={disabled}
+  >
     <option value="">{emptyLabel}</option>
     <option value="connected">Call result: Connected</option>
     <option value="not_connected">Call result: Not Connected</option>
@@ -46,16 +44,7 @@ function ResultBadge({ value }) {
   if (!v) return null;
   const ok = v === "connected";
   return (
-    <span
-      style={{
-        fontSize: 11.5,
-        fontWeight: 700,
-        padding: "1px 7px",
-        borderRadius: 10,
-        background: ok ? "#dcfce7" : "#fee2e2",
-        color: ok ? "#166534" : "#991b1b",
-      }}
-    >
+    <span className={`ss-badge ${ok ? "ss-badge--ok" : "ss-badge--bad"}`}>
       {ok ? "Connected" : "Not Connected"}
     </span>
   );
@@ -76,56 +65,40 @@ function buildSecondaryConfig(names, cfg, primaryFollowUp) {
 }
 
 // One row per secondary: its own follow-up switch and its own linked status.
-function SecondaryRows({ names, cfg, setCfg, primaryFollowUp, statusNames }) {
+function SecondaryRows({ names, cfg, setCfg, primaryFollowUp, statusNames, disabled }) {
   if (names.length === 0) return null;
+  const patch = (name, change) =>
+    setCfg((prev) => ({
+      ...prev,
+      [keyOf(name)]: { ...(prev[keyOf(name)] || {}), ...change },
+    }));
   return (
-    <div
-      style={{
-        width: "100%",
-        border: "1px solid #e2e8f0",
-        borderRadius: 8,
-        background: "#f8fafc",
-        padding: "8px 10px",
-        display: "grid",
-        gap: 6,
-      }}
-    >
-      <div style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
-        Per secondary disposition: follow-up, linked status and call result (connected / not connected)
+    <div className="ss-sec ss-span">
+      <div className="ss-title">
+        Per secondary disposition: follow-up, linked status and call result
       </div>
       {names.map((name) => {
         const c = cfg[keyOf(name)] || {};
         const followUp =
           typeof c.requires_followup === "boolean" ? c.requires_followup : primaryFollowUp;
-        const linked = c.linked_status || "";
         return (
-          <div
-            key={name}
-            style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}
-          >
-            <span style={{ minWidth: 150, fontSize: 13, fontWeight: 600 }}>{name}</span>
-            <label style={{ fontSize: 12.5, cursor: "pointer" }}>
+          <div key={name} className="ss-sec-row">
+            <span className="ss-sec-name">{name}</span>
+            <label className="ss-check">
               <input
                 type="checkbox"
                 checked={followUp}
-                onChange={(e) =>
-                  setCfg((prev) => ({
-                    ...prev,
-                    [keyOf(name)]: { ...(prev[keyOf(name)] || {}), requires_followup: e.target.checked },
-                  }))
-                }
-              />{" "}
+                disabled={disabled}
+                onChange={(e) => patch(name, { requires_followup: e.target.checked })}
+              />
               Follow-Up
             </label>
             <select
-              value={linked}
-              onChange={(e) =>
-                setCfg((prev) => ({
-                  ...prev,
-                  [keyOf(name)]: { ...(prev[keyOf(name)] || {}), linked_status: e.target.value },
-                }))
-              }
-              style={{ ...inputStyle, padding: "5px 8px" }}
+              className="cp-select"
+              aria-label={`Linked status for ${name}`}
+              value={c.linked_status || ""}
+              disabled={disabled}
+              onChange={(e) => patch(name, { linked_status: e.target.value })}
             >
               <option value="">Status: same as primary</option>
               {statusNames.map((s) => (
@@ -136,13 +109,9 @@ function SecondaryRows({ names, cfg, setCfg, primaryFollowUp, statusNames }) {
             </select>
             {resultSelect(
               c.call_result,
-              (v) =>
-                setCfg((prev) => ({
-                  ...prev,
-                  [keyOf(name)]: { ...(prev[keyOf(name)] || {}), call_result: v },
-                })),
+              (v) => patch(name, { call_result: v }),
               "Result: same as primary",
-              { ...inputStyle, padding: "5px 8px" }
+              disabled
             )}
           </div>
         );
@@ -190,6 +159,8 @@ export default function DispositionsSection({
     call_result: "",
   });
   const [editSecCfg, setEditSecCfg] = useState({});
+  const [saving, setSaving] = useState(false); // UI only: disables buttons during save/delete
+  const [moving, setMoving] = useState(false);
 
   const statusNames = useMemo(() => {
     const names = (statuses || []).map((s) => s?.name).filter(Boolean);
@@ -206,8 +177,12 @@ export default function DispositionsSection({
     setSecCfg({});
   }, [campaign?.id]);
 
-  const addNames = splitNames(secondaryDispInput);
-  const editNames = splitNames(editingDispForm.secondaryText);
+  const addNames = useMemo(() => splitNames(secondaryDispInput), [secondaryDispInput]);
+  const editNames = useMemo(
+    () => splitNames(editingDispForm.secondaryText),
+    [editingDispForm.secondaryText]
+  );
+  const locked = saving || moving;
 
   // Warn when the database has no columns for the new fields yet.
   function warnIfNotPersisted(sent, row) {
@@ -225,119 +200,129 @@ export default function DispositionsSection({
 
   async function handleAddDisposition(e) {
     e.preventDefault();
-    if (!effectiveCanManage || !primaryDispName.trim() || !campaign?.id) return;
-    const cleanPrimary = primaryDispName.trim();
-    const secondaryList = addNames;
-    const secondaryConfig = buildSecondaryConfig(secondaryList, secCfg, requiresFollowup);
-    // With secondaries, follow-up is decided per secondary.
-    const primaryFlag =
-      secondaryList.length > 0
-        ? secondaryConfig.some((s) => s.requires_followup)
-        : requiresFollowup;
+    if (!effectiveCanManage || !primaryDispName.trim() || !campaign?.id || locked) return;
+    setSaving(true);
+    try {
+      const cleanPrimary = primaryDispName.trim();
+      const secondaryList = addNames;
+      const secondaryConfig = buildSecondaryConfig(secondaryList, secCfg, requiresFollowup);
+      // With secondaries, follow-up is decided per secondary.
+      const primaryFlag =
+        secondaryList.length > 0
+          ? secondaryConfig.some((s) => s.requires_followup)
+          : requiresFollowup;
 
-    const sent = {
-      name: cleanPrimary,
-      secondary_options: secondaryList,
-      sub_dispositions: secondaryList,
-      requires_followup: primaryFlag,
-      linked_status: linkedStatus,
-      call_result: callResult,
-      secondary_config: secondaryConfig,
-    };
+      const sent = {
+        name: cleanPrimary,
+        secondary_options: secondaryList,
+        sub_dispositions: secondaryList,
+        requires_followup: primaryFlag,
+        linked_status: linkedStatus,
+        call_result: callResult,
+        secondary_config: secondaryConfig,
+      };
 
-    let savedDisp = {
-      id: `disp-${Date.now()}`,
-      ...sent,
-      campaign_id: campaign.id,
-      project_id: campaign.id,
-    };
+      let savedDisp = {
+        id: `disp-${Date.now()}`,
+        ...sent,
+        campaign_id: campaign.id,
+        project_id: campaign.id,
+      };
 
-    if (session?.access_token) {
-      const res = await safeJsonFetch("/api/call-config", {
-        method: "POST",
-        headers: buildAuthHeaders(session),
-        body: JSON.stringify({
-          kind: "disposition",
-          ...sent,
-          campaign_id: campaign.id,
-          project_id: campaign.id,
-          ...tenantPayloadExtra({ profile, selectedTenantScope, campaign }),
-        }),
-      });
-      if (!res.ok) {
-        onNotify?.(res.data?.error || "Failed to save disposition.");
-        return;
+      if (session?.access_token) {
+        const res = await safeJsonFetch("/api/call-config", {
+          method: "POST",
+          headers: buildAuthHeaders(session),
+          body: JSON.stringify({
+            kind: "disposition",
+            ...sent,
+            campaign_id: campaign.id,
+            project_id: campaign.id,
+            ...tenantPayloadExtra({ profile, selectedTenantScope, campaign }),
+          }),
+        });
+        if (!res.ok) {
+          onNotify?.(res.data?.error || "Failed to save disposition.");
+          return;
+        }
+        const row = res.data?.item || res.data?.data || res.data?.disposition || null;
+        if (row?.id) {
+          const list = normalizeSecondaryList(row);
+          savedDisp = { ...savedDisp, ...row, secondary_options: list, sub_dispositions: list };
+          warnIfNotPersisted(sent, row);
+        }
       }
-      const row = res.data?.item || res.data?.data || res.data?.disposition || null;
-      if (row?.id) {
-        const list = normalizeSecondaryList(row);
-        savedDisp = { ...savedDisp, ...row, secondary_options: list, sub_dispositions: list };
-        warnIfNotPersisted(sent, row);
-      }
+
+      onDispositionsChange?.([...(dispositions || []), savedDisp]);
+      setPrimaryDispName("");
+      setSecondaryDispInput("");
+      setRequiresFollowup(false);
+      setLinkedStatus("");
+      setCallResult("");
+      setSecCfg({});
+      onNotify?.(`Added primary disposition "${cleanPrimary}".`);
+      await onReloadAll?.();
+    } finally {
+      setSaving(false);
     }
-
-    onDispositionsChange?.([...(dispositions || []), savedDisp]);
-    setPrimaryDispName("");
-    setSecondaryDispInput("");
-    setRequiresFollowup(false);
-    setLinkedStatus("");
-    setCallResult("");
-    setSecCfg({});
-    onNotify?.(`Added primary disposition "${cleanPrimary}".`);
-    await onReloadAll?.();
   }
 
   async function handleSaveDispositionEdit(e, disp) {
     e.preventDefault();
-    if (!effectiveCanManage || !disp?.id || !editingDispForm.name.trim() || !campaign?.id) return;
-    const updatedName = editingDispForm.name.trim();
-    const updatedSecondary = editNames;
-    const secondaryConfig = buildSecondaryConfig(
-      updatedSecondary,
-      editSecCfg,
-      editingDispForm.requires_followup
-    );
-    const primaryFlag =
-      updatedSecondary.length > 0
-        ? secondaryConfig.some((s) => s.requires_followup)
-        : editingDispForm.requires_followup;
+    if (!effectiveCanManage || !disp?.id || !editingDispForm.name.trim() || !campaign?.id || locked) return;
+    setSaving(true);
+    try {
+      const updatedName = editingDispForm.name.trim();
+      const updatedSecondary = editNames;
+      const secondaryConfig = buildSecondaryConfig(
+        updatedSecondary,
+        editSecCfg,
+        editingDispForm.requires_followup
+      );
+      const primaryFlag =
+        updatedSecondary.length > 0
+          ? secondaryConfig.some((s) => s.requires_followup)
+          : editingDispForm.requires_followup;
 
-    const sent = {
-      name: updatedName,
-      secondary_options: updatedSecondary,
-      sub_dispositions: updatedSecondary,
-      requires_followup: primaryFlag,
-      linked_status: editingDispForm.linked_status,
-      call_result: editingDispForm.call_result || "",
-      secondary_config: secondaryConfig,
-    };
+      const sent = {
+        name: updatedName,
+        secondary_options: updatedSecondary,
+        sub_dispositions: updatedSecondary,
+        requires_followup: primaryFlag,
+        linked_status: editingDispForm.linked_status,
+        call_result: editingDispForm.call_result || "",
+        secondary_config: secondaryConfig,
+      };
 
-    if (session?.access_token) {
-      const res = await safeJsonFetch("/api/call-config", {
-        method: "PATCH",
-        headers: buildAuthHeaders(session),
-        body: JSON.stringify({
-          kind: "disposition",
-          id: disp.id,
-          ...sent,
-          campaign_id: campaign.id,
-          project_id: campaign.id,
-          ...tenantPayloadExtra({ profile, selectedTenantScope, campaign }),
-        }),
-      });
-      if (!res.ok) {
-        onNotify?.(res.data?.error || "Failed to update disposition.");
-        return;
+      if (session?.access_token) {
+        const res = await safeJsonFetch("/api/call-config", {
+          method: "PATCH",
+          headers: buildAuthHeaders(session),
+          body: JSON.stringify({
+            kind: "disposition",
+            id: disp.id,
+            ...sent,
+            campaign_id: campaign.id,
+            project_id: campaign.id,
+            ...tenantPayloadExtra({ profile, selectedTenantScope, campaign }),
+          }),
+        });
+        if (!res.ok) {
+          onNotify?.(res.data?.error || "Failed to update disposition.");
+          return;
+        }
+        warnIfNotPersisted(sent, res.data?.item || res.data?.data || null);
       }
-      warnIfNotPersisted(sent, res.data?.item || res.data?.data || null);
-    }
 
-    onDispositionsChange?.(
-      (dispositions || []).map((item) => (item.id === disp.id ? { ...item, ...sent } : item))
-    );
-    setEditingDispId(null);
-    onNotify?.("Disposition updated.");
-    await onReloadAll?.();
+      onDispositionsChange?.(
+        (dispositions || []).map((item) => (item.id === disp.id ? { ...item, ...sent } : item))
+      );
+      setEditingDispId(null);
+      onNotify?.("Disposition updated.");
+      await onReloadAll?.();
+    } finally {
+      setSaving(false);
+    }
   }
 
   const orderedDisps = useMemo(
@@ -349,12 +334,11 @@ export default function DispositionsSection({
       ),
     [dispositions]
   );
-  const [moving, setMoving] = useState(false);
 
   // Move a disposition up / down. Order is saved so every screen uses it.
   async function handleMove(idx, dir) {
     const j = idx + dir;
-    if (moving || !campaign?.id || j < 0 || j >= orderedDisps.length) return;
+    if (locked || !campaign?.id || j < 0 || j >= orderedDisps.length) return;
     const list = [...orderedDisps];
     [list[idx], list[j]] = [list[j], list[idx]];
     const next = list.map((d, i) => ({ ...d, sort_order: i + 1 }));
@@ -380,39 +364,50 @@ export default function DispositionsSection({
   }
 
   async function handleDeleteDisposition(disp) {
-    if (!effectiveCanManage || !disp?.id || !campaign?.id) return;
+    if (!effectiveCanManage || !disp?.id || !campaign?.id || locked) return;
     const confirmed =
       typeof window === "undefined" ? true : window.confirm(`Delete disposition "${disp.name}"?`);
     if (!confirmed) return;
 
-    if (session?.access_token) {
-      const params = new URLSearchParams({
-        kind: "disposition",
-        id: disp.id,
-        campaign_id: campaign.id,
-        project_id: campaign.id,
-      });
-      if (profile?.role === "super_admin" && selectedTenantScope) {
-        params.set("tenant_id", selectedTenantScope);
+    setSaving(true);
+    try {
+      if (session?.access_token) {
+        const params = new URLSearchParams({
+          kind: "disposition",
+          id: disp.id,
+          campaign_id: campaign.id,
+          project_id: campaign.id,
+        });
+        if (profile?.role === "super_admin" && selectedTenantScope) {
+          params.set("tenant_id", selectedTenantScope);
+        }
+        const res = await safeJsonFetch(`/api/call-config?${params.toString()}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (!res.ok) {
+          onNotify?.(res.data?.error || "Failed to delete disposition.");
+          return;
+        }
       }
-      const res = await safeJsonFetch(`/api/call-config?${params.toString()}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-      if (!res.ok) {
-        onNotify?.(res.data?.error || "Failed to delete disposition.");
-        return;
-      }
-    }
 
-    onDispositionsChange?.((dispositions || []).filter((item) => item.id !== disp.id));
-    if (editingDispId === disp.id) setEditingDispId(null);
-    onNotify?.(`Deleted disposition "${disp.name}".`);
-    await onReloadAll?.();
+      onDispositionsChange?.((dispositions || []).filter((item) => item.id !== disp.id));
+      if (editingDispId === disp.id) setEditingDispId(null);
+      onNotify?.(`Deleted disposition "${disp.name}".`);
+      await onReloadAll?.();
+    } finally {
+      setSaving(false);
+    }
   }
 
   const statusSelect = (value, onChange) => (
-    <select value={value} onChange={(e) => onChange(e.target.value)} style={inputStyle}>
+    <select
+      className="cp-select"
+      aria-label="Linked status"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={locked}
+    >
       <option value="">Linked status: none</option>
       {statusNames.map((s) => (
         <option key={s} value={s}>
@@ -426,72 +421,53 @@ export default function DispositionsSection({
   const colCount = effectiveCanManage ? 5 : 4;
 
   return (
-    <div
-      style={{
-        padding: 18,
-        border: "1px solid #cbd5e1",
-        borderRadius: 10,
-        background: "#ffffff",
-      }}
-    >
-      <h4 style={{ marginTop: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-        Disposition (Primary &amp; Secondary — {dispositions.length})
-      </h4>
+    <section className="ss-panel" aria-busy={locked}>
+      <h4 className="ss-h">Disposition (Primary &amp; Secondary — {dispositions.length})</h4>
+      <p className="ss-sub">
+        Primary dispositions are what agents pick after a call. Add comma-separated
+        secondary options to refine each one.
+      </p>
 
       {effectiveCanManage && (
-        <form
-          onSubmit={handleAddDisposition}
-          style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            alignItems: "center",
-            marginBottom: 14,
-          }}
-        >
+        <form className="ss-form ss-form--4" onSubmit={handleAddDisposition}>
           <input
+            className="cp-input"
             placeholder="Primary disposition (e.g. Interested)"
+            aria-label="Primary disposition"
             value={primaryDispName}
             onChange={(e) => setPrimaryDispName(e.target.value)}
             required
-            style={{ ...inputStyle, minWidth: 190 }}
+            disabled={locked}
           />
           <input
+            className="cp-input"
             placeholder="Secondary dispositions (comma separated)"
+            aria-label="Secondary dispositions"
             value={secondaryDispInput}
             onChange={(e) => setSecondaryDispInput(e.target.value)}
-            style={{ ...inputStyle, minWidth: 230 }}
+            disabled={locked}
           />
+          {statusSelect(linkedStatus, setLinkedStatus)}
+          {resultSelect(callResult, setCallResult, "Call result: auto", locked)}
           {addNames.length === 0 ? (
-            <label style={{ fontSize: 12.5, cursor: "pointer" }}>
+            <label className="ss-check">
               <input
                 type="checkbox"
                 checked={requiresFollowup}
+                disabled={locked}
                 onChange={(e) => setRequiresFollowup(e.target.checked)}
-              />{" "}
+              />
               Follow-Up
             </label>
           ) : (
-            <span style={{ fontSize: 12, color: "#64748b" }}>
-              Follow-up is set per secondary below
-            </span>
+            <span className="ss-hint">Follow-up is set per secondary below</span>
           )}
-          {statusSelect(linkedStatus, setLinkedStatus)}
-          {resultSelect(callResult, setCallResult)}
           <button
             type="submit"
-            style={{
-              padding: "7px 14px",
-              borderRadius: 7,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 600,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="cp-btn cp-btn--primary"
+            disabled={locked || !primaryDispName.trim()}
           >
-            + Add Disposition
+            {saving ? "Saving…" : "+ Add Disposition"}
           </button>
           <SecondaryRows
             names={addNames}
@@ -499,190 +475,226 @@ export default function DispositionsSection({
             setCfg={setSecCfg}
             primaryFollowUp={requiresFollowup}
             statusNames={statusNames}
+            disabled={locked}
           />
         </form>
       )}
 
-      <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-        <thead>
-          <tr style={{ background: "#f8fafc", textAlign: "left" }}>
-            <th>Primary Disposition</th>
-            <th>Secondary Dispositions</th>
-            <th>Linked Status / Call Result</th>
-            <th>Follow-Up</th>
-            {effectiveCanManage && <th>Modify</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {orderedDisps.map((d, dIdx) => {
-            const isEditing = editingDispId === d.id;
-            const secCfgList = getSecondaryConfig(d);
-            const hasSecondary = secCfgList.length > 0;
-            return (
-              <Fragment key={d.id}>
-                <tr>
-                  <td>
-                    {isEditing ? (
-                      <input
-                        value={editingDispForm.name}
-                        onChange={(e) => setEditingDispForm((f) => ({ ...f, name: e.target.value }))}
-                        style={{ ...inputStyle, padding: "5px 8px" }}
-                      />
-                    ) : (
-                      <strong>{d.name}</strong>
-                    )}
-                  </td>
-                  <td>
-                    {isEditing ? (
-                      <input
-                        placeholder="Sub1, Sub2"
-                        value={editingDispForm.secondaryText}
-                        onChange={(e) =>
-                          setEditingDispForm((f) => ({ ...f, secondaryText: e.target.value }))
-                        }
-                        style={{ ...inputStyle, padding: "5px 8px", width: "100%", boxSizing: "border-box" }}
-                      />
-                    ) : hasSecondary ? (
-                      <div style={{ display: "grid", gap: 3 }}>
-                        {secCfgList.map((s) => {
-                          const fu = s.requires_followup === null ? Boolean(d.requires_followup) : s.requires_followup;
-                          return (
-                            <div key={s.name}>
-                              {s.name}{" "}
-                              <span style={{ fontSize: 11.5, color: fu ? "#b45309" : "#64748b" }}>
-                                {fu ? "· Follow-Up" : "· No follow-up"}
-                              </span>
-                              {s.call_result && (
-                                <span style={{ marginLeft: 6 }}>
-                                  <ResultBadge value={s.call_result} />
-                                </span>
-                              )}
-                              {s.linked_status && (
-                                <span style={{ fontSize: 11.5, color: "#1d4ed8" }}> → {s.linked_status}</span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td>
-                    {isEditing ? (
-                      <div style={{ display: "grid", gap: 4 }}>
-                        {statusSelect(editingDispForm.linked_status, (v) =>
-                          setEditingDispForm((f) => ({ ...f, linked_status: v }))
-                        )}
-                        {resultSelect(editingDispForm.call_result, (v) =>
-                          setEditingDispForm((f) => ({ ...f, call_result: v }))
-                        )}
-                      </div>
-                    ) : (
-                      <div style={{ display: "grid", gap: 4 }}>
-                        <span>{d.linked_status || "—"}</span>
-                        <ResultBadge value={d.call_result} />
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    {isEditing ? (
-                      editNames.length === 0 ? (
-                        <label style={{ fontSize: 12, cursor: "pointer" }}>
-                          <input
-                            type="checkbox"
-                            checked={editingDispForm.requires_followup}
-                            onChange={(e) =>
-                              setEditingDispForm((f) => ({ ...f, requires_followup: e.target.checked }))
-                            }
-                          />{" "}
-                          Follow-Up
-                        </label>
-                      ) : (
-                        <span style={{ fontSize: 12, color: "#64748b" }}>Per secondary</span>
-                      )
-                    ) : hasSecondary ? (
-                      "Per secondary"
-                    ) : d.requires_followup ? (
-                      "Required"
-                    ) : (
-                      "Standard"
-                    )}
-                  </td>
-                  {effectiveCanManage && (
-                    <td>
+      <div className="ss-tablewrap">
+        <table className="ss-table">
+          <thead>
+            <tr>
+              <th>Primary Disposition</th>
+              <th>Secondary Dispositions</th>
+              <th>Linked Status / Call Result</th>
+              <th>Follow-Up</th>
+              {effectiveCanManage && <th>Modify</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {orderedDisps.map((d, dIdx) => {
+              const isEditing = editingDispId === d.id;
+              const secCfgList = getSecondaryConfig(d);
+              const hasSecondary = secCfgList.length > 0;
+              return (
+                <Fragment key={d.id}>
+                  <tr>
+                    <td data-label="Primary">
                       {isEditing ? (
-                        <div style={{ display: "flex", gap: 6 }}>
-                          <button type="button" onClick={(e) => handleSaveDispositionEdit(e, d)} style={smallBtn}>
-                            Save
-                          </button>
-                          <button type="button" onClick={() => setEditingDispId(null)} style={smallBtn}>
-                            Cancel
-                          </button>
+                        <input
+                          className="cp-input"
+                          aria-label="Primary disposition name"
+                          value={editingDispForm.name}
+                          disabled={locked}
+                          onChange={(e) => setEditingDispForm((f) => ({ ...f, name: e.target.value }))}
+                        />
+                      ) : (
+                        <strong>{d.name}</strong>
+                      )}
+                    </td>
+                    <td data-label="Secondary">
+                      {isEditing ? (
+                        <input
+                          className="cp-input"
+                          placeholder="Sub1, Sub2"
+                          aria-label="Secondary dispositions"
+                          value={editingDispForm.secondaryText}
+                          disabled={locked}
+                          onChange={(e) =>
+                            setEditingDispForm((f) => ({ ...f, secondaryText: e.target.value }))
+                          }
+                        />
+                      ) : hasSecondary ? (
+                        <div className="ss-cell-stack">
+                          {secCfgList.map((s) => {
+                            const fu = s.requires_followup === null ? Boolean(d.requires_followup) : s.requires_followup;
+                            return (
+                              <div key={s.name}>
+                                {s.name}{" "}
+                                <span className={`ss-fu${fu ? " ss-fu--on" : ""}`}>
+                                  {fu ? "· Follow-Up" : "· No follow-up"}
+                                </span>{" "}
+                                <ResultBadge value={s.call_result} />
+                                {s.linked_status && (
+                                  <span className="ss-arrow"> → {s.linked_status}</span>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       ) : (
-                        <div style={{ display: "flex", gap: 6 }}>
-                          <button type="button" title="Move up" disabled={moving || dIdx === 0} onClick={() => handleMove(dIdx, -1)} style={smallBtn}>▲</button>
-                          <button type="button" title="Move down" disabled={moving || dIdx === orderedDisps.length - 1} onClick={() => handleMove(dIdx, 1)} style={smallBtn}>▼</button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingDispId(d.id);
-                              setEditingDispForm({
-                                name: d.name || "",
-                                secondaryText: normalizeSecondaryList(d).join(", "),
-                                requires_followup: Boolean(d.requires_followup),
-                                linked_status: d.linked_status || "",
-                                call_result: cleanCallResult(d.call_result),
-                              });
-                              setEditSecCfg(cfgFromDisposition(d));
-                            }}
-                            style={smallBtn}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDisposition(d)}
-                            style={{
-                              ...smallBtn,
-                              border: "1px solid #fecaca",
-                              background: "#fef2f2",
-                              color: "#991b1b",
-                            }}
-                          >
-                            Delete
-                          </button>
+                        "—"
+                      )}
+                    </td>
+                    <td data-label="Status / Result">
+                      {isEditing ? (
+                        <div className="ss-cell-stack">
+                          {statusSelect(editingDispForm.linked_status, (v) =>
+                            setEditingDispForm((f) => ({ ...f, linked_status: v }))
+                          )}
+                          {resultSelect(
+                            editingDispForm.call_result,
+                            (v) => setEditingDispForm((f) => ({ ...f, call_result: v })),
+                            "Call result: auto",
+                            locked
+                          )}
+                        </div>
+                      ) : (
+                        <div className="ss-cell-stack">
+                          <span>{d.linked_status || "—"}</span>
+                          <span>
+                            <ResultBadge value={d.call_result} />
+                          </span>
                         </div>
                       )}
                     </td>
-                  )}
-                </tr>
-                {isEditing && editNames.length > 0 && (
-                  <tr> 
-                    <td colSpan={colCount}>
-                      <SecondaryRows
-                        names={editNames}
-                        cfg={editSecCfg}
-                        setCfg={setEditSecCfg}
-                        primaryFollowUp={editingDispForm.requires_followup}
-                        statusNames={statusNames}
-                      />
+                    <td data-label="Follow-Up">
+                      {isEditing ? (
+                        editNames.length === 0 ? (
+                          <label className="ss-check">
+                            <input
+                              type="checkbox"
+                              checked={editingDispForm.requires_followup}
+                              disabled={locked}
+                              onChange={(e) =>
+                                setEditingDispForm((f) => ({ ...f, requires_followup: e.target.checked }))
+                              }
+                            />
+                            Follow-Up
+                          </label>
+                        ) : (
+                          <span className="ss-hint">Per secondary</span>
+                        )
+                      ) : hasSecondary ? (
+                        "Per secondary"
+                      ) : d.requires_followup ? (
+                        "Required"
+                      ) : (
+                        "Standard"
+                      )}
                     </td>
+                    {effectiveCanManage && (
+                      <td data-label="Modify">
+                        {isEditing ? (
+                          <div className="ss-actions">
+                            <button
+                              type="button"
+                              className="cp-btn cp-btn--primary ss-btn-sm"
+                              disabled={locked || !editingDispForm.name.trim()}
+                              onClick={(e) => handleSaveDispositionEdit(e, d)}
+                            >
+                              {saving ? "Saving…" : "Save"}
+                            </button>
+                            <button
+                              type="button"
+                              className="cp-btn ss-btn-sm"
+                              disabled={locked}
+                              onClick={() => setEditingDispId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="ss-actions">
+                            <button
+                              type="button"
+                              className="cp-btn ss-btn-sm"
+                              disabled={locked}
+                              onClick={() => {
+                                setEditingDispId(d.id);
+                                setEditingDispForm({
+                                  name: d.name || "",
+                                  secondaryText: normalizeSecondaryList(d).join(", "),
+                                  requires_followup: Boolean(d.requires_followup),
+                                  linked_status: d.linked_status || "",
+                                  call_result: cleanCallResult(d.call_result),
+                                });
+                                setEditSecCfg(cfgFromDisposition(d));
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="cp-btn ss-btn-sm"
+                              title="Move up"
+                              aria-label={`Move ${d.name} up`}
+                              disabled={locked || dIdx === 0}
+                              onClick={() => handleMove(dIdx, -1)}
+                            >
+                              ▲
+                            </button>
+                            <button
+                              type="button"
+                              className="cp-btn ss-btn-sm"
+                              title="Move down"
+                              aria-label={`Move ${d.name} down`}
+                              disabled={locked || dIdx === orderedDisps.length - 1}
+                              onClick={() => handleMove(dIdx, 1)}
+                            >
+                              ▼
+                            </button>
+                            <button
+                              type="button"
+                              className="cp-btn cp-btn--danger ss-btn-sm"
+                              disabled={locked}
+                              onClick={() => handleDeleteDisposition(d)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    )}
                   </tr>
-                )}
-              </Fragment>
-            );
-          })}
-          {(dispositions || []).length === 0 && (
-            <tr>
-              <td colSpan={colCount} style={{ color: "#64748b" }}>
-                No dispositions added yet.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+                  {isEditing && editNames.length > 0 && (
+                    <tr className="ss-tr-plain">
+                      <td colSpan={colCount}>
+                        <SecondaryRows
+                          names={editNames}
+                          cfg={editSecCfg}
+                          setCfg={setEditSecCfg}
+                          primaryFollowUp={editingDispForm.requires_followup}
+                          statusNames={statusNames}
+                          disabled={locked}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+            {(dispositions || []).length === 0 && (
+              <tr className="ss-tr-plain">
+                <td colSpan={colCount} className="ss-empty-row">
+                  No dispositions added yet.
+                  {effectiveCanManage ? " Add a primary disposition above to get started." : ""}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
