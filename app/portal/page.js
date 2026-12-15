@@ -1969,15 +1969,7 @@ export default function HomePage() {
   }
 
   return (
-    <div
-      style={{
-        maxWidth: 1240,
-        margin: "24px auto",
-        padding: 16,
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        color: "#0f172a",
-      }}
-    >
+    <div className="s2c-shell">
       {dataLoading && (
         <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: "#dbeafe", zIndex: 9999, overflow: "hidden" }}>
           <style>{`@keyframes s2cbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
