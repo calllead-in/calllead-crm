@@ -39,6 +39,22 @@ export default function CampaignFieldsSection({
     is_displayed: true,
   });
 
+  const [busy, setBusy] = useState(false); // UI only: disables buttons while a request runs
+
+  // Runs a handler once at a time; keeps default form submit from reloading the page.
+  const run =
+    (fn) =>
+    async (...args) => {
+      args[0]?.preventDefault?.();
+      if (busy) return;
+      setBusy(true);
+      try {
+        return await fn(...args);
+      } finally {
+        setBusy(false);
+      }
+    };
+
   useEffect(() => {
     setEditingFieldId(null);
     setFieldForm({
@@ -332,48 +348,21 @@ export default function CampaignFieldsSection({
   }
 
   return (
-    <div
-      style={{
-        padding: 18,
-        border: "1px solid #cbd5e1",
-        borderRadius: 10,
-        background: "#ffffff",
-        display: "grid",
-        gap: 14,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 8,
-        }}
-      >
+    <section className="ss-panel ss-stack" aria-busy={busy}>
+      <div className="ss-head">
         <div>
-          <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-            Campaign Field — Custom Call Capture ({callFields.length})
-          </h4>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+          <h4 className="ss-h">Campaign Field — Custom Call Capture ({callFields.length})</h4>
+          <div className="ss-hint">
             Custom fields displayed while talking on a call to capture customer details.
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="ss-actions">
           {effectiveCanManage && !hasToFieldInCampaign && (
             <button
               type="button"
-              onClick={handleQuickAddToField}
-              style={{
-                padding: "7px 12px",
-                borderRadius: 7,
-                border: "1px solid #047857",
-                background: "#ecfdf5",
-                color: "#065f46",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="cp-btn"
+              disabled={busy}
+              onClick={run(handleQuickAddToField)}
             >
               + Add &ldquo;To&rdquo; Field
             </button>
@@ -381,51 +370,33 @@ export default function CampaignFieldsSection({
           {effectiveCanManage && (callFields || []).length > 0 && (
             <button
               type="button"
-              onClick={handleApplyFieldFlags}
-              style={{
-                padding: "7px 14px",
-                borderRadius: 7,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="cp-btn cp-btn--primary"
+              disabled={busy}
+              onClick={run(handleApplyFieldFlags)}
             >
-              Apply Field Settings
+              {busy ? "Working…" : "Apply Field Settings"}
             </button>
           )}
         </div>
       </div>
 
       {effectiveCanManage && (
-        <form
-          onSubmit={handleAddCampaignField}
-          style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            alignItems: "center",
-          }}
-        >
+        <form className="ss-form" onSubmit={run(handleAddCampaignField)}>
           <input
+            className="cp-input"
             placeholder="Field label (e.g. To, City, Budget)"
+            aria-label="Field label"
             value={fieldForm.label}
             onChange={(e) => setFieldForm((f) => ({ ...f, label: e.target.value }))}
             required
-            style={{
-              padding: "7px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              minWidth: 190,
-              fontSize: 13,
-            }}
+            disabled={busy}
           />
           <select
+            className="cp-select"
+            aria-label="Field type"
             value={fieldForm.field_type}
             onChange={(e) => setFieldForm((f) => ({ ...f, field_type: e.target.value }))}
-            style={{ padding: "7px 9px", borderRadius: 7, border: "1px solid #cbd5e1" }}
+            disabled={busy}
           >
             <option value="text">Text</option>
             <option value="number">Number</option>
@@ -435,251 +406,216 @@ export default function CampaignFieldsSection({
           </select>
           {["select", "radio"].includes(fieldForm.field_type) && (
             <input
+              className="cp-input"
               placeholder="Options (comma separated)"
+              aria-label="Options"
               value={fieldForm.optionsText}
               onChange={(e) => setFieldForm((f) => ({ ...f, optionsText: e.target.value }))}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                minWidth: 200,
-                fontSize: 13,
-              }}
+              disabled={busy}
             />
           )}
-          <label style={{ fontSize: 12.5, cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={fieldForm.is_editable}
-              onChange={(e) => setFieldForm((f) => ({ ...f, is_editable: e.target.checked }))}
-            />{" "}
-            Editable
-          </label>
-          <label style={{ fontSize: 12.5, cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={fieldForm.is_displayed}
-              onChange={(e) => setFieldForm((f) => ({ ...f, is_displayed: e.target.checked }))}
-            />{" "}
-            Display
-          </label>
+          <div className="ss-actions">
+            <label className="ss-check">
+              <input
+                type="checkbox"
+                checked={fieldForm.is_editable}
+                disabled={busy}
+                onChange={(e) => setFieldForm((f) => ({ ...f, is_editable: e.target.checked }))}
+              />
+              Editable
+            </label>
+            <label className="ss-check">
+              <input
+                type="checkbox"
+                checked={fieldForm.is_displayed}
+                disabled={busy}
+                onChange={(e) => setFieldForm((f) => ({ ...f, is_displayed: e.target.checked }))}
+              />
+              Display
+            </label>
+          </div>
           <button
             type="submit"
-            style={{
-              padding: "7px 14px",
-              borderRadius: 7,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 600,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="cp-btn cp-btn--primary"
+            disabled={busy || !fieldForm.label.trim()}
           >
-            + Add Field
+            {busy ? "Working…" : "+ Add Field"}
           </button>
         </form>
       )}
 
-      <table
-        border="1"
-        cellPadding="8"
-        style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
-      >
-        <thead>
-          <tr style={{ background: "#f8fafc", textAlign: "left" }}>
-            <th>Field Label</th>
-            <th>Type</th>
-            <th>Editable</th>
-            <th>Display</th>
-            {effectiveCanManage && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {(callFields || []).map((cf) => {
-            const isEditingThis = editingFieldId === cf.id;
-            const draft = fieldDraftFlags[cf.id] || {
-              is_editable: cf.is_editable !== false,
-              is_displayed: cf.is_displayed !== false,
-            };
-            return (
-              <tr key={cf.id}>
-                <td>
-                  {isEditingThis ? (
-                    <input
-                      value={editingFieldForm.label}
-                      onChange={(e) =>
-                        setEditingFieldForm((f) => ({ ...f, label: e.target.value }))
-                      }
-                      style={{
-                        padding: "5px 8px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                      }}
-                    />
-                  ) : (
-                    <>
-                      <strong>{cf.label}</strong>{" "}
-                      {cf.field_key && (
-                        <span style={{ fontSize: 11, color: "#64748b" }}>({cf.field_key})</span>
-                      )}
-                    </>
-                  )}
-                </td>
-                <td>
-                  {isEditingThis ? (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <select
-                        value={editingFieldForm.field_type}
-                        onChange={(e) =>
-                          setEditingFieldForm((f) => ({ ...f, field_type: e.target.value }))
-                        }
-                        style={{ padding: "5px 7px", borderRadius: 6, border: "1px solid #cbd5e1" }}
-                      >
-                        <option value="text">Text</option>
-                        <option value="number">Number</option>
-                        <option value="select">Dropdown</option>
-                        <option value="radio">Radio</option>
-                        <option value="date">Date</option>
-                      </select>
-                      {["select", "radio"].includes(editingFieldForm.field_type) && (
-                        <input
-                          placeholder="Options (comma separated)"
-                          value={editingFieldForm.optionsText}
-                          onChange={(e) =>
-                            setEditingFieldForm((f) => ({
-                              ...f,
-                              optionsText: e.target.value,
-                            }))
-                          }
-                          style={{
-                            padding: "5px 8px",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                          }}
-                        />
-                      )}
-                    </div>
-                  ) : (
-                    <code>{cf.field_type || "text"}</code>
-                  )}
-                </td>
-                <td>
-                  <label style={{ fontSize: 12, cursor: "pointer" }}>
-                    <input
-                      type="checkbox"
-                      disabled={!effectiveCanManage}
-                      checked={
-                        isEditingThis
-                          ? Boolean(editingFieldForm.is_editable)
-                          : Boolean(draft.is_editable)
-                      }
-                      onChange={(e) => {
-                        if (isEditingThis) {
-                          setEditingFieldForm((f) => ({
-                            ...f,
-                            is_editable: e.target.checked,
-                          }));
-                        } else {
-                          setFieldDraftFlags((prev) => ({
-                            ...prev,
-                            [cf.id]: { ...draft, is_editable: e.target.checked },
-                          }));
-                        }
-                      }}
-                    />{" "}
-                    {(isEditingThis ? editingFieldForm.is_editable : draft.is_editable)
-                      ? "Editable"
-                      : "Read-Only"}
-                  </label>
-                </td>
-                <td>
-                  <label style={{ fontSize: 12, cursor: "pointer" }}>
-                    <input
-                      type="checkbox"
-                      disabled={!effectiveCanManage}
-                      checked={
-                        isEditingThis
-                          ? Boolean(editingFieldForm.is_displayed)
-                          : Boolean(draft.is_displayed)
-                      }
-                      onChange={(e) => {
-                        if (isEditingThis) {
-                          setEditingFieldForm((f) => ({
-                            ...f,
-                            is_displayed: e.target.checked,
-                          }));
-                        } else {
-                          setFieldDraftFlags((prev) => ({
-                            ...prev,
-                            [cf.id]: { ...draft, is_displayed: e.target.checked },
-                          }));
-                        }
-                      }}
-                    />{" "}
-                    {(isEditingThis ? editingFieldForm.is_displayed : draft.is_displayed)
-                      ? "Display"
-                      : "Hidden"}
-                  </label>
-                </td>
-                {effectiveCanManage && (
-                  <td>
+      <div className="ss-tablewrap">
+        <table className="ss-table">
+          <thead>
+            <tr>
+              <th>Field Label</th>
+              <th>Type</th>
+              <th>Editable</th>
+              <th>Display</th>
+              {effectiveCanManage && <th>Actions</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {(callFields || []).map((cf) => {
+              const isEditingThis = editingFieldId === cf.id;
+              const draft = fieldDraftFlags[cf.id] || {
+                is_editable: cf.is_editable !== false,
+                is_displayed: cf.is_displayed !== false,
+              };
+              const editableVal = isEditingThis ? editingFieldForm.is_editable : draft.is_editable;
+              const displayVal = isEditingThis ? editingFieldForm.is_displayed : draft.is_displayed;
+              return (
+                <tr key={cf.id}>
+                  <td data-label="Field">
                     {isEditingThis ? (
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={(e) => handleSaveCampaignFieldEdit(e, cf)}
-                          style={{ padding: "4px 9px", borderRadius: 6, cursor: "pointer" }}
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingFieldId(null)}
-                          style={{ padding: "4px 9px", borderRadius: 6, cursor: "pointer" }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
+                      <input
+                        className="cp-input"
+                        aria-label="Field label"
+                        value={editingFieldForm.label}
+                        disabled={busy}
+                        onChange={(e) =>
+                          setEditingFieldForm((f) => ({ ...f, label: e.target.value }))
+                        }
+                      />
                     ) : (
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => startEditCampaignField(cf)}
-                          style={{ padding: "4px 9px", borderRadius: 6, cursor: "pointer" }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCampaignField(cf)}
-                          style={{
-                            padding: "4px 9px",
-                            borderRadius: 6,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#991b1b",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </div>
+                      <>
+                        <strong>{cf.label}</strong>{" "}
+                        {cf.field_key && <span className="ss-hint">({cf.field_key})</span>}
+                      </>
                     )}
                   </td>
-                )}
+                  <td data-label="Type">
+                    {isEditingThis ? (
+                      <div className="ss-cell-stack">
+                        <select
+                          className="cp-select"
+                          aria-label="Field type"
+                          value={editingFieldForm.field_type}
+                          disabled={busy}
+                          onChange={(e) =>
+                            setEditingFieldForm((f) => ({ ...f, field_type: e.target.value }))
+                          }
+                        >
+                          <option value="text">Text</option>
+                          <option value="number">Number</option>
+                          <option value="select">Dropdown</option>
+                          <option value="radio">Radio</option>
+                          <option value="date">Date</option>
+                        </select>
+                        {["select", "radio"].includes(editingFieldForm.field_type) && (
+                          <input
+                            className="cp-input"
+                            placeholder="Options (comma separated)"
+                            aria-label="Options"
+                            value={editingFieldForm.optionsText}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setEditingFieldForm((f) => ({ ...f, optionsText: e.target.value }))
+                            }
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <code>{cf.field_type || "text"}</code>
+                    )}
+                  </td>
+                  <td data-label="Editable">
+                    <label className={`ss-check${effectiveCanManage ? "" : " ss-check--off"}`}>
+                      <input
+                        type="checkbox"
+                        disabled={!effectiveCanManage || busy}
+                        checked={Boolean(editableVal)}
+                        onChange={(e) => {
+                          if (isEditingThis) {
+                            setEditingFieldForm((f) => ({ ...f, is_editable: e.target.checked }));
+                          } else {
+                            setFieldDraftFlags((prev) => ({
+                              ...prev,
+                              [cf.id]: { ...draft, is_editable: e.target.checked },
+                            }));
+                          }
+                        }}
+                      />
+                      {editableVal ? "Editable" : "Read-Only"}
+                    </label>
+                  </td>
+                  <td data-label="Display">
+                    <label className={`ss-check${effectiveCanManage ? "" : " ss-check--off"}`}>
+                      <input
+                        type="checkbox"
+                        disabled={!effectiveCanManage || busy}
+                        checked={Boolean(displayVal)}
+                        onChange={(e) => {
+                          if (isEditingThis) {
+                            setEditingFieldForm((f) => ({ ...f, is_displayed: e.target.checked }));
+                          } else {
+                            setFieldDraftFlags((prev) => ({
+                              ...prev,
+                              [cf.id]: { ...draft, is_displayed: e.target.checked },
+                            }));
+                          }
+                        }}
+                      />
+                      {displayVal ? "Display" : "Hidden"}
+                    </label>
+                  </td>
+                  {effectiveCanManage && (
+                    <td data-label="Actions">
+                      {isEditingThis ? (
+                        <div className="ss-actions">
+                          <button
+                            type="button"
+                            className="cp-btn cp-btn--primary ss-btn-sm"
+                            disabled={busy || !editingFieldForm.label.trim()}
+                            onClick={(e) => run(handleSaveCampaignFieldEdit)(e, cf)}
+                          >
+                            {busy ? "Saving…" : "Save"}
+                          </button>
+                          <button
+                            type="button"
+                            className="cp-btn ss-btn-sm"
+                            disabled={busy}
+                            onClick={() => setEditingFieldId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="ss-actions">
+                          <button
+                            type="button"
+                            className="cp-btn ss-btn-sm"
+                            disabled={busy}
+                            onClick={() => startEditCampaignField(cf)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="cp-btn cp-btn--danger ss-btn-sm"
+                            disabled={busy}
+                            onClick={() => run(handleDeleteCampaignField)(cf)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+            {(callFields || []).length === 0 && (
+              <tr className="ss-tr-plain">
+                <td colSpan={effectiveCanManage ? 5 : 4} className="ss-empty-row">
+                  No campaign fields added yet.
+                  {effectiveCanManage ? " Add one above to capture details during calls." : ""}
+                </td>
               </tr>
-            );
-          })}
-          {(callFields || []).length === 0 && (
-            <tr>
-              <td colSpan={effectiveCanManage ? 5 : 4} style={{ color: "#64748b" }}>
-                No campaign fields added yet.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
