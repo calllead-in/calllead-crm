@@ -6,7 +6,7 @@ import useCampaignStatuses from "@/lib/useCampaignStatuses";
 import { isClosedStatusName, resolveLinkedStatus } from "@/lib/dispositionConfig";
 import { useCallTimer } from "@/lib/useCallTimer";
 import { callStatusFromDisposition } from "@/lib/callOutcome";
-import ActiveCallingWorkspace from "./pending-calls/ActiveCallingWorkspace";
+import dynamic from "next/dynamic";
 import PendingCallsQueueTable from "./pending-calls/PendingCallsQueueTable";
 import {
   canRoleMakePendingCalls,
@@ -27,6 +27,12 @@ import {
   toLocalDateTimeInputValue,
 } from "./pending-calls/queueSelectors";
 import { triggerTelephoneDialer } from "./pending-calls/templateMerge";
+
+// The calling screen is only needed once an agent starts calling, so it loads on demand.
+const ActiveCallingWorkspace = dynamic(
+  () => import("./pending-calls/ActiveCallingWorkspace"),
+  { loading: () => <div className="cp-skeleton" aria-busy="true" aria-label="Loading calling screen" /> }
+);
 
 const PHONE_EDIT_ROLES = new Set([
   "supervisor",
@@ -114,6 +120,13 @@ export default function CampaignPendingCallsTab({
   const [savingCall, setSavingCall] = useState(false);
 
   const savingCallRef = useRef(false);
+
+  // Stable callback so memoized queue rows are not re-rendered on every keystroke.
+  const startQueueRef = useRef(null);
+  const stableStartCallingQueue = useCallback(
+    (lead) => startQueueRef.current?.(lead),
+    []
+  );
 
   useEffect(() => {
     if (!callingActive) return;
@@ -594,6 +607,8 @@ export default function CampaignPendingCallsTab({
     profile?.full_name || profile?.name || session?.user?.email || "";
 
   const queueMergeTokens = useMemo(() => {
+    // Only the calling screen uses these tokens; skip the work on the list view.
+    if (!callingActive) return {};
     const existingCustom = getCustomFields(activeCallLead);
     const cleanedFormData = Object.fromEntries(
       Object.entries(dynamicFormValues || {}).filter(
@@ -670,6 +685,7 @@ export default function CampaignPendingCallsTab({
       ),
     };
   }, [
+    callingActive,
     leadNameVal,
     activeCallLead,
     callTargetPhone,
@@ -686,26 +702,24 @@ export default function CampaignPendingCallsTab({
 
   // Table lists only the user's own assigned leads; unassigned leads are
   // counted for "Start Calling" and claimed one by one when called.
-  const ownTableLeads = filteredPendingLeads.filter(
-    (l) => l?.assigned_to && String(l.assigned_to) === String(profile?.id || "")
+  const ownTableLeads = useMemo(
+    () =>
+      filteredPendingLeads.filter(
+        (l) => l?.assigned_to && String(l.assigned_to) === String(profile?.id || "")
+      ),
+    [filteredPendingLeads, profile?.id]
   );
-  const queueUnassignedCount = filteredPendingLeads.filter(
-    (l) => !l?.assigned_to
-  ).length;
+  const queueUnassignedCount = useMemo(
+    () => filteredPendingLeads.filter((l) => !l?.assigned_to).length,
+    [filteredPendingLeads]
+  );
 
   if (!canCall) {
     return (
-      <section
-        style={{
-          padding: 18,
-          borderRadius: 10,
-          border: "1px solid #e2e8f0",
-          background: "#f8fafc",
-          color: "#475569",
-          fontSize: 13,
-        }}
-      >
-        Only TL, SV, and Agent can make a call.
+      <section className="cp-empty" role="status">
+        <span className="cp-empty-icon" aria-hidden="true">🔒</span>
+        <strong>Calling is not available for your role</strong>
+        <span>Only TL, SV, and Agent can make a call.</span>
       </section>
     );
   }
@@ -726,6 +740,8 @@ export default function CampaignPendingCallsTab({
     setCallingActive(true);
     hydrateLeadWorkspace(firstLead || filteredPendingLeads[0]);
   }
+
+  startQueueRef.current = handleStartCallingQueue;
 
   function handleAddSecondaryPhone(e) {
     e?.preventDefault?.();
@@ -1132,7 +1148,7 @@ export default function CampaignPendingCallsTab({
       hidePhoneNumbers={hidePhoneNumbers}
       nowTick={nowTick}
       userById={userById}
-      onStartCallingQueue={handleStartCallingQueue}
+      onStartCallingQueue={stableStartCallingQueue}
     />
   );
 }
