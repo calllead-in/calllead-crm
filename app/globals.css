@@ -1,0 +1,320 @@
+:root {
+  --s2c-ink: #0f172a;
+  --s2c-muted: #64748b;
+  --s2c-line: #e2e8f0;
+  --s2c-line-strong: #cbd5e1;
+  --s2c-surface: #ffffff;
+  --s2c-bg: #f4f6fb;
+  --s2c-brand: #4f46e5;
+  --s2c-brand-soft: #eef2ff;
+  --s2c-danger: #b91c1c;
+  --s2c-radius: 12px;
+  --s2c-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:where(body) {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+:where(img, video, canvas, svg) {
+  max-width: 100%;
+}
+
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:where(button:not(:disabled)) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--s2c-brand);
+  outline-offset: 2px;
+}
+
+/* Touch devices: comfortable targets, and no iOS zoom when a field is focused. */
+@media (pointer: coarse) {
+  button,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Phones: wide tables scroll inside themselves instead of widening the page. */
+@media (max-width: 767px) {
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Portal header ---------- */
+.s2c-hdr {
+  margin-bottom: 18px;
+  border: 1px solid var(--s2c-line);
+  border-radius: var(--s2c-radius);
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: var(--s2c-shadow);
+}
+
+.s2c-hdr-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.s2c-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--s2c-brand);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.s2c-hdr-id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.s2c-hdr-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--s2c-ink);
+}
+
+.s2c-hdr-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  min-width: 0;
+}
+
+.s2c-role {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--role-border);
+  background: var(--role-bg);
+  color: var(--role-color);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.s2c-hdr-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--s2c-muted);
+}
+
+.s2c-logout {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: #fff5f5;
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.s2c-logout:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+.s2c-logout:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.s2c-logout:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.s2c-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.s2c-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.s2c-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--s2c-line-strong);
+  background: var(--s2c-surface);
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  scroll-snap-align: center;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.s2c-tab:hover {
+  background: var(--s2c-brand-soft);
+  border-color: #a5b4fc;
+}
+
+.s2c-tab[aria-current="page"] {
+  background: var(--s2c-brand);
+  border-color: var(--s2c-brand);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+}
+
+.s2c-tab[aria-disabled="true"] {
+  background: #f1f5f9;
+  border-color: var(--s2c-line);
+  color: #94a3b8;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Phones: logout becomes an icon-only button, tabs stay one swipeable row. */
+@media (max-width: 479px) {
+  .s2c-logout-label {
+    display: none;
+  }
+  .s2c-logout {
+    padding: 8px 12px;
+  }
+  .s2c-hdr-email {
+    display: none;
+  }
+}
+
+/* Tablet and up: sticky header so navigation is always reachable. */
+@media (min-width: 768px) {
+  .s2c-hdr {
+    position: sticky;
+    top: 8px;
+    z-index: 40;
+  }
+}
+
+/* Laptop and up: tabs wrap instead of scrolling. */
+@media (min-width: 1024px) {
+  .s2c-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* ---------- Tenant scope bar ---------- */
+.s2c-scope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  background: var(--s2c-brand-soft);
+}
+
+.s2c-scope-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #3730a3;
+}
+
+.s2c-scope-select {
+  min-width: 240px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid #a5b4fc;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.s2c-scope-note {
+  font-size: 12px;
+  color: #475569;
+}
+
+@media (max-width: 599px) {
+  .s2c-scope {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .s2c-scope-select {
+    width: 100%;
+    min-width: 0;
+  }
+}
