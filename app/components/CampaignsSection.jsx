@@ -6,11 +6,33 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { GLOBAL_STAFF_ROLES, hasPermission } from "@/lib/accessControl";
 import { normalizeChannelTemplateRow } from "@/lib/commChannelHelper";
-import CampaignSettingsTab from "@/app/components/campaign/CampaignSettingsTab";
-import CampaignMembersTab from "@/app/components/campaign/CampaignMembersTab";
-import CampaignProspectsTab from "@/app/components/campaign/CampaignProspectsTab";
-import CampaignPendingCallsTab from "@/app/components/campaign/CampaignPendingCallsTab";
-import ProspectBrowseSection from "@/app/components/prospects/ProspectBrowseSection";
+import dynamic from "next/dynamic";
+
+function TabLoading() {
+  return <div className="cp-skeleton" role="status" aria-label="Loading" />;
+}
+
+// Heavy sub-views load only when their tab is opened.
+const CampaignSettingsTab = dynamic(
+  () => import("@/app/components/campaign/CampaignSettingsTab"),
+  { loading: TabLoading }
+);
+const CampaignMembersTab = dynamic(
+  () => import("@/app/components/campaign/CampaignMembersTab"),
+  { loading: TabLoading }
+);
+const CampaignProspectsTab = dynamic(
+  () => import("@/app/components/campaign/CampaignProspectsTab"),
+  { loading: TabLoading }
+);
+const CampaignPendingCallsTab = dynamic(
+  () => import("@/app/components/campaign/CampaignPendingCallsTab"),
+  { loading: TabLoading }
+);
+const ProspectBrowseSection = dynamic(
+  () => import("@/app/components/prospects/ProspectBrowseSection"),
+  { loading: TabLoading }
+);
 
 const ARCHIVED_STATUSES = ["inactive", "archived", "closed", "completed", "disabled"];
 const DELETE_PROJECT_ROLES = new Set(["super_admin", "tenant_admin"]);
@@ -1085,34 +1107,21 @@ export default function CampaignsSection({
       ? combinedProjects.length
       : Math.max(projectsCountAll || 0, combinedProjects.length);
     return (
-      <section style={{ display: "grid", gap: 14 }}>
-        <div
-          style={{
-            display: "flex",
-            gap: 12,
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#0f172a" }}>
+      <section className="cp-stack">
+        <div className="cp-head">
+          <h3 className="cp-title">
             Campaigns ({activeList.length} active / {totalCount} total)
           </h3>
 
           {!hideTenantPicker && canSelectTenant && (tenants || []).length > 0 && (
-            <label style={{ fontSize: 13, color: "#334155", fontWeight: 600 }}>
+            <label className="cp-tenant">
               Tenant:{" "}
               <select
+                className="cp-select"
                 value={selectedTenantScope}
                 onChange={(e) => {
                   setIsWorkspaceOpen(false);
                   onChangeTenantScope?.(e.target.value);
-                }}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
                 }}
               >
                 {tenants.map((t) => (
@@ -1127,58 +1136,27 @@ export default function CampaignsSection({
         </div>
 
         {canCreateCampaign && (
-          <div
-            style={{
-              padding: 14,
-              border: "1px solid #e2e8f0",
-              borderRadius: 10,
-              background: "#ffffff",
-            }}
-          >
-            <form
-              onSubmit={handleCreateCampaign}
-              style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}
-            >
+          <div className="cp-card">
+            <form className="cp-create" onSubmit={handleCreateCampaign}>
               <input
+                className="cp-input"
                 placeholder="New campaign name *"
                 value={projectForm.name}
                 onChange={(e) => setProjectForm((f) => ({ ...f, name: e.target.value }))}
                 required
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  minWidth: 220,
-                  fontSize: 13,
-                }}
               />
               <input
+                className="cp-input"
                 placeholder="Description / note (optional)"
                 value={projectForm.description}
                 onChange={(e) =>
                   setProjectForm((f) => ({ ...f, description: e.target.value }))
                 }
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  minWidth: 240,
-                  fontSize: 13,
-                }}
               />
               <button
                 type="submit"
+                className="cp-btn cp-btn--primary"
                 disabled={creatingCampaign}
-                style={{
-                  padding: "8px 16px",
-                  borderRadius: 8,
-                  border: "1px solid #047857",
-                  background: "#059669",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
               >
                 {creatingCampaign ? "Creating..." : "+ New Campaign"}
               </button>
@@ -1186,50 +1164,22 @@ export default function CampaignsSection({
           </div>
         )}
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            borderBottom: "1px solid #e2e8f0",
-            paddingBottom: 10,
-          }}
-        >
-          <div style={{ display: "flex", gap: 8 }}>
+        <div className="cp-toolbar">
+          <div className="cp-seg">
             <button
               type="button"
+              className="cp-seg-btn"
+              aria-pressed={listTab === "active"}
               onClick={() => setListTab("active")}
-              style={{
-                padding: "7px 14px",
-                borderRadius: 8,
-                border: "1px solid",
-                borderColor: listTab === "active" ? "#059669" : "#cbd5e1",
-                background: listTab === "active" ? "#ecfdf5" : "#ffffff",
-                color: listTab === "active" ? "#047857" : "#475569",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: "pointer",
-              }}
             >
               Active ({activeList.length})
             </button>
             {!isAgent && (
               <button
                 type="button"
+                className="cp-seg-btn"
+                aria-pressed={listTab === "archived"}
                 onClick={() => setListTab("archived")}
-                style={{
-                  padding: "7px 14px",
-                  borderRadius: 8,
-                  border: "1px solid",
-                  borderColor: listTab === "archived" ? "#475569" : "#cbd5e1",
-                  background: listTab === "archived" ? "#f1f5f9" : "#ffffff",
-                  color: listTab === "archived" ? "#0f172a" : "#475569",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
               >
                 Archived ({archivedList.length})
               </button>
@@ -1237,35 +1187,22 @@ export default function CampaignsSection({
           </div>
 
           <input
+            className="cp-input cp-search"
+            type="search"
             placeholder="Search campaigns..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              padding: "7px 12px",
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              minWidth: 210,
-              fontSize: 13,
-              background: "#ffffff",
-            }}
           />
         </div>
 
-        <div style={{ fontSize: 13, color: "#475569" }}>
+        <div className="cp-count">
           Displaying <strong>{visiblePool.length}</strong>{" "}
           {listTab === "archived" ? "archived" : "active"}{" "}
           {visiblePool.length === 1 ? "campaign" : "campaigns"}
         </div>
 
-        <div
-          style={{
-            border: "1px solid #e2e8f0",
-            borderRadius: 10,
-            background: "#ffffff",
-            overflow: "hidden",
-          }}
-        >
-          {paginatedCampaigns.map((proj, idx) => {
+        <ul className="cp-grid">
+          {paginatedCampaigns.map((proj) => {
             const isArchivedView = listTab === "archived";
             const isBusy = busyProjectId === proj.id;
             const pendingCount = isProvisioning
@@ -1273,95 +1210,46 @@ export default function CampaignsSection({
               : pendingCountByProjectId[String(proj.id)] || 0;
 
             return (
-              <div
-                key={proj.id}
-                style={{
-                  padding: "14px 18px",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                  flexWrap: "wrap",
-                  borderBottom:
-                    idx < paginatedCampaigns.length - 1 ? "1px solid #f1f5f9" : "none",
-                }}
-              >
-                <div style={{ display: "grid", gap: 3 }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      flexWrap: "wrap",
-                    }}
-                  >
+              <li key={proj.id} className="cp-item">
+                <div className="cp-item-main">
+                  <div className="cp-item-top">
                     <span
-                      style={{
-                        fontSize: 15,
-                        fontWeight: 700,
-                        color: isArchivedView ? "#475569" : "#047857",
-                      }}
+                      className={
+                        isArchivedView ? "cp-name cp-name--archived" : "cp-name"
+                      }
                     >
                       {proj.name}
                     </span>
                     {!isProvisioning && !isArchivedView && pendingCount > 0 && (
                       <span
+                        className="cp-pending"
                         title="Pending calls available for you in this campaign"
-                        style={{
-                          padding: "2px 8px",
-                          borderRadius: 999,
-                          fontSize: 11,
-                          fontWeight: 700,
-                          background: "#fef2f2",
-                          color: "#b91c1c",
-                          border: "1px solid #fecaca",
-                        }}
                       >
                         {pendingCount} pending
                       </span>
                     )}
                   </div>
-                  {proj.description && (
-                    <span style={{ fontSize: 12, color: "#64748b" }}>{proj.description}</span>
-                  )}
+                  {proj.description && <span className="cp-desc">{proj.description}</span>}
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="cp-actions">
                   {!isArchivedView ? (
                     <>
                       {canManageCampaign && (
                         <>
                           <button
                             type="button"
+                            className="cp-btn cp-btn--warn"
                             disabled={isBusy}
                             onClick={() => handleDeepCopyCampaign(proj)}
-                            style={{
-                              padding: "6px 10px",
-                              borderRadius: 7,
-                              border: "1px solid #fcd34d",
-                              background: "#fffbeb",
-                              color: "#b45309",
-                              fontWeight: 600,
-                              fontSize: 12,
-                              cursor: "pointer",
-                            }}
                           >
                             {isBusy ? "Copying..." : "Copy"}
                           </button>
                           <button
                             type="button"
+                            className="cp-btn"
                             disabled={isBusy}
                             onClick={() => handleSetCampaignStatus(proj, "archived")}
-                            style={{
-                              padding: "6px 10px",
-                              borderRadius: 7,
-                              border: "1px solid #cbd5e1",
-                              background: "#ffffff",
-                              color: "#475569",
-                              fontWeight: 600,
-                              fontSize: 12,
-                              cursor: "pointer",
-                            }}
                           >
                             Archive
                           </button>
@@ -1369,17 +1257,8 @@ export default function CampaignsSection({
                       )}
                       <button
                         type="button"
+                        className="cp-btn cp-btn--open"
                         onClick={() => openCampaign(proj.id)}
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: 7,
-                          border: "1px solid #cbd5e1",
-                          background: "#f8fafc",
-                          color: "#0f172a",
-                          fontWeight: 600,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
                       >
                         Open →
                       </button>
@@ -1389,18 +1268,9 @@ export default function CampaignsSection({
                       {canManageCampaign && (
                         <button
                           type="button"
+                          className="cp-btn cp-btn--success"
                           disabled={isBusy}
                           onClick={() => handleSetCampaignStatus(proj, "active")}
-                          style={{
-                            padding: "6px 11px",
-                            borderRadius: 7,
-                            border: "1px solid #a7f3d0",
-                            background: "#ecfdf5",
-                            color: "#047857",
-                            fontWeight: 600,
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
                         >
                           {isBusy ? "Working..." : "Restore"}
                         </button>
@@ -1408,18 +1278,9 @@ export default function CampaignsSection({
                       {canDeleteProject && (
                         <button
                           type="button"
+                          className="cp-btn cp-btn--danger"
                           disabled={isBusy}
                           onClick={() => handleDeleteCampaign(proj)}
-                          style={{
-                            padding: "6px 11px",
-                            borderRadius: 7,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#b91c1c",
-                            fontWeight: 700,
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
                         >
                           {isBusy ? "Deleting..." : "Delete"}
                         </button>
@@ -1427,64 +1288,47 @@ export default function CampaignsSection({
                     </>
                   )}
                 </div>
-              </div>
+              </li>
             );
           })}
 
           {paginatedCampaigns.length === 0 && (
-            <div style={{ padding: 20, fontSize: 13, color: "#64748b", textAlign: "center" }}>
-              {isAgent
-                ? "No campaigns have been allocated to you yet."
-                : `No ${listTab} campaigns match your view.`}
-            </div>
+            <li className="cp-empty">
+              <span className="cp-empty-icon" aria-hidden="true">
+                📭
+              </span>
+              <span>
+                {isAgent
+                  ? "No campaigns have been allocated to you yet."
+                  : `No ${listTab} campaigns match your view.`}
+              </span>
+            </li>
           )}
-        </div>
+        </ul>
 
         {visiblePool.length > PAGE_SIZE && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 10,
-              fontSize: 13,
-              color: "#334155",
-            }}
-          >
+          <div className="cp-pager">
             <span>
               Showing {(safePage - 1) * PAGE_SIZE + 1}–
               {Math.min(safePage * PAGE_SIZE, visiblePool.length)} of {visiblePool.length}
             </span>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <div className="cp-pager-ctrl">
               <button
                 type="button"
+                className="cp-btn"
                 disabled={safePage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  cursor: safePage <= 1 ? "not-allowed" : "pointer",
-                }}
               >
                 ← Prev
               </button>
-              <span style={{ padding: "0 6px" }}>
+              <span>
                 Page <strong>{safePage}</strong> of <strong>{totalPages}</strong>
               </span>
               <button
                 type="button"
+                className="cp-btn"
                 disabled={safePage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  cursor: safePage >= totalPages ? "not-allowed" : "pointer",
-                }}
               >
                 Next →
               </button>
@@ -1512,46 +1356,14 @@ export default function CampaignsSection({
 
   return (
     <section>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 10,
-        }}
-      >
-        <button
-          type="button"
-          onClick={backToCampaignList}
-          style={{
-            padding: "6px 11px",
-            borderRadius: 7,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            color: "#334155",
-            fontWeight: 600,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
+      <div className="cp-ws-head">
+        <button type="button" className="cp-btn" onClick={backToCampaignList}>
           ← Campaigns
         </button>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: "#0f172a" }}>
-          {activeCampaign.name}
-        </h2>
+        <h2 className="cp-ws-title">{activeCampaign.name}</h2>
       </div>
 
-      <div
-        role="tablist"
-        style={{
-          display: "flex",
-          gap: 4,
-          borderBottom: "1px solid #cbd5e1",
-          marginBottom: 16,
-          flexWrap: "wrap",
-        }}
-      >
+      <div role="tablist" className="cp-tabs">
         {tabs.map((tab) => {
           const isSelected = activeCampaignTab === tab.id;
           return (
@@ -1559,37 +1371,13 @@ export default function CampaignsSection({
               key={tab.id}
               type="button"
               role="tab"
+              className="cp-tab"
               aria-selected={isSelected}
               onClick={() => setActiveCampaignTab(tab.id)}
-              style={{
-                padding: "9px 14px",
-                borderTopLeftRadius: 8,
-                borderTopRightRadius: 8,
-                border: "1px solid",
-                borderColor: isSelected ? "#cbd5e1 #cbd5e1 #ffffff" : "transparent",
-                background: isSelected ? "#ffffff" : "transparent",
-                color: isSelected ? "#047857" : "#334155",
-                fontWeight: isSelected ? 700 : 500,
-                fontSize: 13,
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                marginBottom: -1,
-              }}
             >
               <span>{tab.label}</span>
               {typeof tab.count === "number" && (
-                <span
-                  style={{
-                    padding: "1px 7px",
-                    borderRadius: 999,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    background: tab.badge ? "#dc2626" : "#e2e8f0",
-                    color: tab.badge ? "#ffffff" : "#1e293b",
-                  }}
-                >
+                <span className={tab.badge ? "cp-badge cp-badge--alert" : "cp-badge"}>
                   {tab.count}
                 </span>
               )}
@@ -1651,40 +1439,22 @@ export default function CampaignsSection({
       )}
 
       {activeCampaignTab === "prospects" && !isProvisioning && (
-        <div style={{ display: "grid", gap: 12 }}>
+        <div className="cp-stack">
           {!isAgent && (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <div className="cp-seg">
               <button
                 type="button"
+                className="cp-seg-btn"
+                aria-pressed={prospectsSubView === "browse"}
                 onClick={() => setProspectsSubView("browse")}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 7,
-                  border: "1px solid",
-                  borderColor: prospectsSubView === "browse" ? "#047857" : "#cbd5e1",
-                  background: prospectsSubView === "browse" ? "#ecfdf5" : "#ffffff",
-                  color: prospectsSubView === "browse" ? "#047857" : "#334155",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
               >
                 Prospect Browse (Filter &amp; Bulk)
               </button>
               <button
                 type="button"
+                className="cp-seg-btn"
+                aria-pressed={prospectsSubView === "manage"}
                 onClick={() => setProspectsSubView("manage")}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 7,
-                  border: "1px solid",
-                  borderColor: prospectsSubView === "manage" ? "#047857" : "#cbd5e1",
-                  background: prospectsSubView === "manage" ? "#ecfdf5" : "#ffffff",
-                  color: prospectsSubView === "manage" ? "#047857" : "#334155",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
               >
                 Upload / Lead Actions
               </button>
@@ -1733,7 +1503,7 @@ export default function CampaignsSection({
               downloadLeadCsvSample={downloadLeadCsvSample}
               buildIngestCurlSample={buildIngestCurlSample}
             />
-          )} 
+          )}
         </div>
       )}
 
