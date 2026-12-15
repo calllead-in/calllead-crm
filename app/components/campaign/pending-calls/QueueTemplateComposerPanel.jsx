@@ -119,62 +119,47 @@ export default function QueueTemplateComposerPanel({
     }
   }
 
+  const title =
+    channel === "whatsapp"
+      ? "WhatsApp Template"
+      : channel === "sms"
+      ? "Mobile SMS Template"
+      : "Email Template";
+  const sendLabel =
+    channel === "whatsapp"
+      ? "Open WhatsApp"
+      : channel === "sms"
+      ? "Send via SMS"
+      : "Send via Mail";
+
   return (
-    <div
-      style={{
-        padding: 12,
-        borderRadius: 8,
-        border: "1px solid #cbd5e1",
-        background: "#f8fafc",
-        display: "grid",
-        gap: 8,
-        maxWidth: 540,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
-        <strong style={{ fontSize: 12.5, color: "#0f172a" }}>
-          {channel === "whatsapp"
-            ? "WhatsApp Template"
-            : channel === "sms"
-            ? "Mobile SMS Template"
-            : "Email Template"}{" "}
-          ({templates.length})
+    <div className="pc-composer">
+      <div className="pc-head">
+        <strong style={{ fontSize: 13 }}>
+          {title} ({templates.length})
         </strong>
         <button
           type="button"
+          className="cp-btn pc-btn-sm"
           onClick={onClose}
-          style={{
-            border: "none",
-            background: "transparent",
-            color: "#64748b",
-            fontWeight: 700,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
+          aria-label="Close template composer"
         >
           ✕
         </button>
       </div>
 
-      <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+      {templates.length === 0 && (
+        <div className="pc-empty-mini">
+          No saved templates for this channel - you can still type a custom message.
+        </div>
+      )}
+
+      <label className="pc-field">
         <span>Select Template</span>
         <select
+          className="cp-select"
           value={selectedTemplateId}
           onChange={(e) => handlePickTemplate(e.target.value)}
-          style={{
-            padding: "6px 8px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-          }}
         >
           {templates.length > 0 ? (
             templates.map((tpl, idx) => {
@@ -193,99 +178,60 @@ export default function QueueTemplateComposerPanel({
 
       {channel === "email" && (
         <>
-          <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+          <label className="pc-field">
             <span>Recipient Email</span>
             <input
               type="email"
+              className="cp-input"
               value={recipientEmail}
               onChange={(e) => setRecipientEmail(e.target.value)}
               placeholder="customer@example.com"
-              style={{
-                padding: "6px 8px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-              }}
             />
           </label>
-          <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+          <label className="pc-field">
             <span>Subject</span>
             <input
               type="text"
+              className="cp-input"
               value={emailSubject}
               onChange={(e) => {
                 setSubjectDirty(true);
                 setEmailSubject(e.target.value);
-              }}
-              style={{
-                padding: "6px 8px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
               }}
             />
           </label>
         </>
       )}
 
-      <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+      <label className="pc-field">
         <span>Message Preview</span>
         <textarea
-          rows={3}
+          rows={4}
+          className="cp-input"
           value={messageBody}
           onChange={(e) => {
             setBodyDirty(true);
             setMessageBody(e.target.value);
           }}
-          style={{
-            width: "100%",
-            padding: "6px 8px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-            boxSizing: "border-box",
-          }}
         />
       </label>
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-        <button
-          type="button"
-          onClick={onClose}
-          style={{
-            padding: "5px 10px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            color: "#334155",
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
+      <div className="pc-row" style={{ justifyContent: "flex-end" }}>
+        <button type="button" className="cp-btn" onClick={onClose}>
           Cancel
         </button>
         <button
           type="button"
+          className="cp-btn cp-btn--primary"
           onClick={handleSend}
-          style={{
-            padding: "5px 12px",
-            borderRadius: 6,
-            border: "1px solid #047857",
-            background: "#059669",
-            color: "#ffffff",
-            fontWeight: 700,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
+          disabled={channel === "email" && !recipientEmail.trim()}
+          title={
+            channel === "email" && !recipientEmail.trim()
+              ? "Enter a recipient email first"
+              : undefined
+          }
         >
-          {channel === "whatsapp"
-            ? "Open WhatsApp"
-            : channel === "sms"
-            ? "Send via SMS"
-            : "Send via Mail"}
+          {sendLabel}
         </button>
       </div>
     </div>
