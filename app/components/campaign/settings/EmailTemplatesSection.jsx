@@ -92,6 +92,7 @@ export default function EmailTemplatesSection({
     is_active: true,
   });
   const [savingEmail, setSavingEmail] = useState(false);
+  const [deletingId, setDeletingId] = useState(null); // UI only
 
   function handlePlaceholderChange(key, val) {
     setDefaultPlaceholders((prev) => ({ ...prev, [key]: val }));
@@ -285,89 +286,80 @@ export default function EmailTemplatesSection({
   const previewSubject = editingEmailId ? editingEmailForm.subject : emailForm.subject;
   const previewBody = editingEmailId ? editingEmailForm.body : emailForm.body;
 
+  const handleDeleteClick = async (tpl) => {
+    if (deletingId) return;
+    setDeletingId(tpl.id);
+    try {
+      await handleDeleteEmailTemplate(tpl);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+  const busy = savingEmail || Boolean(deletingId);
+
   return (
-    <div
-      style={{
-        padding: 18,
-        border: "1px solid #cbd5e1",
-        borderRadius: 10,
-        background: "#ffffff",
-        display: "grid",
-        gap: 14,
-      }}
-    >
+    <section className="ss-panel ss-stack" aria-busy={busy}>
       <div>
-        <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-          Email Templates ({templates.length})
-        </h4>
-        <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+        <h4 className="ss-h">Email Templates ({templates.length})</h4>
+        <div className="ss-hint">
           Click + Insert to insert variables into the active Email Subject or Body field, and set default fallback placeholders.
         </div>
       </div>
 
       {effectiveCanManage && (
-        <form onSubmit={handleAddEmailTemplate} style={{ display: "grid", gap: 10 }}>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <form className="ss-stack" onSubmit={handleAddEmailTemplate}>
+          <div className="ss-form" style={{ marginBottom: 0 }}>
             <input
+              className="cp-input"
               required
               placeholder="Template name *"
+              aria-label="Template name"
               value={emailForm.name}
+              disabled={busy}
               onChange={(e) => setEmailForm((f) => ({ ...f, name: e.target.value }))}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                minWidth: 180,
-                fontSize: 13,
-              }}
             />
             <input
               ref={createSubjectRef}
+              className="cp-input"
               required
               placeholder="Email subject *"
+              aria-label="Email subject"
               value={emailForm.subject}
+              disabled={busy}
               onFocus={() => {
                 lastFocusedTargetRef.current = "subject";
               }}
               onChange={(e) => setEmailForm((f) => ({ ...f, subject: e.target.value }))}
-              style={{
-                padding: "7px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                minWidth: 260,
-                fontSize: 13,
-              }}
             />
-            <label style={{ fontSize: 12.5, cursor: "pointer" }}>
+            <label className="ss-check">
               <input
                 type="checkbox"
                 checked={emailForm.is_active}
+                disabled={busy}
                 onChange={(e) => setEmailForm((f) => ({ ...f, is_active: e.target.checked }))}
-              />{" "}
+              />
               Active
             </label>
           </div>
 
-          <textarea
-            ref={createBodyRef}
-            maxLength={20000}
-            required
-            rows={4}
-            placeholder="Email body *"
-            value={emailForm.body}
-            onFocus={() => {
-              lastFocusedTargetRef.current = "body";
-            }}
-            onChange={(e) => setEmailForm((f) => ({ ...f, body: e.target.value }))}
-            style={{
-              width: "100%",
-              padding: "8px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              fontSize: 13,
-              boxSizing: "border-box",
-            }}
-          />
+          <div>
+            <textarea
+              ref={createBodyRef}
+              className="ss-textarea"
+              maxLength={20000}
+              required
+              rows={4}
+              placeholder="Email body *"
+              aria-label="Email body"
+              value={emailForm.body}
+              disabled={busy}
+              onFocus={() => {
+                lastFocusedTargetRef.current = "body";
+              }}
+              onChange={(e) => setEmailForm((f) => ({ ...f, body: e.target.value }))}
+            />
+            <div className="ss-count-hint">{emailForm.body.length}/20000</div>
+          </div>
 
           <TemplateVariablesPicker
             variables={templateVariables}
@@ -377,25 +369,10 @@ export default function EmailTemplatesSection({
           />
 
           {(previewSubject.trim() || previewBody.trim()) && (
-            <div
-              style={{
-                padding: "8px 12px",
-                borderRadius: 7,
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                fontSize: 12,
-                color: "#334155",
-                display: "grid",
-                gap: 4,
-              }}
-            >
+            <div className="ss-preview ss-cell-stack">
               <div>
                 <strong>Subject Preview:</strong>{" "}
-                {renderTemplateWithPlaceholders(
-                  previewSubject,
-                  mergeSampleMap,
-                  defaultPlaceholders
-                )}
+                {renderTemplateWithPlaceholders(previewSubject, mergeSampleMap, defaultPlaceholders)}
               </div>
               <div>
                 <strong>Body Preview:</strong>{" "}
@@ -407,17 +384,10 @@ export default function EmailTemplatesSection({
           <div>
             <button
               type="submit"
-              disabled={savingEmail}
-              style={{
-                padding: "7px 14px",
-                borderRadius: 7,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 600,
-                fontSize: 12.5,
-                cursor: savingEmail ? "not-allowed" : "pointer",
-              }}
+              className="cp-btn cp-btn--primary"
+              disabled={
+                busy || !emailForm.name.trim() || !emailForm.subject.trim() || !emailForm.body.trim()
+              }
             >
               {savingEmail ? "Saving..." : "+ Save Email Template"}
             </button>
@@ -425,165 +395,127 @@ export default function EmailTemplatesSection({
         </form>
       )}
 
-      <div style={{ display: "grid", gap: 10 }}>
-        {templates.map((tpl) => {
-          const isEditingThis = editingEmailId === tpl.id;
-          const bodyText = tpl.body || tpl.html || tpl.content || "";
-          const formattedTime = formatTemplateTime(tpl);
-          return (
-            <div
-              key={tpl.id}
-              style={{
-                padding: 12,
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
-              }}
-            >
-              {isEditingThis ? (
-                <form
-                  onSubmit={(e) => handleSaveEmailEdit(e, tpl)}
-                  style={{ display: "grid", gap: 8 }}
-                >
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                    <input
-                      required
-                      value={editingEmailForm.name}
-                      onChange={(e) =>
-                        setEditingEmailForm((f) => ({ ...f, name: e.target.value }))
-                      }
-                      placeholder="Template name *"
-                      style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
-                    />
-                    <input
-                      required
-                      value={editingEmailForm.subject}
-                      onChange={(e) =>
-                        setEditingEmailForm((f) => ({ ...f, subject: e.target.value }))
-                      }
-                      placeholder="Subject *"
-                      style={{
-                        padding: "5px 8px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        minWidth: 240,
-                      }}
-                    />
-                    <label style={{ fontSize: 12, cursor: "pointer" }}>
+      {templates.length === 0 ? (
+        <div className="cp-empty" role="status">
+          <span className="cp-empty-icon" aria-hidden="true">✉️</span>
+          No Email templates configured for this campaign yet.
+        </div>
+      ) : (
+        <div className="ss-grid">
+          {templates.map((tpl) => {
+            const isEditingThis = editingEmailId === tpl.id;
+            const bodyText = tpl.body || tpl.html || tpl.content || "";
+            const formattedTime = formatTemplateTime(tpl);
+            return (
+              <div key={tpl.id} className={`ss-tplcard${isEditingThis ? " ss-span" : ""}`}>
+                {isEditingThis ? (
+                  <form className="ss-stack" onSubmit={(e) => handleSaveEmailEdit(e, tpl)}>
+                    <div className="ss-form" style={{ marginBottom: 0 }}>
                       <input
-                        type="checkbox"
-                        checked={editingEmailForm.is_active}
-                        onChange={(e) =>
-                          setEditingEmailForm((f) => ({ ...f, is_active: e.target.checked }))
-                        }
-                      />{" "}
-                      Active
-                    </label>
-                  </div>
-                  <textarea
-                    ref={editBodyRef}
-            maxLength={20000}
-                    required
-                    rows={4}
-                    value={editingEmailForm.body}
-                    onChange={(e) =>
-                      setEditingEmailForm((f) => ({ ...f, body: e.target.value }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "6px 9px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      boxSizing: "border-box",
-                    }}
-                  />
-                  {formattedTime && (
-                    <div style={{ fontSize: 11.5, color: "#64748b" }}>
-                      Last updated: {formattedTime}
+                        className="cp-input"
+                        required
+                        aria-label="Template name"
+                        value={editingEmailForm.name}
+                        disabled={busy}
+                        onChange={(e) => setEditingEmailForm((f) => ({ ...f, name: e.target.value }))}
+                        placeholder="Template name *"
+                      />
+                      <input
+                        className="cp-input"
+                        required
+                        aria-label="Subject"
+                        value={editingEmailForm.subject}
+                        disabled={busy}
+                        onChange={(e) => setEditingEmailForm((f) => ({ ...f, subject: e.target.value }))}
+                        placeholder="Subject *"
+                      />
+                      <label className="ss-check">
+                        <input
+                          type="checkbox"
+                          checked={editingEmailForm.is_active}
+                          disabled={busy}
+                          onChange={(e) =>
+                            setEditingEmailForm((f) => ({ ...f, is_active: e.target.checked }))
+                          }
+                        />
+                        Active
+                      </label>
                     </div>
-                  )}
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <button
-                      type="submit"
-                      disabled={savingEmail}
-                      style={{ padding: "4px 10px", borderRadius: 6, cursor: "pointer" }}
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingEmailId(null)}
-                      style={{ padding: "4px 10px", borderRadius: 6, cursor: "pointer" }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 10,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div style={{ display: "grid", gap: 4 }}>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <strong style={{ fontSize: 13.5, color: "#0f172a" }}>{tpl.name}</strong>
-                      <span style={{ fontSize: 11.5, color: "#475569" }}>
+                    <textarea
+                      ref={editBodyRef}
+                      className="ss-textarea"
+                      maxLength={20000}
+                      required
+                      rows={4}
+                      aria-label="Email body"
+                      value={editingEmailForm.body}
+                      disabled={busy}
+                      onChange={(e) => setEditingEmailForm((f) => ({ ...f, body: e.target.value }))}
+                    />
+                    {formattedTime && <div className="ss-hint">Last updated: {formattedTime}</div>}
+                    <div className="ss-actions">
+                      <button
+                        type="submit"
+                        className="cp-btn cp-btn--primary ss-btn-sm"
+                        disabled={
+                          busy ||
+                          !editingEmailForm.name.trim() ||
+                          !editingEmailForm.subject.trim() ||
+                          !editingEmailForm.body.trim()
+                        }
+                      >
+                        {savingEmail ? "Saving..." : "Save"}
+                      </button>
+                      <button
+                        type="button"
+                        className="cp-btn ss-btn-sm"
+                        disabled={busy}
+                        onClick={() => setEditingEmailId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="ss-tplcard-top">
+                      <strong className="ss-title">{tpl.name}</strong>
+                      <span
+                        className={`ss-badge ${tpl.is_active === false ? "ss-badge--muted" : "ss-badge--ok"}`}
+                      >
                         {tpl.is_active === false ? "Inactive" : "Active"}
                       </span>
-                      {formattedTime && (
-                        <span style={{ fontSize: 11.5, color: "#64748b" }}>
-                          • {formattedTime}
-                        </span>
-                      )}
                     </div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: "#1e293b" }}>
-                      Subject: {tpl.subject}
-                    </div>
-                    <div style={{ fontSize: 12.5, color: "#334155", whiteSpace: "pre-wrap" }}>
-                      {bodyText}
-                    </div>
-                  </div>
-                  {effectiveCanManage && (
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => startEditEmailTemplate(tpl)}
-                        style={{ padding: "4px 9px", borderRadius: 6, cursor: "pointer" }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteEmailTemplate(tpl)}
-                        style={{
-                          padding: "4px 9px",
-                          borderRadius: 6,
-                          border: "1px solid #fecaca",
-                          background: "#fef2f2",
-                          color: "#991b1b",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {templates.length === 0 && (
-          <div style={{ fontSize: 12.5, color: "#64748b" }}>
-            No Email templates configured for this campaign yet.
-          </div>
-        )}
-      </div>
-    </div>
+                    {formattedTime && <div className="ss-hint">{formattedTime}</div>}
+                    <div className="ss-title">Subject: {tpl.subject}</div>
+                    <div className="ss-tplcard-body">{bodyText}</div>
+                    {effectiveCanManage && (
+                      <div className="ss-actions">
+                        <button
+                          type="button"
+                          className="cp-btn ss-btn-sm"
+                          disabled={busy}
+                          onClick={() => startEditEmailTemplate(tpl)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="cp-btn cp-btn--danger ss-btn-sm"
+                          disabled={busy}
+                          onClick={() => handleDeleteClick(tpl)}
+                        >
+                          {deletingId === tpl.id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
