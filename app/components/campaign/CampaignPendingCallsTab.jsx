@@ -763,12 +763,17 @@ export default function CampaignPendingCallsTab({
     setCallTargetPhone(safePhone);
     setCallPlacedForLead(true);
     callTimer.start();
-    triggerTelephoneDialer(safePhone);
-    onNotify?.(
-      `Dialer ready for ${
-        hidePhoneNumbers ? maskPhone(safePhone) : safePhone
-      }.`
-    );
+    const via = triggerTelephoneDialer(safePhone, {
+      leadId: activeCallLead.id,
+      projectId: activeCallLead.project_id,
+    });
+    if (via !== "mobile") {
+      onNotify?.(
+        `Dialer ready for ${
+          hidePhoneNumbers ? maskPhone(safePhone) : safePhone
+        }.`
+      );
+    }
   }
 
   function applyQuickFollowUpOffset(hoursToAdd) {
