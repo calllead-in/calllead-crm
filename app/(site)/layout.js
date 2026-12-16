@@ -6,7 +6,7 @@ export default function SiteLayout({ children }) {
   return (
     <div className="site">
       <header className="hdr">
-        <div className="wrap" style={{ position: "relative" }}>
+        <div className="wrap rel">
           <Link href="/" className="logo" aria-label={`${SITE.name} home`}>
             <i>S2C</i> {SITE.short}
           </Link>
@@ -36,7 +36,7 @@ export default function SiteLayout({ children }) {
         <div className="wrap">
           <div className="cols">
             <div>
-              <div className="logo" style={{ color: "#fff", marginBottom: 10 }}>
+              <div className="logo lt">
                 <i>S2C</i> {SITE.name}
               </div>
               <p>
