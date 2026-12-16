@@ -429,23 +429,15 @@ export default function FollowUpsSection({
   if (editingLead) {
     const hidePhone = Boolean(projectById[editingLead.project_id]?.hide_phone_numbers);
     return (
-      <section style={{ display: "grid", gap: 14 }}>
+      <section className="fux-stack-14">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-            paddingBottom: 10,
-            borderBottom: "1px solid #e2e8f0",
-          }}
+          className="fux-bar"
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#0f172a" }}>
+            <h3 className="fux-title">
               Edit Follow-Up — {editingLead.name || (hidePhone ? maskPhone(editingLead.phone) : editingLead.phone)}
             </h3>
-            <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+            <div className="fux-sub">
               Campaign: <strong>{projectNameById[editingLead.project_id] || "—"}</strong> · Phone:{" "}
               <strong>{hidePhone ? maskPhone(editingLead.phone) : editingLead.phone || "—"}</strong>
             </div>
@@ -454,16 +446,7 @@ export default function FollowUpsSection({
           <button
             type="button"
             onClick={closeEditFollowUpView}
-            style={{
-              padding: "7px 12px",
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#0f172a",
-              fontWeight: 600,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="fux-btn-white"
           >
             ← Back to Follow-Ups
           </button>
@@ -471,49 +454,27 @@ export default function FollowUpsSection({
 
         <form
           onSubmit={handleSaveFollowUpEdit}
-          style={{
-            padding: 16,
-            borderRadius: 10,
-            border: "1px solid #e2e8f0",
-            background: "#ffffff",
-            display: "grid",
-            gap: 12,
-          }}
+          className="fux-form-card"
         >
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-              gap: 12,
-            }}
+            className="fux-grid"
           >
-            <label style={{ display: "grid", gap: 4, fontSize: 12.5, fontWeight: 600, color: "#334155" }}>
+            <label className="fux-field">
               <span>Lead Name</span>
               <input
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
+                className="fux-control"
               />
             </label>
 
-            <label style={{ display: "grid", gap: 4, fontSize: 12.5, fontWeight: 600, color: "#334155" }}>
+            <label className="fux-field">
               <span>Disposition</span>
               <select
                 value={editDisposition}
                 onChange={(e) => setEditDisposition(e.target.value)}
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 13,
-                }}
+                className="fux-control-2"
               >
                 <option value="">No Disposition</option>
                 {campaignDispositions.map((d) => (
@@ -524,68 +485,39 @@ export default function FollowUpsSection({
               </select>
             </label>
 
-            <label style={{ display: "grid", gap: 4, fontSize: 12.5, fontWeight: 600, color: "#334155" }}>
+            <label className="fux-field">
               <span>Follow-Up Date &amp; Time</span>
               <input
                 type="datetime-local"
                 value={editFollowUpAt}
                 onChange={(e) => setEditFollowUpAt(e.target.value)}
-                style={{
-                  padding: "7px 10px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
+                className="fux-control-3"
               />
             </label>
           </div>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 12.5, fontWeight: 600, color: "#334155" }}>
+          <label className="fux-field">
             <span>Notes / Comment</span>
             <textarea
               rows={3}
               value={editNotes}
               onChange={(e) => setEditNotes(e.target.value)}
-              style={{
-                padding: "8px 10px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                fontSize: 13,
-                fontFamily: "inherit",
-              }}
+              className="fux-control-4"
             />
           </label>
 
-          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
+          <div className="fux-row-end">
             <button
               type="button"
               onClick={closeEditFollowUpView}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#334155",
-                fontWeight: 600,
-                fontSize: 13,
-                cursor: "pointer",
-              }}
+              className="fux-btn-cancel"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingId === editingLead.id}
-              style={{
-                padding: "8px 16px",
-                borderRadius: 8,
-                border: "1px solid #047857",
-                background: "#059669",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: "pointer",
-              }}
+              className="fux-btn-save"
             >
               {savingId === editingLead.id ? "Saving..." : "Save Changes"}
             </button>
@@ -626,40 +558,23 @@ export default function FollowUpsSection({
     }
 
     return (
-      <section style={{ display: "grid", gap: 16 }}>
+      <section className="fux-stack-16">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-            paddingBottom: 12,
-            borderBottom: "1px solid #e2e8f0",
-          }}
+          className="fux-bar-2"
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div className="fux-row-10">
             <button
               type="button"
               onClick={closeSinglePageCallView}
-              style={{
-                padding: "7px 12px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#0f172a",
-                fontWeight: 600,
-                fontSize: 12.5,
-                cursor: "pointer",
-              }}
+              className="fux-btn-white"
             >
               ← Back to Follow-Ups
             </button>
             <div>
-              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 700, color: "#0f172a" }}>
+              <h3 className="fux-title-2">
                 Call Workspace — {activeCallLead.name || "Unnamed Prospect"}
               </h3>
-              <div style={{ fontSize: 12, color: "#64748b" }}>
+              <div className="fux-sub-2">
                 Campaign: <strong>{projectNameById[activeCallLead.project_id] || "—"}</strong> ·
                 Scheduled Follow-Up:{" "}
                 <strong>{new Date(activeCallLead.follow_up_at).toLocaleString()}</strong>
@@ -667,20 +582,11 @@ export default function FollowUpsSection({
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="fux-row">
             <button
               type="button"
               onClick={() => setHideComments((prev) => !prev)}
-              style={{
-                padding: "7px 12px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: hideComments ? "#fef3c7" : "#ffffff",
-                color: "#0f172a",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className={`fux-btn-toggle${hideComments ? " is-on" : ""}`}
             >
               {hideComments ? "Show Comment" : "Hide Comment"}
             </button>
@@ -688,16 +594,7 @@ export default function FollowUpsSection({
             <button
               type="button"
               onClick={() => toggleHideLead(activeCallLead.id)}
-              style={{
-                padding: "7px 12px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: isLeadHidden ? "#e0f2fe" : "#ffffff",
-                color: "#0f172a",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className={`fux-btn-toggle is-blue${isLeadHidden ? " is-on" : ""}`}
             >
               {isLeadHidden ? "Unhide Prospect" : "Hide Prospect"}
             </button>
@@ -705,80 +602,54 @@ export default function FollowUpsSection({
         </div>
 
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-            gap: 14,
-          }}
+          className="fux-cols"
         >
           <div
-            style={{
-              padding: 16,
-              borderRadius: 10,
-              border: "1px solid #e2e8f0",
-              background: "#ffffff",
-              display: "grid",
-              gap: 10,
-              alignContent: "start",
-            }}
+            className="fux-card"
           >
-            <strong style={{ fontSize: 14, color: "#0f172a" }}>Prospect &amp; Call Summary</strong>
+            <strong className="fux-strong">Prospect &amp; Call Summary</strong>
 
-            <div style={{ fontSize: 13, display: "grid", gap: 6, color: "#334155" }}>
+            <div className="fux-info">
               <div>
-                <span style={{ color: "#64748b" }}>Phone: </span>
-                <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                <span className="fux-muted">Phone: </span>
+                <strong className="fux-strong">
                   {hidePhone ? maskPhone(activeCallLead.phone) : activeCallLead.phone || "—"}
                 </strong>
               </div>
               {activeCallLead.email && (
                 <div>
-                  <span style={{ color: "#64748b" }}>Email: </span>
+                  <span className="fux-muted">Email: </span>
                   <span>{activeCallLead.email}</span>
                 </div>
               )}
               <div>
-                <span style={{ color: "#64748b" }}>Assigned Agent: </span>
+                <span className="fux-muted">Assigned Agent: </span>
                 <span>
                   {assignee ? assignee.full_name || assignee.email || assignee.user_id : "Unassigned"}
                 </span>
               </div>
               <div>
-                <span style={{ color: "#64748b" }}>Current Disposition: </span>
+                <span className="fux-muted">Current Disposition: </span>
                 <strong>{activeCallLead.disposition || "No Disposition"}</strong>
               </div>
             </div>
 
             {!hideComments ? (
               <div
-                style={{
-                  padding: 10,
-                  borderRadius: 8,
-                  background: "#f8fafc",
-                  border: "1px solid #e2e8f0",
-                  fontSize: 12.5,
-                  color: "#334155",
-                }}
+                className="fux-note"
               >
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 4 }}>
+                <div className="fux-note-head">
                   Previous Discussion / Notes
                 </div>
                 {activeCallLead.notes ? (
-                  <div style={{ whiteSpace: "pre-wrap" }}>{activeCallLead.notes}</div>
+                  <div className="fux-prewrap">{activeCallLead.notes}</div>
                 ) : (
-                  <span style={{ color: "#94a3b8" }}>No previous notes recorded.</span>
+                  <span className="fux-faint">No previous notes recorded.</span>
                 )}
               </div>
             ) : (
               <div
-                style={{
-                  padding: 10,
-                  borderRadius: 8,
-                  background: "#fffbeb",
-                  border: "1px dashed #fcd34d",
-                  fontSize: 12,
-                  color: "#92400e",
-                }}
+                className="fux-hint"
               >
                 Comment / notes hidden by agent preference.
               </div>
@@ -786,22 +657,14 @@ export default function FollowUpsSection({
           </div>
 
           <div
-            style={{
-              padding: 16,
-              borderRadius: 10,
-              border: "1px solid #e2e8f0",
-              background: "#ffffff",
-              display: "grid",
-              gap: 12,
-              gridColumn: "span 1",
-            }}
+            className="fux-card-2"
           >
-            <strong style={{ fontSize: 14, color: "#0f172a" }}>
+            <strong className="fux-strong">
               Capture Call Outcome &amp; Relevant Discussion
             </strong>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
-              <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600, color: "#334155" }}>
+            <div className="fux-grid-2">
+              <label className="fux-field-2">
                 <span>Disposition</span>
                 <select
                   value={callDisposition}
@@ -809,13 +672,7 @@ export default function FollowUpsSection({
                     setCallDisposition(e.target.value);
                     setCallSubDisposition("");
                   }}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 8,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    fontSize: 13,
-                  }}
+                  className="fux-control-2"
                 >
                   <option value="">Select disposition...</option>
                   {campaignDispositions.map((d) => (
@@ -827,18 +684,12 @@ export default function FollowUpsSection({
               </label>
 
               {secondaryOpts.length > 0 && (
-                <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600, color: "#334155" }}>
+                <label className="fux-field-2">
                   <span>Sub-Disposition</span>
                   <select
                     value={callSubDisposition}
                     onChange={(e) => setCallSubDisposition(e.target.value)}
-                    style={{
-                      padding: "8px 10px",
-                      borderRadius: 8,
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      fontSize: 13,
-                    }}
+                    className="fux-control-2"
                   >
                     <option value="">Select option...</option>
                     {secondaryOpts.map((opt) => (
@@ -850,34 +701,20 @@ export default function FollowUpsSection({
                 </label>
               )}
 
-              <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600, color: "#334155" }}>
+              <label className="fux-field-2">
                 <span>Next Follow-Up (Optional)</span>
                 <input
                   type="datetime-local"
                   value={nextFollowUpAt}
                   onChange={(e) => setNextFollowUpAt(e.target.value)}
-                  style={{
-                    padding: "7px 10px",
-                    borderRadius: 8,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    fontSize: 13,
-                  }}
+                  className="fux-control-5"
                 />
               </label>
             </div>
 
             {dynamicFields.length > 0 && (
               <div
-                style={{
-                  padding: 12,
-                  borderRadius: 8,
-                  border: "1px solid #e2e8f0",
-                  background: "#f8fafc",
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                  gap: 10,
-                }}
+                className="fux-grid-box"
               >
                 {dynamicFields.map((ff) => {
                   const fieldKey = ff.key || ff.label;
@@ -886,7 +723,7 @@ export default function FollowUpsSection({
                   return (
                     <label
                       key={fieldKey}
-                      style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600, color: "#334155" }}
+                      className="fux-field-2"
                     >
                       <span>{ff.label || fieldKey}</span>
                       {ff.field_type === "select" && opts.length > 0 ? (
@@ -895,13 +732,7 @@ export default function FollowUpsSection({
                           onChange={(e) =>
                             setFormResponses((prev) => ({ ...prev, [fieldKey]: e.target.value }))
                           }
-                          style={{
-                            padding: "7px 9px",
-                            borderRadius: 7,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            fontSize: 12.5,
-                          }}
+                          className="fux-control-6"
                         >
                           <option value="">Select...</option>
                           {opts.map((o) => (
@@ -917,13 +748,7 @@ export default function FollowUpsSection({
                           onChange={(e) =>
                             setFormResponses((prev) => ({ ...prev, [fieldKey]: e.target.value }))
                           }
-                          style={{
-                            padding: "7px 9px",
-                            borderRadius: 7,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            fontSize: 12.5,
-                          }}
+                          className="fux-control-6"
                         />
                       )}
                     </label>
@@ -932,39 +757,23 @@ export default function FollowUpsSection({
               </div>
             )}
 
-            <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600, color: "#334155" }}>
+            <label className="fux-field-2">
               <span>Discussion / Call Notes</span>
               <textarea
                 rows={4}
                 placeholder="Write relevant call discussion, objection, commitment, or next steps..."
                 value={callNotes}
                 onChange={(e) => setCallNotes(e.target.value)}
-                style={{
-                  padding: "9px 11px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                  fontFamily: "inherit",
-                  resize: "vertical",
-                }}
+                className="fux-textarea"
               />
             </label>
 
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <div className="fux-row-end-2">
               <button
                 type="button"
                 disabled={savingId === activeCallLead.id}
                 onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: false })}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: 8,
-                  border: "1px solid #047857",
-                  background: "#059669",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
+                className="fux-btn-save-2"
               >
                 {savingId === activeCallLead.id ? "Saving..." : "Save Call & Discussion"}
               </button>
@@ -973,16 +782,7 @@ export default function FollowUpsSection({
                 type="button"
                 disabled={savingId === activeCallLead.id}
                 onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: true })}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  color: "#0f172a",
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
+                className="fux-btn-cancel-2"
               >
                 Save &amp; Mark Completed
               </button>
@@ -994,33 +794,18 @@ export default function FollowUpsSection({
   }
 
   return (
-    <section style={{ display: "grid", gap: 14 }}>
+    <section className="fux-stack-14">
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
+        className="fux-bar-3"
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#0f172a" }}>
+        <div className="fux-row-10">
+          <h3 className="fux-title">
             Scheduled Follow-Ups ({scheduledFollowUps.length})
           </h3>
           <button
             type="button"
             onClick={() => setHideComments((prev) => !prev)}
-            style={{
-              padding: "5px 11px",
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: hideComments ? "#fef3c7" : "#ffffff",
-              color: "#0f172a",
-              fontWeight: 600,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className={`fux-btn-toggle is-sm${hideComments ? " is-on" : ""}`}
           >
             {hideComments ? "Show Comment" : "Hide Comment"}
           </button>
@@ -1028,16 +813,7 @@ export default function FollowUpsSection({
             <button
               type="button"
               onClick={() => setShowHiddenLeads((prev) => !prev)}
-              style={{
-                padding: "5px 11px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: showHiddenLeads ? "#e0f2fe" : "#ffffff",
-                color: "#0f172a",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className={`fux-btn-toggle is-sm is-blue${showHiddenLeads ? " is-on" : ""}`}
             >
               {showHiddenLeads
                 ? `Hide Hidden (${hiddenLeadIds.size})`
@@ -1046,52 +822,25 @@ export default function FollowUpsSection({
           )}
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="fux-row-2">
           <button
             type="button"
             onClick={() => setTimingFilter(timingFilter === "overdue" ? "all" : "overdue")}
-            style={{
-              padding: "5px 12px",
-              borderRadius: 999,
-              border: timingFilter === "overdue" ? "2px solid #991b1b" : "1px solid #fca5a5",
-              background: "#fef2f2",
-              color: "#991b1b",
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
+            className={`fux-pill is-overdue${timingFilter === "overdue" ? " is-active" : ""}`}
           >
             Overdue: {timingCounts.overdue}
           </button>
           <button
             type="button"
             onClick={() => setTimingFilter(timingFilter === "today" ? "all" : "today")}
-            style={{
-              padding: "5px 12px",
-              borderRadius: 999,
-              border: timingFilter === "today" ? "2px solid #92400e" : "1px solid #fcd34d",
-              background: "#fffbeb",
-              color: "#92400e",
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
+            className={`fux-pill is-today${timingFilter === "today" ? " is-active" : ""}`}
           >
             Due Today: {timingCounts.today}
           </button>
           <button
             type="button"
             onClick={() => setTimingFilter(timingFilter === "upcoming" ? "all" : "upcoming")}
-            style={{
-              padding: "5px 12px",
-              borderRadius: 999,
-              border: timingFilter === "upcoming" ? "2px solid #166534" : "1px solid #86efac",
-              background: "#f0fdf4",
-              color: "#166534",
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
+            className={`fux-pill is-upcoming${timingFilter === "upcoming" ? " is-active" : ""}`}
           >
             Upcoming: {timingCounts.upcoming}
           </button>
@@ -1099,27 +848,12 @@ export default function FollowUpsSection({
       </div>
 
       <div
-        style={{
-          padding: 12,
-          border: "1px solid #e2e8f0",
-          borderRadius: 10,
-          background: "#f8fafc",
-          display: "flex",
-          gap: 8,
-          flexWrap: "wrap",
-          alignItems: "center",
-        }}
+        className="fux-filters"
       >
         <select
           value={projectFilter}
           onChange={(e) => setProjectFilter(e.target.value)}
-          style={{
-            padding: "7px 10px",
-            borderRadius: 8,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-          }}
+          className="fux-control-7"
         >
           <option value="">All Active Campaigns</option>
           {(activeProjects || []).map((p) => (
@@ -1132,13 +866,7 @@ export default function FollowUpsSection({
         <select
           value={timingFilter}
           onChange={(e) => setTimingFilter(e.target.value)}
-          style={{
-            padding: "7px 10px",
-            borderRadius: 8,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-          }}
+          className="fux-control-7"
         >
           <option value="all">All Follow-Up Times</option>
           <option value="overdue">Overdue</option>
@@ -1149,13 +877,7 @@ export default function FollowUpsSection({
         <select
           value={dispositionFilter}
           onChange={(e) => setDispositionFilter(e.target.value)}
-          style={{
-            padding: "7px 10px",
-            borderRadius: 8,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-          }}
+          className="fux-control-7"
         >
           <option value="all">All Dispositions</option>
           <option value="__none__">No Disposition</option>
@@ -1170,14 +892,7 @@ export default function FollowUpsSection({
           placeholder="Search name, phone, user ID, notes..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{
-            width: 240,
-            padding: "7px 10px",
-            borderRadius: 8,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-          }}
+          className="fux-search"
         />
 
         {(projectFilter || timingFilter !== "all" || dispositionFilter !== "all" || search) && (
@@ -1189,15 +904,7 @@ export default function FollowUpsSection({
               setDispositionFilter("all");
               setSearch("");
             }}
-            style={{
-              padding: "7px 12px",
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            className="fux-btn-white-2"
           >
             Reset
           </button>
@@ -1205,23 +912,18 @@ export default function FollowUpsSection({
       </div>
 
       <div
-        style={{
-          border: "1px solid #e2e8f0",
-          borderRadius: 10,
-          background: "#ffffff",
-          overflowX: "auto",
-        }}
+        className="fux-table-wrap"
       >
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <table className="fux-table">
           <thead>
-            <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", textAlign: "left" }}>
-              <th style={{ padding: "10px 12px" }}>Lead</th>
-              <th style={{ padding: "10px 12px" }}>Phone</th>
-              <th style={{ padding: "10px 12px" }}>Campaign</th>
-              <th style={{ padding: "10px 12px" }}>Assigned User</th>
-              <th style={{ padding: "10px 12px" }}>Disposition</th>
-              <th style={{ padding: "10px 12px" }}>Follow-Up Schedule</th>
-              <th style={{ padding: "10px 12px" }}>Actions</th>
+            <tr className="fux-thead">
+              <th>Lead</th>
+              <th>Phone</th>
+              <th>Campaign</th>
+              <th>Assigned User</th>
+              <th>Disposition</th>
+              <th>Follow-Up Schedule</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -1234,86 +936,56 @@ export default function FollowUpsSection({
               return (
                 <tr
                   key={l.id}
-                  style={{
-                    borderBottom: idx < scheduledFollowUps.length - 1 ? "1px solid #f1f5f9" : "none",
-                    opacity: isLeadHidden ? 0.65 : 1,
-                  }}
+                  className={`fux-tr${isLeadHidden ? " is-hidden" : ""}`}
                 >
-                  <td style={{ padding: "10px 12px" }}>
-                    <div style={{ fontWeight: 700, color: "#0f172a" }}>{l.name}</div>
-                    {l.email && <div style={{ fontSize: 11.5, color: "#64748b" }}>{l.email}</div>}
+                  <td data-label="Lead">
+                    <div className="fux-lead">{l.name}</div>
+                    {l.email && <div className="fux-meta">{l.email}</div>}
                     {!hideComments && l.notes && (
-                      <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>{l.notes}</div>
+                      <div className="fux-meta-2">{l.notes}</div>
                     )}
                   </td>
-                  <td style={{ padding: "10px 12px", whiteSpace: "nowrap" }}>
+                  <td data-label="Phone" className="fux-nowrap">
                     <strong>{hidePhone ? maskPhone(l.phone) : l.phone}</strong>
                   </td>
-                  <td style={{ padding: "10px 12px" }}>{projectNameById[l.project_id] || "-"}</td>
-                  <td style={{ padding: "10px 12px" }}>
+                  <td data-label="Campaign">{projectNameById[l.project_id] || "-"}</td>
+                  <td data-label="Assigned User">
                     {assignee ? (
                       <div>
                         <div>{assignee.full_name || assignee.email}</div>
                         {assignee.user_id && (
-                          <code style={{ fontSize: 11, color: "#64748b" }}>{assignee.user_id}</code>
+                          <code className="fux-code">{assignee.user_id}</code>
                         )}
                       </div>
                     ) : (
-                      <span style={{ color: "#94a3b8" }}>Unassigned</span>
+                      <span className="fux-faint">Unassigned</span>
                     )}
                   </td>
-                  <td style={{ padding: "10px 12px" }}>
+                  <td data-label="Disposition">
                     <span
-                      style={{
-                        display: "inline-block",
-                        padding: "3px 9px",
-                        borderRadius: 999,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        background: "#eff6ff",
-                        color: "#1e40af",
-                        border: "1px solid #bfdbfe",
-                      }}
+                      className="fux-chip"
                     >
                       {l.disposition || "No Disposition"}
                     </span>
                   </td>
-                  <td style={{ padding: "10px 12px" }}>
+                  <td data-label="Follow-Up Schedule">
                     <span
-                      style={{
-                        display: "inline-block",
-                        padding: "2px 8px",
-                        borderRadius: 999,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        background: badge.bg,
-                        color: badge.color,
-                        border: `1px solid ${badge.border}`,
-                        marginBottom: 3,
-                      }}
+                      className="fux-badge"
+                      style={{ "--fux-bg": badge.bg, "--fux-c": badge.color, "--fux-bd": badge.border }}
                     >
                       {badge.label}
                     </span>
-                    <div style={{ fontSize: 12, color: "#334155" }}>
+                    <div className="fux-meta-3">
                       {new Date(l.follow_up_at).toLocaleString()}
                     </div>
                   </td>
-                  <td style={{ padding: "10px 12px" }}>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <td data-label="Actions">
+                    <div className="fux-row-6">
                       {canCall && !isTenantAdmin && (
                         <button
                           type="button"
                           onClick={() => openSinglePageCallView(l)}
-                          style={{
-                            fontWeight: 700,
-                            padding: "6px 11px",
-                            borderRadius: 7,
-                            border: "1px solid #15803d",
-                            background: "#16a34a",
-                            color: "#ffffff",
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
+                          className="fux-btn-done"
                         >
                           Call
                         </button>
@@ -1323,16 +995,7 @@ export default function FollowUpsSection({
                         type="button"
                         disabled={savingId === l.id}
                         onClick={() => handleCompleteFollowUp(l)}
-                        style={{
-                          padding: "6px 10px",
-                          borderRadius: 7,
-                          border: "1px solid #cbd5e1",
-                          background: "#f8fafc",
-                          color: "#0f172a",
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                        }}
+                        className="fux-btn-soft"
                       >
                         {savingId === l.id ? "Saving..." : "Complete"}
                       </button>
@@ -1340,16 +1003,7 @@ export default function FollowUpsSection({
                       <button
                         type="button"
                         onClick={() => openEditFollowUpView(l)}
-                        style={{
-                          padding: "6px 10px",
-                          borderRadius: 7,
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          color: "#0f172a",
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                        }}
+                        className="fux-btn-white-3"
                       >
                         Edit
                       </button>
@@ -1357,16 +1011,7 @@ export default function FollowUpsSection({
                       <button
                         type="button"
                         onClick={() => toggleHideLead(l.id)}
-                        style={{
-                          padding: "6px 9px",
-                          borderRadius: 7,
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          color: "#475569",
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                        }}
+                        className="fux-btn-ghost"
                       >
                         {isLeadHidden ? "Unhide" : "Hide"}
                       </button>
@@ -1378,7 +1023,7 @@ export default function FollowUpsSection({
 
             {scheduledFollowUps.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ padding: 20, textAlign: "center", color: "#64748b" }}>
+                <td colSpan={7} className="fux-empty">
                   No follow-ups match the selected filters.
                 </td>
               </tr>
