@@ -8,22 +8,17 @@ function HorizontalBarChart({ title, subtitle, items = [], maxValue = 1, unit = 
 
   return (
     <div
-      style={{
-        padding: 14,
-        borderRadius: 10,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
-      }}
+      className="rpt-card-6"
     >
-      <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{title}</div>
+      <div className="rpt-text-10">{title}</div>
       {subtitle && (
-        <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2, marginBottom: 8 }}>
+        <div className="rpt-text-11">
           {subtitle}
         </div>
       )}
 
       {items.length === 0 ? (
-        <div style={{ fontSize: 12.5, color: "#64748b", padding: "12px 0" }}>
+        <div className="rpt-text-12">
           No data available for current filters.
         </div>
       ) : (
@@ -31,7 +26,7 @@ function HorizontalBarChart({ title, subtitle, items = [], maxValue = 1, unit = 
           viewBox={`0 0 600 ${chartHeight}`}
           role="img"
           aria-label={title}
-          style={{ width: "100%", height: "auto", display: "block" }}
+          className="rpt-svg"
         >
           <line
             x1="150"
@@ -160,38 +155,28 @@ function DonutChart({ title, subtitle, items = [], centerLabel = "Total" }) {
 
   return (
     <div
-      style={{
-        padding: 14,
-        borderRadius: 10,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
-      }}
+      className="rpt-card-6"
     >
-      <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{title}</div>
+      <div className="rpt-text-10">{title}</div>
       {subtitle && (
-        <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2, marginBottom: 10 }}>
+        <div className="rpt-text-13">
           {subtitle}
         </div>
       )}
 
       {slices.length === 0 ? (
-        <div style={{ fontSize: 12.5, color: "#64748b", padding: "16px 0" }}>
+        <div className="rpt-text-14">
           No data available for current filters.
         </div>
       ) : (
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            flexWrap: "wrap",
-          }}
+          className="rpt-row-7"
         >
           <svg
             viewBox="0 0 150 150"
             role="img"
             aria-label={title}
-            style={{ width: 150, height: 150, flexShrink: 0 }}
+            className="rpt-svg-2"
           >
             {slices.map((slice) => (
               <path
@@ -225,32 +210,20 @@ function DonutChart({ title, subtitle, items = [], centerLabel = "Total" }) {
             </text>
           </svg>
 
-          <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 150 }}>
+          <div className="rpt-row-8">
             {slices.map((slice) => (
               <div
                 key={`legend-${slice.label}-${slice.index}`}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                  fontSize: 12,
-                }}
+                className="rpt-bar-5"
               >
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "#334155" }}>
+                <span className="rpt-row-9">
                   <span
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
-                      background: slice.color || "#2563eb",
-                      display: "inline-block",
-                      flexShrink: 0,
-                    }}
+                    className="rpt-dot"
+                  style={{ "--rpt-bg": slice.color || "#2563eb" }}
                   />
                   <span>{slice.label}</span>
                 </span>
-                <strong style={{ color: "#0f172a" }}>
+                <strong className="rpt-text-15">
                   {slice.value} ({slice.pct}%)
                 </strong>
               </div>
@@ -350,8 +323,8 @@ export default function ReportChartsPanel({
   const showBars = chartStyle === "all" || chartStyle === "bar";
 
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+    <div className="rpt-block">
+      <div className="rpt-row-10">
         {[
           { id: "all", label: "All Charts (Donut + Bar)" },
           { id: "donut", label: "Pie / Donut Charts" },
@@ -361,16 +334,7 @@ export default function ReportChartsPanel({
             key={mode.id}
             type="button"
             onClick={() => setChartStyle(mode.id)}
-            style={{
-              padding: "5px 11px",
-              borderRadius: 7,
-              border: chartStyle === mode.id ? "1px solid #1d4ed8" : "1px solid #cbd5e1",
-              background: chartStyle === mode.id ? "#2563eb" : "#ffffff",
-              color: chartStyle === mode.id ? "#ffffff" : "#334155",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className={`rpt-toggle${chartStyle === mode.id ? " is-on" : ""}`}
           >
             {mode.label}
           </button>
@@ -379,12 +343,7 @@ export default function ReportChartsPanel({
 
       {showDonuts && (
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-            gap: 14,
-            marginBottom: showBars ? 14 : 0,
-          }}
+          className={`rpt-charts${showBars ? " is-spaced" : ""}`}
         >
           <DonutChart
             title="🍩 Call Connect Share (Donut)"
@@ -403,11 +362,7 @@ export default function ReportChartsPanel({
 
       {showBars && (
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-            gap: 14,
-          }}
+          className="rpt-grid-4"
         >
           <HorizontalBarChart
             title="📞 Calling & Connect Chart"
