@@ -27,18 +27,6 @@ const emptyFilters = {
   otherValue: "",
 };
 
-const stickyThStyle = {
-  position: "sticky",
-  top: 0,
-  zIndex: 2,
-  background: "#f1f5f9",
-  color: "#0f172a",
-  fontWeight: 700,
-  fontSize: 12.5,
-  borderBottom: "2px solid #cbd5e1",
-  whiteSpace: "nowrap",
-};
-
 const ALLOCATABLE_ROLES = new Set([
   "agent",
   "telecaller",
@@ -1013,101 +1001,30 @@ export default function ProspectBrowseSection({
     );
   }
 
+  const emptyCell = (v) => (v === "" || v === null || v === undefined ? " pb-td-empty" : "");
+
   return (
-    <section style={{ display: "grid", gap: 14 }}>
-      <div
-        style={{
-          padding: "12px 16px",
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          <h3
-            style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0f172a" }}
-          >
-            Prospects Browse
-          </h3>
-          <span
-            style={{
-              padding: "3px 10px",
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 700,
-              background: "#f1f5f9",
-              color: "#334155",
-              border: "1px solid #e2e8f0",
-            }}
-          >
-            {filteredLeads.length} matching
-          </span>
+    <section className="pb-wrap">
+      <div className="pb-head">
+        <div className="pb-title-row">
+          <h3 className="pb-title">Prospects Browse</h3>
+          <span className="pb-count">{filteredLeads.length} matching</span>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="pb-tools">
           <button
             type="button"
+            className="cp-btn"
+            aria-pressed={filterDrawerOpen}
             onClick={() => setFilterDrawerOpen((prev) => !prev)}
-            style={{
-              padding: "7px 13px",
-              borderRadius: 7,
-              border: filterDrawerOpen
-                ? "1px solid #2563eb"
-                : "1px solid #cbd5e1",
-              background: filterDrawerOpen ? "#eff6ff" : "#f8fafc",
-              color: filterDrawerOpen ? "#1d4ed8" : "#0f172a",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
           >
             {filterDrawerOpen ? "Hide Filters" : "Filter"}
             {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
           </button>
-
-          <button
-            type="button"
-            onClick={() => onReload?.()}
-            style={{
-              padding: "7px 13px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#334155",
-              fontWeight: 600,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
-          >
+          <button type="button" className="cp-btn" onClick={() => onReload?.()}>
             Refresh
           </button>
-
-          <button
-            type="button"
-            onClick={handleExportCsvClick}
-            style={{
-              padding: "7px 14px",
-              borderRadius: 7,
-              border: "1px solid #15803d",
-              background: "#16a34a",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
-          >
+          <button type="button" className="cp-btn" onClick={handleExportCsvClick}>
             Download Leads + Calling CSV
           </button>
         </div>
@@ -1128,92 +1045,44 @@ export default function ProspectBrowseSection({
         />
       )}
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-          fontSize: 13,
-          color: "#334155",
-        }}
-      >
+      <div className="pb-bar">
         <div>
-          Displaying <strong>{visibleLeads.length}</strong> of{" "}
-          <strong>{filteredLeads.length}</strong> prospect(s)
-          {!isAgent && hasSelection && (
-            <span
-              style={{ marginLeft: 10, color: "#1d4ed8", fontWeight: 700 }}
-            >
-              · {selectedIds.length} selected
-            </span>
-          )}
+          Displaying <strong>{visibleLeads.length}</strong> of <strong>{filteredLeads.length}</strong>{" "}
+          prospect(s)
+          {!isAgent && hasSelection && <span className="pb-sel">· {selectedIds.length} selected</span>}
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
+        <div className="pb-view">
           <button
             type="button"
+            className="cp-btn ss-btn-sm"
+            aria-pressed={!showAllRows}
             onClick={() => {
               setShowAllRows(false);
               setCurrentPage(1);
             }}
-            style={{
-              padding: "6px 11px",
-              borderRadius: 7,
-              border: !showAllRows ? "1px solid #0f172a" : "1px solid #cbd5e1",
-              background: !showAllRows ? "#0f172a" : "#ffffff",
-              color: !showAllRows ? "#ffffff" : "#0f172a",
-              fontWeight: 600,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
           >
             Browse ({pageSize}/page)
           </button>
-
           <button
             type="button"
+            className="cp-btn ss-btn-sm"
+            aria-pressed={showAllRows}
             onClick={() => {
               setShowAllRows(true);
               setCurrentPage(1);
             }}
-            style={{
-              padding: "6px 11px",
-              borderRadius: 7,
-              border: showAllRows ? "1px solid #0f172a" : "1px solid #cbd5e1",
-              background: showAllRows ? "#0f172a" : "#ffffff",
-              color: showAllRows ? "#ffffff" : "#0f172a",
-              fontWeight: 600,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
           >
             Display All ({filteredLeads.length})
           </button>
-
           <select
+            className="cp-select"
             aria-label="Rows per page"
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setShowAllRows(false);
               setCurrentPage(1);
-            }}
-            style={{
-              padding: "6px 9px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12,
-              fontWeight: 600,
             }}
           >
             <option value={10}>10 / page</option>
@@ -1224,52 +1093,38 @@ export default function ProspectBrowseSection({
         </div>
       </div>
 
-      <div
-        style={{
-          overflowX: "auto",
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-        }}
-      >
-        <table
-          border="1"
-          cellPadding="8"
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
-        >
+      <div className="pb-tablewrap">
+        <table className="pb-table">
           <thead>
-            <tr style={{ textAlign: "left" }}>
+            <tr>
               {!isAgent && (
-                <th style={{ ...stickyThStyle, width: 38, textAlign: "center" }}>
+                <th className="pb-center" style={{ width: 38 }}>
                   <input
                     type="checkbox"
                     aria-label="Select all visible prospects"
                     checked={allVisibleSelected}
                     onChange={toggleSelectAllVisible}
-                    style={{ cursor: "pointer" }}
                   />
                 </th>
               )}
-              <th style={stickyThStyle}>Customer</th>
-              <th style={stickyThStyle}>Phone</th>
-              <th style={stickyThStyle}>Amount</th>
-              <th style={stickyThStyle}>Remark</th>
-              <th style={stickyThStyle}>Serial</th>
-              <th style={stickyThStyle}>Assigned To</th>
-              <th style={stickyThStyle}>Status</th>
-              <th style={stickyThStyle}>Disposition</th>
-              <th style={{ ...stickyThStyle, textAlign: "center" }}>Actions</th>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Amount</th>
+              <th>Remark</th>
+              <th>Serial</th>
+              <th>Assigned To</th>
+              <th>Status</th>
+              <th>Disposition</th>
+              <th className="pb-center">Actions</th>
             </tr>
           </thead>
           <tbody>
             {visibleLeads.map((lead) => {
-              const rowCampaign =
-                projectById[lead.project_id || lead.campaign_id] || null;
+              const rowCampaign = projectById[lead.project_id || lead.campaign_id] || null;
               const hidePhone = Boolean(rowCampaign?.hide_phone_numbers);
               const assignee = userById[lead.assigned_to];
               const amountVal = getLeadFieldValue(lead, "amount");
-              const remarkVal =
-                getLeadFieldValue(lead, "remark") || lead.notes;
+              const remarkVal = getLeadFieldValue(lead, "remark") || lead.notes;
               const serialVal = getLeadFieldValue(lead, "serial_number");
               const secDispVal = getSecondaryDisposition(lead);
               const isSelected = selectedIdSet.has(lead.id);
@@ -1277,147 +1132,74 @@ export default function ProspectBrowseSection({
               const followUpLabel = formatFollowUpLabel(lead);
 
               return (
-                <tr
-                  key={lead.id}
-                  style={{
-                    background: isSelected ? "#eff6ff" : "#ffffff",
-                  }}
-                >
+                <tr key={lead.id} aria-selected={isAgent ? undefined : isSelected}>
                   {!isAgent && (
-                    <td style={{ textAlign: "center" }}>
+                    <td className="pb-center" data-label="Select">
                       <input
                         type="checkbox"
                         aria-label={`Select ${lead.name || lead.phone}`}
                         checked={isSelected}
                         onChange={() => toggleSelectRow(lead.id)}
-                        style={{ cursor: "pointer" }}
                       />
                     </td>
                   )}
-                  <td>
-                    <strong style={{ color: "#0f172a" }}>
-                      {lead.name || "—"}
-                    </strong>
-                    {lead.email && (
-                      <div
-                        style={{
-                          fontSize: 11.5,
-                          color: "#64748b",
-                          marginTop: 1,
-                        }}
-                      >
-                        {lead.email}
-                      </div>
-                    )}
-                    {followUpLabel && (
-                      <div
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          color: "#b45309",
-                          marginTop: 2,
-                        }}
-                      >
-                        Follow-up: {followUpLabel}
-                      </div>
-                    )}
+                  <td className="pb-td-name" data-label="Customer">
+                    <strong className="pb-strong">{lead.name || "—"}</strong>
+                    {lead.email && <div className="pb-sub">{lead.email}</div>}
+                    {followUpLabel && <div className="pb-sub pb-sub--fu">Follow-up: {followUpLabel}</div>}
                   </td>
-                  <td>
-                    <strong style={{ color: "#0f172a" }}>
+                  <td data-label="Phone">
+                    <strong className="pb-strong">
                       {hidePhone ? maskPhone(lead.phone) : lead.phone || "—"}
                     </strong>
                   </td>
-                  <td>{amountVal !== "" ? String(amountVal) : "—"}</td>
-                  <td>{remarkVal ? String(remarkVal) : "—"}</td>
-                  <td>
+                  <td className={emptyCell(amountVal).trim()} data-label="Amount">
+                    {amountVal !== "" ? String(amountVal) : "—"}
+                  </td>
+                  <td className={emptyCell(remarkVal).trim()} data-label="Remark">
+                    {remarkVal ? String(remarkVal) : "—"}
+                  </td>
+                  <td className={emptyCell(serialVal).trim()} data-label="Serial">
                     {serialVal ? <code>{String(serialVal)}</code> : "—"}
                   </td>
-                  <td>
+                  <td data-label="Assigned">
                     {assignee ? (
                       <span>
                         {assignee.full_name || assignee.email}
                         {assignee.user_id ? ` (${assignee.user_id})` : ""}
                       </span>
                     ) : (
-                      <span style={{ color: "#64748b" }}>Unassigned</span>
+                      <span className="pc-muted">Unassigned</span>
                     )}
                   </td>
-                  <td>
-                    <span
-                      style={{
-                        display: "inline-block",
-                        padding: "2px 8px",
-                        borderRadius: 999,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        ...badgeStyle,
-                      }}
-                    >
+                  <td data-label="Status">
+                    <span className="pb-badge" style={badgeStyle}>
                       {lead.status || "new"}
                     </span>
                   </td>
-                  <td>
-                    <div>{lead.disposition || "—"}</div>
-                    {secDispVal && (
-                      <div
-                        style={{
-                          marginTop: 2,
-                          display: "inline-block",
-                          padding: "1px 7px",
-                          borderRadius: 999,
-                          fontSize: 11,
-                          fontWeight: 700,
-                          background: "#eef2ff",
-                          color: "#3730a3",
-                        }}
-                      >
-                        {secDispVal}
-                      </div>
-                    )}
+                  <td data-label="Disposition">
+                    <div>
+                      <div>{lead.disposition || "—"}</div>
+                      {secDispVal && <div className="pb-sub">{secDispVal}</div>}
+                    </div>
                   </td>
-                  <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        gap: 6,
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                      }}
-                    >
+                  <td className="pb-td-act pb-center">
+                    <div className="pb-acts">
                       <button
                         type="button"
+                        className="cp-btn ss-btn-sm"
                         onClick={() => {
                           setCallingLeadId(null);
                           setEditingLead(lead);
                         }}
-                        style={{
-                          padding: "5px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                          background: "#f8fafc",
-                          color: "#0f172a",
-                          fontWeight: 600,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
                       >
                         Edit
                       </button>
-
                       {canCall && (
                         <button
                           type="button"
+                          className="cp-btn dl-call ss-btn-sm"
                           onClick={() => handleOpenCallWorkspace(lead)}
-                          style={{
-                            padding: "5px 10px",
-                            borderRadius: 6,
-                            border: "1px solid #047857",
-                            background: "#ecfdf5",
-                            color: "#047857",
-                            fontWeight: 700,
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
                         >
                           Call
                         </button>
@@ -1428,15 +1210,8 @@ export default function ProspectBrowseSection({
               );
             })}
             {visibleLeads.length === 0 && (
-              <tr>
-                <td
-                  colSpan={isAgent ? "9" : "10"}
-                  style={{
-                    color: "#64748b",
-                    padding: 18,
-                    textAlign: "center",
-                  }}
-                >
+              <tr className="pb-tr-note">
+                <td colSpan={isAgent ? "9" : "10"} className="pb-empty">
                   {isAgent
                     ? "No prospects are currently allocated to you in this campaign."
                     : "No prospects match the active filters."}
@@ -1448,20 +1223,12 @@ export default function ProspectBrowseSection({
       </div>
 
       {!showAllRows && totalPages > 1 && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            alignItems: "center",
-            gap: 8,
-            fontSize: 12,
-          }}
-        >
+        <div className="pb-pager">
           <button
             type="button"
+            className="cp-btn"
             disabled={currentPage <= 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            style={{ padding: "5px 10px", borderRadius: 6, cursor: "pointer" }}
           >
             ← Prev
           </button>
@@ -1470,9 +1237,9 @@ export default function ProspectBrowseSection({
           </span>
           <button
             type="button"
+            className="cp-btn"
             disabled={currentPage >= totalPages}
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            style={{ padding: "5px 10px", borderRadius: 6, cursor: "pointer" }}
           >
             Next →
           </button>
@@ -1481,85 +1248,36 @@ export default function ProspectBrowseSection({
 
       {!isAgent && (
         <form
+          className={`pb-bulk${hasSelection ? (isDeleteBulk ? " pb-bulk--del" : " pb-bulk--on") : ""}`}
           onSubmit={handleExecuteBulkAction}
-          style={{
-            padding: "12px 16px",
-            border: hasSelection
-              ? isDeleteBulk
-                ? "1px solid #fca5a5"
-                : "1px solid #93c5fd"
-              : "1px solid #cbd5e1",
-            borderRadius: 10,
-            background: hasSelection
-              ? isDeleteBulk
-                ? "#fef2f2"
-                : "#eff6ff"
-              : "#f8fafc",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              flexWrap: "wrap",
-              fontSize: 13,
-            }}
-          >
-            <span
-              style={{
-                padding: "3px 9px",
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 700,
-                background: hasSelection ? "#1d4ed8" : "#e2e8f0",
-                color: hasSelection ? "#ffffff" : "#334155",
-              }}
-            >
-              Selected: {selectedIds.length}
-            </span>
+          <div className="pb-bulk-fields">
+            <span className="pb-bulk-count">Selected: {selectedIds.length}</span>
 
             <select
+              className="cp-select"
+              aria-label="Bulk action"
               value={bulkAction}
               onChange={(e) => setBulkAction(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-                fontWeight: 600,
-              }}
+              disabled={bulkSubmitting}
             >
-              {canTransfer && (
-                <option value="assign">Transfer / Assign Handler</option>
-              )}
+              {canTransfer && <option value="assign">Transfer / Assign Handler</option>}
               <option value="disposition">Update Disposition</option>
               <option value="delete">Delete Selected (Permanent)</option>
             </select>
 
             {bulkAction === "assign" && canTransfer && (
               <select
+                className="cp-select"
+                aria-label="Handler"
                 value={bulkAssigneeId}
                 onChange={(e) => setBulkAssigneeId(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 12.5,
-                }}
+                disabled={bulkSubmitting}
               >
                 <option value="">-- Unassign --</option>
                 {allocationUsers.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.full_name || u.email}{" "}
-                    {u.user_id ? `(${u.user_id})` : ""}
+                    {u.full_name || u.email} {u.user_id ? `(${u.user_id})` : ""}
                   </option>
                 ))}
               </select>
@@ -1567,15 +1285,11 @@ export default function ProspectBrowseSection({
 
             {bulkAction === "disposition" && (
               <select
+                className="cp-select"
+                aria-label="Disposition"
                 value={bulkDisposition}
                 onChange={(e) => setBulkDisposition(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 12.5,
-                }}
+                disabled={bulkSubmitting}
               >
                 <option value="">-- Select Disposition --</option>
                 {campaignDispositions.map((d) => (
@@ -1589,54 +1303,25 @@ export default function ProspectBrowseSection({
             {hasSelection && (
               <button
                 type="button"
+                className="cp-btn ss-btn-sm"
+                disabled={bulkSubmitting}
                 onClick={() => setSelectedIds([])}
-                style={{
-                  padding: "5px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  color: "#475569",
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
               >
                 Clear Selection
               </button>
             )}
 
-            {bulkAction === "assign" &&
-              canTransfer &&
-              allocationUsers.length === 0 && (
-                <span style={{ fontSize: 12, color: "#b45309" }}>
-                  Add users in the <strong>Members</strong> tab first to
-                  allocate leads.
-                </span>
-              )}
+            {bulkAction === "assign" && canTransfer && allocationUsers.length === 0 && (
+              <span className="pb-bulk-warn">
+                Add users in the <strong>Members</strong> tab first to allocate leads.
+              </span>
+            )}
           </div>
 
-          <button
-            type="submit"
-            disabled={bulkSubmitting || !hasSelection}
-            style={{
-              padding: "7px 15px",
-              borderRadius: 7,
-              border: isDeleteBulk
-                ? "1px solid #b91c1c"
-                : "1px solid #1d4ed8",
-              background: isDeleteBulk ? "#dc2626" : "#2563eb",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: !hasSelection ? "not-allowed" : "pointer",
-              opacity: !hasSelection ? 0.6 : 1,
-            }}
-          >
-            {bulkSubmitting
-              ? "Working..."
-              : isDeleteBulk
-              ? "Delete Permanently"
-              : "Apply"}
+          {!hasSelection && <div className="ss-hint">Tick one or more prospects above to enable bulk actions.</div>}
+
+          <button type="submit" className="cp-btn pb-bulk-go" disabled={bulkSubmitting || !hasSelection}>
+            {bulkSubmitting ? "Working..." : isDeleteBulk ? "Delete Permanently" : "Apply"}
           </button>
         </form>
       )}
