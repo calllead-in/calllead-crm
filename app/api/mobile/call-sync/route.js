@@ -4,7 +4,7 @@ import { getMobileCaller } from "@/lib/mobileAuth";
 import { resolveLeadScope, applyLeadScope, teamUserIds } from "@/lib/leadScope";
 import { syncAndroidCalls, summarize, MAX_BATCH } from "@/lib/androidCallSync";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic"; 
 
 const OWN_ONLY_ROLES = new Set(["agent", "telecaller", "caller"]);
 const MANAGER_ROLES = new Set(["supervisor", "sv", "team_leader", "team_lead", "tl"]);
