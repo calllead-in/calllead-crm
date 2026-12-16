@@ -136,71 +136,55 @@ export default function ProfileSection({
 
   return (
     <section
-      style={{
-        maxWidth: 680,
-        padding: 20,
-        border: "1px solid #cbd5e1",
-        borderRadius: 10,
-        background: "#ffffff",
-        display: "grid",
-        gap: 16,
-      }}
+      className="prof-card"
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+      <div className="prof-bar">
         <div>
-          <h3 style={{ margin: 0, fontSize: 17 }}>My Profile &amp; Calling Settings</h3>
-          <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>
+          <h3 className="prof-heading">My Profile &amp; Calling Settings</h3>
+          <p className="prof-text">
             Changes here sync automatically with your account and Team directory.
           </p>
         </div>
         <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: 999,
-            fontSize: 12,
-            fontWeight: 700,
-            background: "#eff6ff",
-            color: "#1d4ed8",
-            border: "1px solid #bfdbfe",
-          }}
+          className="prof-card-2"
         >
           {profile?.role}
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+      <form onSubmit={handleSubmit} className="prof-form">
+        <div className="prof-grid">
+          <label className="prof-label">
             Full Name
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
-              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="prof-control"
             />
           </label>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+          <label className="prof-label">
             Email ID
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="prof-control"
             />
           </label>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+        <div className="prof-grid">
+          <label className="prof-label">
             Role
             {isTenantAdmin ? (
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+                className="prof-control"
               >
                 <option value="tenant_admin">tenant_admin</option>
                 <option value="supervisor">supervisor</option>
@@ -212,24 +196,18 @@ export default function ProfileSection({
                 type="text"
                 value={role}
                 disabled
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #e2e8f0",
-                  background: "#f8fafc",
-                  color: "#475569",
-                }}
+                className="prof-control-2"
               />
             )}
           </label>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+          <label className="prof-label">
             Reports To (User ID)
             {isTenantAdmin ? (
               <select
                 value={reportsTo || ""}
                 onChange={(e) => setReportsTo(e.target.value)}
-                style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+                className="prof-control"
               >
                 <option value="">Tenant Admin (Top / Direct)</option>
                 {reportingOptions.map((mgr) => (
@@ -243,37 +221,31 @@ export default function ProfileSection({
                 type="text"
                 value={reporterName}
                 disabled
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #e2e8f0",
-                  background: "#f8fafc",
-                  color: "#475569",
-                }}
+                className="prof-control-2"
               />
             )}
           </label>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+        <div className="prof-grid">
+          <label className="prof-label">
             Calling Telephony Option
             <select
               value={telephonyType}
               onChange={(e) => setTelephonyType(e.target.value)}
-              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="prof-control"
             >
               <option value="mobile">mobile (Phone optional)</option>
               <option value="simple2call">simple2call (Phone mandatory)</option>
             </select>
           </label>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+          <label className="prof-label">
             Phone Number{" "}
             {telephonyType === "simple2call" ? (
-              <span style={{ color: "#b91c1c" }}>*</span>
+              <span className="prof-text-2">*</span>
             ) : (
-              <span style={{ color: "#64748b", fontWeight: 400 }}>(Optional for mobile)</span>
+              <span className="prof-text-3">(Optional for mobile)</span>
             )}
             <input
               type="tel"
@@ -281,14 +253,14 @@ export default function ProfileSection({
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               required={telephonyType === "simple2call"}
-              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="prof-control"
             />
           </label>
         </div>
 
-        <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+        <label className="prof-label">
           New Password{" "}
-          <span style={{ color: "#64748b", fontWeight: 400 }}>
+          <span className="prof-text-3">
             (Leave blank to keep current password)
           </span>
           <input
@@ -297,20 +269,13 @@ export default function ProfileSection({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={6}
-            style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+            className="prof-control"
           />
         </label>
 
         {errorMsg && (
           <div
-            style={{
-              padding: "8px 12px",
-              borderRadius: 6,
-              background: "#fef2f2",
-              border: "1px solid #fecaca",
-              color: "#b91c1c",
-              fontSize: 13,
-            }}
+            className="prof-card-3"
           >
             {errorMsg}
           </div>
@@ -320,15 +285,7 @@ export default function ProfileSection({
           <button
             type="submit"
             disabled={saving}
-            style={{
-              padding: "9px 16px",
-              borderRadius: 7,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
+            className="prof-btn"
           >
             {saving ? "Saving..." : "Save Profile Changes"}
           </button>
