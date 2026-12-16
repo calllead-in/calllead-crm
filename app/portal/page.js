@@ -7,7 +7,7 @@ import {
   canRoleBeAllocatedLeads,
   canRoleMakeCalls,
   canRoleSeeFollowUpAlerts,
-  getDescendantUserIds, 
+  getDescendantUserIds,
   isTenantAdminRole,
 } from "@/lib/hierarchy";
 import {
@@ -22,6 +22,8 @@ import {
 import PortalHeader from "@/app/components/PortalHeader";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
 import IncomingCallBanner from "@/app/components/IncomingCallBanner";
+import ChannelHandoffHost from "@/app/components/ChannelHandoffHost";
+import { setMobileOnlineFlag } from "@/lib/deviceHandoff";
 import DialerSection from "@/app/components/DialerSection";
 import { registerCampaignStatuses } from "@/lib/dispositionConfig";
 import { registerDispositionResults } from "@/lib/callOutcome";
@@ -662,10 +664,20 @@ export default function HomePage() {
     [profile?.role]
   );
 
+  // A call placed through the Android phone has synced back: reload leads and call history.
+  // (reloadRef is filled in below, once loadRoleData exists.)
+  const reloadRef = useRef(null);
+  useEffect(() => {
+    const onSynced = () => reloadRef.current?.();
+    window.addEventListener("s2c:android-call-synced", onSynced);
+    return () => window.removeEventListener("s2c:android-call-synced", onSynced);
+  }, []);
+
   // "Mobile Online" pill: ask the server every 30 s whether this agent's Android phone is active.
   useEffect(() => {
     if (!profile?.id || !userCanMakeCalls || isGlobalStaff) {
       setMobileOnline(false);
+      setMobileOnlineFlag(false);
       return undefined;
     }
     let cancelled = false;
@@ -677,9 +689,16 @@ export default function HomePage() {
           cache: "no-store",
         });
         const data = await res.json().catch(() => ({}));
-        if (!cancelled) setMobileOnline(Boolean(res.ok && data?.mobile_online));
+        if (!cancelled) {
+          const on = Boolean(res.ok && data?.mobile_online);
+          setMobileOnline(on);
+          setMobileOnlineFlag(on);
+        }
       } catch {
-        if (!cancelled) setMobileOnline(false);
+        if (!cancelled) {
+          setMobileOnline(false);
+          setMobileOnlineFlag(false);
+        }
       }
     };
     check();
@@ -1863,6 +1882,9 @@ export default function HomePage() {
     }
   }
 
+  reloadRef.current = () =>
+    loadRoleData(sessionRef.current || session, profileRef.current || profile);
+
   if (loading) {
     return (
       <div
@@ -2017,6 +2039,7 @@ export default function HomePage() {
 
   return (
     <div className="s2c-shell">
+      <ChannelHandoffHost />
       {dataLoading && (
         <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: "#dbeafe", zIndex: 9999, overflow: "hidden" }}>
           <style>{`@keyframes s2cbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
