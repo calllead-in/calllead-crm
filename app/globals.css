@@ -1018,3 +1018,19 @@ body:has(.s2c-shell) {
 /* Embedded WhatsApp templates tab */
 .ss-wa textarea { width: 100% !important; max-width: 100% !important; min-height: 92px; display: block; margin-top: 8px; border-radius: 10px; border: 1px solid var(--s2c-line-strong); padding: 8px 10px; font-size: 14px; }
 .ss-wa input[type="text"], .ss-wa select { border-radius: 10px; border: 1px solid var(--s2c-line-strong); padding: 6px 10px; font-size: 14px; max-width: 100%; }
+
+/* ---------- Settings part 4: disposition forms ---------- */
+.ss-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 6px 12px; }
+.ss-chips .ss-check { font-weight: 500; font-size: 12.5px; overflow-wrap: anywhere; }
+.ss-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 4px 3px 10px; border: 1px solid var(--s2c-line-strong); border-radius: 999px; background: #fff; font-size: 12px; overflow-wrap: anywhere; }
+.ss-chip-x { min-width: 28px; padding: 0; border: 0; border-radius: 999px; background: #fee2e2; color: #991b1b; font-size: 14px; line-height: 1; }
+.ss-chip-x:disabled { opacity: 0.5; cursor: not-allowed; }
+.ss-frow { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--s2c-line); }
+.ss-frow:last-of-type { border-bottom: 0; }
+.ss-frow .cp-input, .ss-frow .cp-select { width: 100%; padding: 6px 10px; }
+@media (min-width: 640px) { .ss-frow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .ss-frow { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) auto; } }
+.ss-radios { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12.5px; }
+.ss-radios .ss-check { font-weight: 500; }
+.ss-maxw { max-width: 360px; }
+@media (max-width: 639px) { .ss-maxw { max-width: none; } }
