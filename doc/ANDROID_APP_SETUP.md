@@ -25,21 +25,34 @@
    exposed as `BuildConfig.API_BASE_URL`). All traffic is HTTPS only (cleartext disabled in the manifest and network security config).
 
 ## How call sync works
-Agent taps Call in the CRM -> app places the call and remembers it -> agent returns to the app -> app finds that call in the
-phone call log, finds the recording the phone dialer saved around that time, uploads both (`/api/mobile/call-sync`) ->
-server links it to the CRM call record once the agent saves the disposition.
+1. Agent signs in to the CRM inside the app. The app links this phone to that user (`/api/mobile/device`) and keeps a private,
+   revocable **device token** encrypted in the Android Keystore. The website login is never copied or refreshed by the app.
+2. Agent taps Call in the CRM -> the app places the call and remembers it.
+3. When any call ends the phone tells the app (READ_PHONE_STATE) and a **background WorkManager job** starts ~20 s later: it finds the call
+   in the call log, finds the recording file the phone's dialer saved (only inside the folder the agent picked in setup), uploads it
+   straight to private storage and tells the server (`/api/mobile/call-sync`).
+4. If the phone is offline or something fails, the job retries by itself (30 s, 1 min, 2 min ...) and again every 30 minutes. Nothing is lost.
+5. The server links the recording to the lead (by the saved call log, or by the phone number when only one lead has it).
 Only calls placed from the app are read; the rest of the phone's call history is never uploaded.
+Agents see their own recordings; supervisors / team leaders see their reporting team; admins see the whole company.
+
+### Recordings sync screen (in the app)
+Long-press the app icon > "Recordings sync" (or Setup > Open Recordings sync). Shows every call with its status
+(Synced / Waiting / Failed / Not found / Storage full), a Retry button per call, "Retry all", and "Sync now".
+
+### Database
+Run `supabase/mobile_recordings_v2.sql` (Drop B) and `supabase/mobile_devices.sql` (Drop C) in the Supabase SQL Editor.
 
 ## Real-world limits (important)
-- Android blocks apps from recording call audio (Android 10+). The app uploads the recording **the phone's own dialer** made, so
-  call recording must be ON in the phone's dialer. Works on Samsung, Xiaomi/Redmi/POCO, Oppo, Realme, Vivo, OnePlus, Pixel (where available) etc.
-  Phones/regions without a built-in recorder cannot produce recordings.
-- Recording location differs per brand; the app searches the media library and, if needed, a folder the user picks in setup.
-- Syncing runs while the app is open (right after the call). Background sync is a possible next step.
-- **Google Play**: READ_CALL_LOG is a restricted permission - Play only approves it for specific uses (usually the default dialer) so a
-  CRM app will likely be rejected. Distribute by website APK (what you asked for), or apply via Play Console's permissions declaration.
+- Android blocks apps from recording call audio (Android 10+); apps that try need Accessibility access, which banking/UPI apps treat as
+  malware. This app never records. It uploads the recording **the phone's own Phone app** made, so **Auto call recording must be ON in the
+  phone's Phone app** (Phone > Settings > Call recording > All calls). Phones/regions without a built-in recorder cannot produce recordings.
+- Setup requires the agent to **choose the recordings folder once** (Android folder picker). The app can read only that folder.
+- A recording is matched to a call by time (around the call's end) and by the number in the file name when the phone includes it.
+- **Google Play**: READ_CALL_LOG is a restricted permission - Play only approves it for specific uses so a CRM app may be rejected.
+  Distribute by website APK, or apply via Play Console's permissions declaration.
 - Recording/consent laws vary by country; your customers must follow them.
-- Not yet built: playing the recording inside the CRM screens. The API for it exists: `GET /api/mobile/call-sync?lead_id=...` returns `recording_url`.
+- Playback in the CRM: `GET /api/mobile/call-sync?lead_id=...` returns `recording_url` (the lead screen already shows it).
 
 ## iPhone
 Apple does not allow any app to read the call log or access call recordings (no permission exists for it, even on the App Store).
