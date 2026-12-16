@@ -816,7 +816,7 @@ export default function DialerSection({
       onNotify?.("No phone number available to call.");
       return;
     }
-    launchTelephoneLink(phoneNum);
+    launchTelephoneLink(phoneNum, { leadId: form.lead_id });
     setCallPlacedLocal(true);
     setForm((prev) => ({
       ...prev,
@@ -832,7 +832,7 @@ export default function DialerSection({
       onNotify?.("No phone number available for this prospect.");
       return;
     }
-    launchTelephoneLink(safePhone);
+    const via = launchTelephoneLink(safePhone, { leadId: lead?.id, projectId: lead?.project_id });
     startCallingFromLead(lead, paginatedQueueLeads);
     setCallPlacedLocal(true);
     setForm((prev) => ({
@@ -842,11 +842,13 @@ export default function DialerSection({
       status: "connected",
       callStartedAt: prev.callStartedAt || new Date().toISOString(),
     }));
-    onNotify?.(
-      `Dialing ${lead.name || "prospect"} (${
-        rowHidePhone ? maskPhone(safePhone) : safePhone
-      })...`
-    );
+    if (via !== "mobile") {
+      onNotify?.(
+        `Dialing ${lead.name || "prospect"} (${
+          rowHidePhone ? maskPhone(safePhone) : safePhone
+        })...`
+      );
+    }
   }
 
   function handleAddExtraPhone() {
