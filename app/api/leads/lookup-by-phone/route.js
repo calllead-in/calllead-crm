@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+import { getServiceSupabase } from "@/lib/supabaseServer";
+import { getMobileCaller } from "@/lib/mobileAuth";
 import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export async function GET(req) {
     const supabase = getServiceSupabase();
     if (!supabase) return json({ error: "Server not configured." }, 500);
 
-    const caller = await getCallerProfile(req, supabase);
+    const caller = await getMobileCaller(req, supabase);
     if (caller?.error || !caller?.profile) {
       return json({ error: caller?.error || "Unauthorized" }, caller?.status || 401);
     }
