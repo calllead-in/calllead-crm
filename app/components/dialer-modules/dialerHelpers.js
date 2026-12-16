@@ -211,6 +211,9 @@ export function getLeadHistory(lead, matchingLogs = []) {
         entry?.secondary_disposition || entry?.sub_disposition || "",
       comment: entry?.comment || entry?.remark || entry?.notes || "—",
       duration: entry?.duration || entry?.call_duration || "—",
+      source: entry?.source || "",
+      direction: entry?.direction || "",
+      call_outcome: entry?.call_outcome || "",
     }));
   }
 
