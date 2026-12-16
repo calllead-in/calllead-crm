@@ -9,7 +9,9 @@ import { supabase } from "@/lib/supabaseClient";
 // and the app's own WebView handler already knows how to open tel:, sms:, https://wa.me and mailto:.
 // The app records a call it places this way, so its outcome syncs back to the laptop automatically.
 
-const isAppWebView = () => typeof navigator !== "undefined" && /S2CApp\//i.test(navigator.userAgent || "");
+const isAppWebView = () =>
+  typeof navigator !== "undefined" &&
+  (/S2CApp\//i.test(navigator.userAgent || "") || (typeof window !== "undefined" && Boolean(window.S2CApp)));
 
 const maskPhone = (p) => {
   const d = String(p || "").replace(/\D/g, "");
