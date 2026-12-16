@@ -9,7 +9,7 @@ export const metadata = {
 // TODO: replace these with your real plans and prices.
 const PLANS = [
   ["Starter", "For small teams getting started", ["Core CRM and calling", "Dispositions and follow-ups", "Email support"]],
-  ["Team", "For growing calling teams", ["Everything in Starter", "Android app with call log and recording sync", "Roles, reports and agent tracking"], true],
+  ["Team", "For growing calling teams", ["Everything in Starter", "Android app with call log sync and laptop-to-mobile actions", "Roles, reports and agent tracking"], true],
   ["Business", "For larger or custom setups", ["Everything in Team", "Custom fields and integrations", "Priority support"]],
 ];
 
