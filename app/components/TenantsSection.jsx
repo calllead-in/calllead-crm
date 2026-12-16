@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, useMemo } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 
 function LicensePeriodBadge({ period }) {
@@ -29,14 +29,7 @@ function LicensePeriodBadge({ period }) {
 
   return (
     <span
-      style={{
-        display: "inline-block",
-        padding: "2px 8px",
-        borderRadius: 999,
-        fontSize: 11,
-        fontWeight: 700,
-        ...styles,
-      }}
+      className="s8-span-2" style={{ ...styles }}
     >
       {label}
     </span>
@@ -70,19 +63,23 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
     reason: "1-month seat block",
   });
 
-  const filteredTenants = (tenants || []).filter((t) => {
-    const cleanId = filterId.trim().replace(/^#/, "");
-    if (cleanId && String(t.numeric_id) !== cleanId) return false;
-    if (
-      filterName.trim() &&
-      !String(t.name || "").toLowerCase().includes(filterName.trim().toLowerCase())
-    ) {
-      return false;
-    }
-    const stateValue = t.effective_state || t.status || "active";
-    if (filterState !== "all" && stateValue !== filterState) return false;
-    return true;
-  });
+  const filteredTenants = useMemo(
+    () =>
+      (tenants || []).filter((t) => {
+      const cleanId = filterId.trim().replace(/^#/, "");
+      if (cleanId && String(t.numeric_id) !== cleanId) return false;
+      if (
+        filterName.trim() &&
+        !String(t.name || "").toLowerCase().includes(filterName.trim().toLowerCase())
+      ) {
+        return false;
+      }
+      const stateValue = t.effective_state || t.status || "active";
+      if (filterState !== "all" && stateValue !== filterState) return false;
+      return true;
+      }),
+    [tenants, filterId, filterName, filterState]
+  );
 
   async function handleCreateTenant(e) {
     e.preventDefault();
@@ -259,31 +256,16 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
   return (
     <section>
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
+        className="s8-bar-6"
       >
-        <h3 style={{ margin: 0 }}>
+        <h3 className="s8-heading-6">
           🏢 Tenants & Licenses ({filteredTenants.length} of {(tenants || []).length})
         </h3>
         {hasPermission(profile, "create_tenant") && (
           <button
             type="button"
             onClick={() => setShowCreateTenant((prev) => !prev)}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 8,
-              border: "1px solid #5b21b6",
-              background: "#6d28d9",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
+            className="s8-btn-17"
           >
             {showCreateTenant ? "✕ Close Create Form" : "➕ Create Tenant"}
           </button>
@@ -291,34 +273,24 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
       </div>
 
       <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "center",
-          marginBottom: 16,
-          padding: 12,
-          background: "#f8fafc",
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-        }}
+        className="s8-row-10"
       >
         <input
           placeholder="Filter by ID (e.g. 1, 2)"
           value={filterId}
           onChange={(e) => setFilterId(e.target.value)}
-          style={{ width: 150, padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+          className="s8-control-13"
         />
         <input
           placeholder="Filter by tenant name..."
           value={filterName}
           onChange={(e) => setFilterName(e.target.value)}
-          style={{ width: 220, padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+          className="s8-control-14"
         />
         <select
           value={filterState}
           onChange={(e) => setFilterState(e.target.value)}
-          style={{ padding: "6px 8px", borderRadius: 6 }}
+          className="s8-control-15"
         >
           <option value="all">All States</option>
           <option value="active">Active</option>
@@ -332,7 +304,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               setFilterName("");
               setFilterState("all");
             }}
-            style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer" }}
+            className="s8-btn-18"
           >
             Clear Filters
           </button>
@@ -341,24 +313,18 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
 
       {profile?.role === "super_admin" && showCreateTenant && (
         <div
-          style={{
-            marginBottom: 24,
-            padding: 14,
-            border: "1px solid #cbd5e1",
-            borderRadius: 10,
-            background: "#ffffff",
-          }}
+          className="s8-card-18"
         >
-          <h4 style={{ marginTop: 0 }}>➕ Create Customer Tenant & Initial Seat Block</h4>
-          <form onSubmit={handleCreateTenant} style={{ display: "grid", gap: 8, maxWidth: 480 }}>
+          <h4 className="s8-heading-7">➕ Create Customer Tenant & Initial Seat Block</h4>
+          <form onSubmit={handleCreateTenant} className="s8-form">
             <input
               placeholder="Company / Tenant Name"
               value={tenantForm.tenant_name}
               onChange={(e) => setTenantForm((f) => ({ ...f, tenant_name: e.target.value }))}
               required
-              style={{ padding: "7px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="s8-control-16"
             />
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="s8-row-8">
               <input
                 type="number"
                 min="1"
@@ -366,7 +332,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                 value={tenantForm.max_licenses}
                 onChange={(e) => setTenantForm((f) => ({ ...f, max_licenses: e.target.value }))}
                 required
-                style={{ flex: 1, padding: "7px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+                className="s8-control-17"
               />
               <input
                 type="number"
@@ -374,7 +340,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                 placeholder="Duration Months (e.g. 1 or 6)"
                 value={tenantForm.duration_months}
                 onChange={(e) => setTenantForm((f) => ({ ...f, duration_months: e.target.value }))}
-                style={{ flex: 1, padding: "7px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+                className="s8-control-17"
               />
             </div>
             <input
@@ -382,7 +348,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               value={tenantForm.admin_name}
               onChange={(e) => setTenantForm((f) => ({ ...f, admin_name: e.target.value }))}
               required
-              style={{ padding: "7px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="s8-control-16"
             />
             <input
               type="email"
@@ -390,7 +356,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               value={tenantForm.admin_email}
               onChange={(e) => setTenantForm((f) => ({ ...f, admin_email: e.target.value }))}
               required
-              style={{ padding: "7px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="s8-control-16"
             />
             <input
               type="password"
@@ -398,19 +364,11 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               value={tenantForm.admin_password}
               onChange={(e) => setTenantForm((f) => ({ ...f, admin_password: e.target.value }))}
               required
-              style={{ padding: "7px 10px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+              className="s8-control-16"
             />
             <button
               type="submit"
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "1px solid #15803d",
-                background: "#16a34a",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
+              className="s8-btn-19"
             >
               Create Tenant & Admin
             </button>
@@ -420,20 +378,13 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
 
       {seatBlockTarget && (
         <div
-          style={{
-            marginBottom: 24,
-            padding: 14,
-            border: "1px solid #334155",
-            borderRadius: 10,
-            background: "#f8fafc",
-            maxWidth: 520,
-          }}
+          className="s8-card-19"
         >
-          <h4 style={{ marginTop: 0 }}>
+          <h4 className="s8-heading-7">
             🪑 Add Time-Bound Seat Block — #{seatBlockTarget.numeric_id} {seatBlockTarget.name}
           </h4>
-          <form onSubmit={handleAddSeatBlock} style={{ display: "grid", gap: 8 }}>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
+          <form onSubmit={handleAddSeatBlock} className="s8-form-2">
+            <label className="s8-label-2">
               Additional Seats:
               <input
                 type="number"
@@ -441,64 +392,56 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                 value={seatBlockForm.seat_count}
                 onChange={(e) => setSeatBlockForm((f) => ({ ...f, seat_count: e.target.value }))}
                 required
-                style={{ width: "100%", marginTop: 2, padding: "6px 8px", borderRadius: 6 }}
+                className="s8-control-18"
               />
             </label>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
+            <label className="s8-label-2">
               Duration (Months, if End Date is left blank):
               <input
                 type="number"
                 min="0"
                 value={seatBlockForm.duration_months}
                 onChange={(e) => setSeatBlockForm((f) => ({ ...f, duration_months: e.target.value }))}
-                style={{ width: "100%", marginTop: 2, padding: "6px 8px", borderRadius: 6 }}
+                className="s8-control-18"
               />
             </label>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
+            <label className="s8-label-2">
               Custom Start Date/Time (optional):
               <input
                 type="datetime-local"
                 value={seatBlockForm.starts_at}
                 onChange={(e) => setSeatBlockForm((f) => ({ ...f, starts_at: e.target.value }))}
-                style={{ width: "100%", marginTop: 2, padding: "6px 8px", borderRadius: 6 }}
+                className="s8-control-18"
               />
             </label>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
+            <label className="s8-label-2">
               Custom End Date/Time (optional):
               <input
                 type="datetime-local"
                 value={seatBlockForm.ends_at}
                 onChange={(e) => setSeatBlockForm((f) => ({ ...f, ends_at: e.target.value }))}
-                style={{ width: "100%", marginTop: 2, padding: "6px 8px", borderRadius: 6 }}
+                className="s8-control-18"
               />
             </label>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
+            <label className="s8-label-2">
               Reason / Plan Note:
               <input
                 value={seatBlockForm.reason}
                 onChange={(e) => setSeatBlockForm((f) => ({ ...f, reason: e.target.value }))}
-                style={{ width: "100%", marginTop: 2, padding: "6px 8px", borderRadius: 6 }}
+                className="s8-control-18"
               />
             </label>
-            <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+            <div className="s8-row-11">
               <button
                 type="submit"
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #15803d",
-                  background: "#16a34a",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
+                className="s8-btn-20"
               >
                 Save Seat Block
               </button>
               <button
                 type="button"
                 onClick={() => setSeatBlockTarget(null)}
-                style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer" }}
+                className="s8-btn-18"
               >
                 Cancel
               </button>
@@ -507,9 +450,10 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
         </div>
       )}
 
-      <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+      <div className="s8-table-wrap">
+      <table border="1" cellPadding="8" className="s8-table-2">
         <thead>
-          <tr style={{ background: "#f1f5f9" }}>
+          <tr className="s8-thead-4">
             <th>ID</th>
             <th>Tenant</th>
             <th>State</th>
@@ -532,30 +476,21 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                     <div>
                       <strong>{t.name}</strong>
                     </div>
-                    <code style={{ fontSize: 11, color: "#64748b" }}>{t.id}</code>
+                    <code className="s8-text-14">{t.id}</code>
                   </td>
                   <td>
                     <span
-                      style={{
-                        display: "inline-block",
-                        padding: "2px 8px",
-                        borderRadius: 999,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        background: isDisabled ? "#fee2e2" : "#dcfce7",
-                        color: isDisabled ? "#991b1b" : "#166534",
-                        border: isDisabled ? "1px solid #fca5a5" : "1px solid #86efac",
-                      }}
+                      className={`s8-card-20${isDisabled ? " s8-card-20-on" : ""}`}
                     >
                       {stateLabel}
                     </span>
                     {t.license_expired && (
-                      <div style={{ color: "#b91c1c", fontSize: 11, marginTop: 3 }}>
+                      <div className="s8-text-15">
                         License finished / 0 active seats
                       </div>
                     )}
                     {t.over_capacity > 0 && (
-                      <div style={{ color: "#b91c1c", fontSize: 11, fontWeight: 700, marginTop: 3 }}>
+                      <div className="s8-text-16">
                         Over seat limit by {t.over_capacity}
                       </div>
                     )}
@@ -569,7 +504,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                     <button
                       type="button"
                       onClick={() => openSeatBlockEditor(t)}
-                      style={{ marginRight: 6, padding: "4px 8px", borderRadius: 6, cursor: "pointer" }}
+                      className="s8-btn-21"
                     >
                       + Add Seat Block
                     </button>
@@ -578,7 +513,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                     <button
                       type="button"
                       onClick={() => handleToggleTenantState(t)}
-                      style={{ marginRight: 6, padding: "4px 8px", borderRadius: 6, cursor: "pointer" }}
+                      className="s8-btn-21"
                     >
                       {isDisabled ? "Enable Tenant" : "Disable Tenant"}
                     </button>
@@ -587,7 +522,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                       <button
                         type="button"
                         onClick={() => handleDeleteTenant(t.id)}
-                        style={{ marginRight: 6, padding: "4px 8px", borderRadius: 6, color: "#991b1b", cursor: "pointer" }}
+                        className="s8-btn-22"
                       >
                         Delete
                       </button>
@@ -595,7 +530,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                     <button
                       type="button"
                       onClick={() => setExpandedTenantId((cur) => (cur === t.id ? null : t.id))}
-                      style={{ padding: "4px 8px", borderRadius: 6, cursor: "pointer" }}
+                      className="s8-btn-23"
                     >
                       {expandedTenantId === t.id ? "Hide History" : "History"}
                     </button>
@@ -603,19 +538,14 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                 </tr>
                 {expandedTenantId === t.id && (
                   <tr>
-                    <td colSpan="6" style={{ background: "#f8fafc" }}>
+                    <td colSpan="6" className="s8-cell-12">
                       <strong>
                         License Blocks & History (ID #{t.numeric_id} — <code>{t.id}</code>)
                       </strong>
                       <table
                         border="1"
                         cellPadding="6"
-                        style={{
-                          width: "100%",
-                          borderCollapse: "collapse",
-                          marginTop: 8,
-                          fontSize: 12,
-                        }}
+                        className="s8-table-3"
                       >
                         <thead>
                           <tr>
@@ -678,6 +608,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
           )}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
