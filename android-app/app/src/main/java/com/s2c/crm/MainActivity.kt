@@ -36,16 +36,17 @@ import java.util.concurrent.Executors
 
 /**
  * Hosts the CRM web app in a WebView. The CRM is unchanged: when it opens a tel: link we place the
- * call natively, remember it, and after the call sync the call-log entry + the dialer's recording.
+ * call natively and remember it. Syncing (call log + the dialer's recording) then runs in a background
+ * WorkManager job, so it works even when this screen is closed.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private val handler = Handler(Looper.getMainLooper())
     private val exec = Executors.newSingleThreadExecutor()
-    private val baseHost: String = Uri.parse(BuildConfig.BASE_URL).host ?: ""
+    private val baseHost: String = Uri.parse(BuildConfig.API_BASE_URL).host ?: ""
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingDial: String? = null
-    private var attempt = 0
+    private var linkAttempt = 0
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
@@ -97,6 +98,10 @@ class MainActivity : AppCompatActivity() {
                     else -> { openExternal(u); true }          // sms:, mailto:, whatsapp:, ...
                 }
             }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                handler.postDelayed({ linkDevice() }, 1500)    // the page may have just signed the user in
+            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
@@ -134,12 +139,13 @@ class MainActivity : AppCompatActivity() {
         })
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(BuildConfig.BASE_URL + "/portal")
+        else web.loadUrl(BuildConfig.API_BASE_URL + "/portal")
 
-        if (!Store.setupSeen(this)) {
-            Store.markSetupSeen(this)
+        // Permissions + recordings folder are required for sync: show setup until they are done.
+        if (savedInstanceState == null && !Store.setupComplete(this)) {
             startActivity(Intent(this, SetupActivity::class.java))
         }
+        SyncScheduler.ensurePeriodic(this)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -150,9 +156,11 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
-        attempt = 0
+        linkAttempt = 0
         handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ syncNow() }, 2000)   // returning from a call: let the call log settle first
+        handler.postDelayed({ linkDevice() }, 1500)
+        SyncScheduler.now(this, 3)                 // returning from a call: sync what is waiting
+        warnIfAttentionNeeded()
     }
 
     override fun onPause() {
@@ -185,38 +193,60 @@ class MainActivity : AppCompatActivity() {
         try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) { toast("No app found to open this link") }
     }
 
-    // ---------- sync ----------
+    // ---------- linking this phone to the signed-in CRM user ----------
 
     private val tokenJs = "(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);" +
         "if(/^sb-.*-auth-token\$/.test(k)){var v=JSON.parse(localStorage.getItem(k));" +
         "var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token));if(t)return t;}}}catch(e){}return '';})()"
 
-    private fun syncNow() {
-        if (!granted(Manifest.permission.READ_CALL_LOG) || Store.pending(this).length() == 0) return
+    /**
+     * Reads the CRM login once, trades it for this phone's own device token (kept encrypted), and from then on the
+     * background sync uses that token. The website login itself is never copied or refreshed by the app.
+     */
+    private fun linkDevice() {
         web.evaluateJavascript(tokenJs) { raw ->
-            val token = (raw ?: "").trim('"')
-            if (token.isEmpty() || token == "null") { scheduleRetry(); return@evaluateJavascript }   // not signed in yet
+            val jwt = (raw ?: "").trim('"')
+            val sub = if (jwt.isEmpty() || jwt == "null") "" else Jwt.subject(jwt)
+            if (sub.isEmpty()) { retryLink(); return@evaluateJavascript }          // not signed in yet
+            if (Store.deviceToken(this) != null && Store.userId(this) == sub) return@evaluateJavascript   // already linked
             exec.execute {
-                val left = CallSync.run(applicationContext, token)
-                val missing = Store.takeMissing(applicationContext)
-                runOnUiThread {
-                    if (missing > 0) toast("Call saved, but no recording was found. Turn on automatic call recording in your phone's Phone app settings (see S2C CRM > Permissions & setup).")
-                    if (left != 0) scheduleRetry()
-                }
+                val ok = Device.register(applicationContext, jwt, sub)
+                runOnUiThread { if (ok) SyncScheduler.now(this, 0) else retryLink() }
             }
         }
     }
 
-    private fun scheduleRetry() {
-        val waits = longArrayOf(3, 8, 15, 30, 60, 90, 180, 300)
-        if (attempt >= waits.size) return                 // next app resume tries again
-        handler.postDelayed({ syncNow() }, waits[attempt++] * 1000)
+    private fun retryLink() {
+        if (Store.deviceToken(this) != null) return
+        val waits = longArrayOf(5, 15, 30, 60, 120, 300)
+        if (linkAttempt >= waits.size) return                 // the next app resume tries again
+        handler.postDelayed({ linkDevice() }, waits[linkAttempt++] * 1000)
+    }
+
+    private fun warnIfAttentionNeeded() {
+        val n = Store.counts(this)
+        val bad = n[2] + n[3] + n[4]
+        val prefs = getSharedPreferences("s2c", MODE_PRIVATE)
+        if (bad > 0 && prefs.getInt("warnedCount", 0) != bad) {
+            toast("$bad recording${if (bad == 1) "" else "s"} not synced. Open S2C CRM > Recordings sync to retry.")
+        }
+        prefs.edit().putInt("warnedCount", bad).apply()
     }
 
     private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()
 
     /** Exposed to the CRM page as window.S2CApp (only our own site is ever loaded in this WebView). */
     inner class Bridge {
+        @JavascriptInterface
+        fun openSync() {
+            runOnUiThread { startActivity(Intent(this@MainActivity, SyncActivity::class.java)) }
+        }
+
+        @JavascriptInterface
+        fun openSetup() {
+            runOnUiThread { startActivity(Intent(this@MainActivity, SetupActivity::class.java)) }
+        }
+
         @JavascriptInterface
         fun saveBase64(name: String, mime: String, b64: String) {
             try {

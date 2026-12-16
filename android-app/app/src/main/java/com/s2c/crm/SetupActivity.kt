@@ -3,6 +3,7 @@ package com.s2c.crm
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -16,20 +17,23 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
-/** One simple screen that explains each permission and lets the user grant it. Reopen from the app icon's long-press menu. */
+/** One simple screen: allow calling + call log, pick the recordings folder, and learn how to turn on auto call recording. */
 class SetupActivity : AppCompatActivity() {
     private lateinit var phoneStatus: TextView
-    private lateinit var audioStatus: TextView
     private lateinit var folderStatus: TextView
+    private lateinit var linkStatus: TextView
 
     private val phonePerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
-    private val audioPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 Store.setRecFolder(this, uri.toString())
-            } catch (e: Exception) { /* ignore */ }
+                SyncScheduler.now(this, 0)                       // anything waiting for a folder can sync now
+                checkFolder(uri)
+            } catch (e: Exception) {
+                folderStatus.text = "Could not keep access to that folder. Please choose it again."
+            }
         }
         refresh()
     }
@@ -49,38 +53,47 @@ class SetupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val grey = 0xFF475569.toInt()
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(28))
         }
-        phoneStatus = text("", 14f); audioStatus = text("", 14f); folderStatus = text("", 14f)
+        phoneStatus = text("", 14f); folderStatus = text("", 14f); linkStatus = text("", 14f)
 
         col.addView(text("Set up S2C CRM", 24f, true))
-        col.addView(text("Grant these so calls can be placed and your call history and recordings sync to the CRM. " +
-            "Only calls you make from this app are uploaded. You can change any of this later in phone Settings.", 14f, color = 0xFF475569.toInt()))
+        col.addView(text("Do these steps once so your calls and their recordings sync to the CRM automatically, even when the app is closed. " +
+            "Only calls you place from this app are uploaded.", 14f, color = grey))
 
-        col.addView(text("1. Calling and call log", 17f, true))
-        col.addView(text("Lets the app place the call when you tap Call and read the result (time, duration).", 13f, color = 0xFF475569.toInt()))
+        col.addView(text("1. Calling, call log and call state", 17f, true))
+        col.addView(text("Lets the app place the call, read the result (time, duration) and notice when a call ends so it can start syncing.", 13f, color = grey))
         col.addView(phoneStatus)
-        col.addView(button("Allow calling and call log") {
-            phonePerms.launch(arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG))
+        col.addView(button("Allow") {
+            phonePerms.launch(arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE))
         })
 
-        col.addView(text("2. Access to recordings", 17f, true))
-        col.addView(text("Lets the app find the call recording your phone's dialer saved, so it can be attached to the lead.", 13f, color = 0xFF475569.toInt()))
-        col.addView(audioStatus)
-        col.addView(button("Allow audio access") { audioPerm.launch(audioPermission()) })
-
-        col.addView(text("3. Recordings folder (only if needed)", 17f, true))
-        col.addView(text("If recordings do not sync after step 2, choose the folder where your phone saves call recordings (often Recordings/Call, Call, or MIUI/sound_recorder/call_rec).", 13f, color = 0xFF475569.toInt()))
+        col.addView(text("2. Choose your call recordings folder", 17f, true))
+        col.addView(text("Select the folder where your phone's Phone app saves call recordings. The app can read ONLY this folder, nothing else on your phone. " +
+            "Tip: open your Files app, search for \"call\" or \"recordings\" and note the folder; common places are Recordings/Call, Call, " +
+            "Music/Recordings/Call Recordings or MIUI/sound_recorder/call_rec. On the next screen open that folder and tap \"Use this folder\".", 13f, color = grey))
         col.addView(folderStatus)
         col.addView(button("Choose recordings folder") { pickFolder.launch(null) })
 
-        col.addView(text("4. Turn on AUTOMATIC call recording (one time)", 17f, true))
-        col.addView(text("Android does not let any app start or stop recording. So recording starts by itself only if you switch on auto-record in your phone's own Phone app, once: Phone > Settings > Call recording (Samsung: Phone > Settings > Record calls > Auto record calls) and choose \"All calls\". After that every call made from this app is recorded automatically. Some phones play a \"call is being recorded\" announcement; that is set by the phone maker and cannot be changed by this app. Not every phone or region offers recording.", 13f, color = 0xFF475569.toInt()))
+        col.addView(text("3. Turn on AUTOMATIC call recording (one time)", 17f, true))
+        col.addView(text("Since Android 10 the phone system does not allow any app to record phone calls (apps that try need risky \"accessibility\" access, " +
+            "and banking / UPI apps then refuse to work). So this app never records. Instead, switch on the recording feature of your phone's own Phone app, once: " +
+            "Phone > Settings > Call recording (Samsung: Phone > Settings > Record calls > Auto record calls) and choose \"All calls\". " +
+            "After that, this app finds every recording by itself right after the call ends and uploads it to the lead. " +
+            "Some phones announce \"this call is being recorded\"; that is set by the phone maker. Not every phone or region offers call recording.", 13f, color = grey))
         col.addView(button("Open phone dialer") { startActivity(Intent(Intent.ACTION_DIAL)) })
 
-        col.addView(text("Permissions stuck on \"denied\"?", 15f, true))
+        col.addView(text("Account link", 17f, true))
+        col.addView(linkStatus)
+
+        col.addView(text("Recordings sync", 17f, true))
+        col.addView(text("See which recordings are synced, and retry any that failed.", 13f, color = grey))
+        col.addView(button("Open Recordings sync") { startActivity(Intent(this, SyncActivity::class.java)) })
+
+        col.addView(text("Permission stuck on \"denied\"?", 15f, true))
         col.addView(button("Open app settings") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
         })
@@ -103,10 +116,29 @@ class SetupActivity : AppCompatActivity() {
 
     override fun onResume() { super.onResume(); refresh() }
 
+    /** Looks inside the picked folder so a wrong choice is noticed straight away. */
+    private fun checkFolder(uri: Uri) {
+        folderStatus.text = "Checking folder..."
+        Thread {
+            val files = RecordingFinder.listAudio(applicationContext, uri, 2, 3000)
+            val msg = if (files.isEmpty())
+                "Folder saved, but no audio files were found in it yet. If this is not where your phone saves call recordings, choose the folder again."
+            else
+                "Folder selected ✓  (${files.size} audio file${if (files.size == 1) "" else "s"} found)"
+            runOnUiThread { folderStatus.text = msg }
+        }.start()
+    }
+
     private fun refresh() {
-        val phoneOk = granted(Manifest.permission.CALL_PHONE) && granted(Manifest.permission.READ_CALL_LOG)
+        val phoneOk = granted(Manifest.permission.CALL_PHONE) &&
+            granted(Manifest.permission.READ_CALL_LOG) && granted(Manifest.permission.READ_PHONE_STATE)
         phoneStatus.text = if (phoneOk) "Status: allowed ✓" else "Status: not allowed yet"
-        audioStatus.text = if (granted(audioPermission())) "Status: allowed ✓" else "Status: not allowed yet"
-        folderStatus.text = if (Store.recFolder(this) != null) "Status: folder selected ✓" else "Status: not set (optional)"
+        val tree = Store.recFolder(this)
+        if (tree == null) folderStatus.text = "Status: required - not chosen yet"
+        else if (!RecordingFinder.hasAccess(this, Uri.parse(tree))) folderStatus.text = "Status: access was lost - please choose the folder again"
+        else if (folderStatus.text.isNullOrEmpty() || folderStatus.text.startsWith("Status:")) folderStatus.text = "Status: folder selected ✓"
+        linkStatus.text = if (Store.deviceToken(this) != null)
+            "Status: linked ✓ (${Build.MANUFACTURER} ${Build.MODEL})"
+        else "Status: not linked yet - open the CRM and sign in; it links automatically."
     }
 }
