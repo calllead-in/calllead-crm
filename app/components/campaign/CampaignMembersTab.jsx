@@ -259,74 +259,49 @@ export default function CampaignMembersTab({
     }
   }
 
+  const busy = distributing || savingUserId !== null;
+
   return (
-    <div
-      style={{
-        padding: 16,
-        border: "1px solid #cbd5e1",
-        borderRadius: 10,
-        background: "#ffffff",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-          marginBottom: 14,
-        }}
-      >
+    <section className="ss-panel" aria-busy={busy}>
+      <div className="mb-head">
         <div>
-          <h4 style={{ margin: 0 }}>
-            Members ({allocatableAssignedMemberIds.length} of{" "}
-            {allocatableUsers.length} assignable users mapped to{" "}
-            {campaign?.name || "project"})
+          <h4 className="mb-title">
+            Members ({allocatableAssignedMemberIds.length} of {allocatableUsers.length} assignable
+            users mapped to {campaign?.name || "project"})
           </h4>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-            Pending leads in project:{" "}
-            <strong>{pendingCallLeads.length}</strong>. Use each member&apos;s{" "}
-            <strong>User ID</strong> in CSV/API <code>user_id</code> assignment.
+          <div className="ss-hint">
+            Pending leads in project: <strong>{pendingCallLeads.length}</strong>. Use each
+            member&apos;s <strong>User ID</strong> in CSV/API <code>user_id</code> assignment.
             {!isFullHierarchyAdmin && (
               <span>
                 {" "}
-                As campaign creator/lead, you have access by default and can add team
-                members below you in your hierarchy.
+                As campaign creator/lead, you have access by default and can add team members below
+                you in your hierarchy.
               </span>
             )}
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="mb-tools">
           <input
+            className="cp-input"
+            type="search"
             placeholder="Search by user ID, name, email, role..."
+            aria-label="Search members"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              minWidth: 240,
-            }}
           />
           {canManageCampaign && (
             <button
               type="button"
-              disabled={distributing || allocatableAssignedMemberIds.length === 0}
+              className="cp-btn cp-btn--primary"
+              disabled={busy || allocatableAssignedMemberIds.length === 0}
               onClick={handleDistributePendingLeads}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 6,
-                border: "1px solid #047857",
-                background: "#059669",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor:
-                  allocatableAssignedMemberIds.length === 0
-                    ? "not-allowed"
-                    : "pointer",
-              }}
+              title={
+                allocatableAssignedMemberIds.length === 0
+                  ? "Add at least one member to this campaign first"
+                  : undefined
+              }
             >
               {distributing
                 ? "Distributing..."
@@ -336,130 +311,108 @@ export default function CampaignMembersTab({
         </div>
       </div>
 
-      <table
-        border="1"
-        cellPadding="8"
-        style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
-      >
-        <thead>
-          <tr style={{ background: "#f8fafc" }}>
-            <th>User ID</th>
-            <th>User</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Assigned Leads</th>
-            <th>Transfer Before Remove</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredUsers.map((u) => {
-            const isAllocatable = canRoleBeAllocatedLeads(u?.role);
-            const isSelf = String(u.id) === String(profile?.id);
-            const isAssigned = isAllocatable && assignedMemberIds.has(u.id);
-            const canToggleThisUser = canModifyUserMembership(u);
-            const userLeadCount = (campaignLeads || []).filter(
-              (l) => String(l.assigned_to) === String(u.id)
-            ).length;
-            const otherMembers = allocatableUsers.filter(
-              (other) =>
-                String(other.id) !== String(u.id) &&
-                assignedMemberIds.has(other.id)
-            );
+      <div className="ss-tablewrap">
+        <table className="ss-table">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Assigned Leads</th>
+              <th>Transfer Before Remove</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredUsers.map((u) => {
+              const isAllocatable = canRoleBeAllocatedLeads(u?.role);
+              const isSelf = String(u.id) === String(profile?.id);
+              const isAssigned = isAllocatable && assignedMemberIds.has(u.id);
+              const canToggleThisUser = canModifyUserMembership(u);
+              const userLeadCount = (campaignLeads || []).filter(
+                (l) => String(l.assigned_to) === String(u.id)
+              ).length;
+              const otherMembers = allocatableUsers.filter(
+                (other) =>
+                  String(other.id) !== String(u.id) && assignedMemberIds.has(other.id)
+              );
+              const rowSaving = savingUserId === u.id;
 
-            return (
-              <tr
-                key={u.id}
-                style={{ background: isAssigned ? "#f0fdf4" : "#ffffff" }}
-              >
-                <td>
-                  <code>{u.user_id || "—"}</code>
-                </td>
-                <td>
-                  <strong>{u.full_name || u.email}</strong>
-                  {isSelf && !isFullHierarchyAdmin && (
-                    <span
-                      style={{
-                        marginLeft: 6,
-                        fontSize: 11,
-                        color: "#047857",
-                        fontWeight: 600,
-                      }}
-                    >
-                      (Default Access)
-                    </span>
-                  )}
-                </td>
-                <td>{u.email}</td>
-                <td>
-                  <code>{u.role}</code>
-                </td>
-                <td>
-                  <strong>{userLeadCount}</strong>
-                </td>
-                <td>
-                  {isAssigned && userLeadCount > 0 ? (
-                    <select
-                      value={transferTargetByUser[u.id] || ""}
-                      onChange={(e) =>
-                        setTransferTargetByUser((prev) => ({
-                          ...prev,
-                          [u.id]: e.target.value,
-                        }))
-                      }
-                      style={{ padding: "4px 6px", borderRadius: 6 }}
-                    >
-                      <option value="">-- Transfer to member --</option>
-                      {otherMembers.map((om) => (
-                        <option key={om.id} value={om.id}>
-                          {om.full_name || om.email} ({om.user_id || "—"})
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td>
-                  {!isAllocatable ? (
-                    <span style={{ color: "#94a3b8", fontSize: 12 }}>—</span>
-                  ) : !canToggleThisUser ? (
-                    <span style={{ color: "#64748b", fontSize: 12 }}>
-                      {isAssigned ? "Active" : "View Only"}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={savingUserId === u.id}
-                      onClick={() => handleRemoveOrToggleMember(u, isAssigned)}
-                      style={{
-                        padding: "5px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        background: isAssigned ? "#ffffff" : "#2563eb",
-                        color: isAssigned ? "#0f172a" : "#ffffff",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {savingUserId === u.id
-                        ? "Saving..."
-                        : isAssigned
-                        ? "Remove"
-                        : "+ Add to Campaign"}
-                    </button>
-                  )}
+              return (
+                <tr key={u.id} className={isAssigned ? "mb-on" : undefined}>
+                  <td data-label="User ID">
+                    <code>{u.user_id || "—"}</code>
+                  </td>
+                  <td data-label="User">
+                    <strong>{u.full_name || u.email}</strong>
+                    {isSelf && !isFullHierarchyAdmin && (
+                      <span className="mb-self">(Default Access)</span>
+                    )}
+                  </td>
+                  <td data-label="Email">{u.email}</td>
+                  <td data-label="Role">
+                    <code>{u.role}</code>
+                  </td>
+                  <td data-label="Assigned Leads">
+                    <span className="mb-leads">{userLeadCount}</span>
+                  </td>
+                  <td data-label="Transfer Before Remove">
+                    {isAssigned && userLeadCount > 0 ? (
+                      <select
+                        className="cp-select"
+                        aria-label={`Transfer leads of ${u.full_name || u.email} to`}
+                        disabled={busy}
+                        value={transferTargetByUser[u.id] || ""}
+                        onChange={(e) =>
+                          setTransferTargetByUser((prev) => ({
+                            ...prev,
+                            [u.id]: e.target.value,
+                          }))
+                        }
+                      >
+                        <option value="">-- Transfer to member --</option>
+                        {otherMembers.map((om) => (
+                          <option key={om.id} value={om.id}>
+                            {om.full_name || om.email} ({om.user_id || "—"})
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td data-label="Action">
+                    {!isAllocatable ? (
+                      <span className="mb-muted">—</span>
+                    ) : !canToggleThisUser ? (
+                      <span className="mb-muted">{isAssigned ? "Active" : "View Only"}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`cp-btn mb-act ss-btn-sm${isAssigned ? "" : " cp-btn--primary"}`}
+                        disabled={busy}
+                        onClick={() => handleRemoveOrToggleMember(u, isAssigned)}
+                      >
+                        {rowSaving ? "Saving..." : isAssigned ? "Remove" : "+ Add to Campaign"}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {filteredUsers.length === 0 && (
+              <tr className="ss-tr-plain">
+                <td colSpan="7" className="ss-empty-row">
+                  {search.trim()
+                    ? "No users match your search."
+                    : "No team users available for this campaign yet."}
                 </td>
               </tr>
-            );
-          })}
-          {filteredUsers.length === 0 && (
-            <tr>
-              <td colSpan="7">No users match your search.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
