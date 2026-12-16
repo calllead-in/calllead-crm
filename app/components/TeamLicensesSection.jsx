@@ -426,69 +426,31 @@ export default function TeamLicensesSection({
   }
 
   return (
-    <section style={{ display: "grid", gap: 16 }}>
+    <section className="s8-section">
       {/* Seat Capacity & Actions Bar */}
       <div
-        style={{
-          padding: "16px 20px",
-          borderRadius: 12,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-          display: "grid",
-          gap: 12,
-        }}
+        className="s8-card-14"
       >
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-          }}
+          className="s8-bar-2"
         >
           <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              flexWrap: "wrap",
-            }}
+            className="s8-row-7"
           >
-            <h3 style={{ margin: 0, fontSize: 17 }}>Team &amp; Licenses</h3>
+            <h3 className="s8-heading-4">Team &amp; Licenses</h3>
             <span
-              style={{
-                padding: "4px 10px",
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 700,
-                background: availableSeats > 0 ? "#dcfce7" : "#fee2e2",
-                color: availableSeats > 0 ? "#166534" : "#991b1b",
-              }}
+              className={`s8-text-10${availableSeats > 0 ? " s8-text-10-on" : ""}`}
             >
               {`${availableSeats} available of ${totalSeats} team licenses (Tenant Admin free)`}
             </span>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div className="s8-row-2">
             <button
               type="button"
               disabled={hasZeroLicense}
               onClick={() => setShowCreateForm((v) => !v)}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 8,
-                border: "1px solid #1d4ed8",
-                background: hasZeroLicense
-                  ? "#94a3b8"
-                  : showCreateForm
-                  ? "#1e40af"
-                  : "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: hasZeroLicense ? "not-allowed" : "pointer",
-              }}
+              className={`s8-btn-7${hasZeroLicense ? " s8-btn-7-on" : ""}`} style={{ "--s8-background": hasZeroLicense ? "#94a3b8" : showCreateForm ? "#1e40af" : "#2563eb" }}
             >
               {showCreateForm ? "Close User Form" : "+ Add User"}
             </button>
@@ -496,16 +458,7 @@ export default function TeamLicensesSection({
             <button
               type="button"
               onClick={() => setShowLicenseHistory((v) => !v)}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
-                color: "#0f172a",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: "pointer",
-              }}
+              className="s8-btn-8"
             >
               {showLicenseHistory ? "Hide License History" : "License History"}
             </button>
@@ -514,15 +467,7 @@ export default function TeamLicensesSection({
 
         {hasZeroLicense && (
           <div
-            style={{
-              padding: "10px 12px",
-              borderRadius: 8,
-              background: "#fef2f2",
-              border: "1px solid #fecaca",
-              color: "#991b1b",
-              fontSize: 12,
-              fontWeight: 600,
-            }}
+            className="s8-card-15"
           >
             0 licenses active: only Tenant Admin is available. Please go to the{" "}
             <strong>Payment</strong> tab to add a license.
@@ -531,60 +476,34 @@ export default function TeamLicensesSection({
 
         {(
           <div
-            style={{
-              height: 8,
-              borderRadius: 999,
-              background: "#e2e8f0",
-              overflow: "hidden",
-            }}
+            className="s8-div"
           >
             <div
-              style={{
-                width: `${usagePct}%`,
-                height: "100%",
-                background: usagePct >= 100 ? "#dc2626" : "#2563eb",
-                transition: "width 0.2s ease",
-              }}
+              className={`s8-div-2${usagePct >= 100 ? " s8-div-2-on" : ""}`} style={{ "--s8-width": `${usagePct}%` }}
             />
           </div>
         )}
 
         {showLicenseHistory && (
           <div
-            style={{
-              marginTop: 4,
-              padding: 12,
-              borderRadius: 8,
-              background: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              display: "grid",
-              gap: 8,
-              fontSize: 12,
-            }}
+            className="s8-card-16"
           >
             <strong>Recent License Periods ({licenseHistory.length})</strong>
             {licenseHistory.length === 0 ? (
-              <span style={{ color: "#64748b" }}>
+              <span className="s8-text-11">
                 No license periods recorded yet.
               </span>
             ) : (
               licenseHistory.map((lp, i) => (
                 <div
                   key={lp.id || i}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: 8,
-                    paddingBottom: 6,
-                    borderBottom: "1px solid #e2e8f0",
-                  }}
+                  className="s8-bar-5"
                 >
                   <span>
                     <strong>+{lp.seat_count ?? lp.seats_added ?? 0} seats</strong>{" "}
                     — {lp.reason || "License allocation"}
                   </span>
-                  <span style={{ color: "#475569" }}>
+                  <span className="s8-text-12">
                     {lp.starts_at
                       ? new Date(lp.starts_at).toLocaleDateString()
                       : "—"}{" "}
@@ -604,28 +523,17 @@ export default function TeamLicensesSection({
       {showCreateForm && !hasZeroLicense && (
         <form
           onSubmit={handleCreateUser}
-          style={{
-            padding: 20,
-            borderRadius: 12,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            display: "grid",
-            gap: 14,
-          }}
+          className="s8-card-17"
         >
-          <h4 style={{ margin: 0, fontSize: 15 }}>
+          <h4 className="s8-heading-5">
             Create Team Member (RBAC &amp; Telephony)
           </h4>
 
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: 12,
-            }}
+            className="s8-grid-3"
           >
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               User ID *
               <input
@@ -636,16 +544,12 @@ export default function TeamLicensesSection({
                   setNewUserForm((f) => ({ ...f, user_id: e.target.value }))
                 }
                 required
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-6"
               />
             </label>
 
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               Full Name *
               <input
@@ -656,16 +560,12 @@ export default function TeamLicensesSection({
                   setNewUserForm((f) => ({ ...f, full_name: e.target.value }))
                 }
                 required
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-6"
               />
             </label>
 
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               Email (Gmail / Official allowed) *
               <input
@@ -676,16 +576,12 @@ export default function TeamLicensesSection({
                   setNewUserForm((f) => ({ ...f, email: e.target.value }))
                 }
                 required
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-6"
               />
             </label>
 
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               Password *
               <input
@@ -698,16 +594,12 @@ export default function TeamLicensesSection({
                 }
                 minLength={6}
                 required
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-6"
               />
             </label>
 
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               Role *
               <select
@@ -719,12 +611,7 @@ export default function TeamLicensesSection({
                     reports_to: "",
                   }))
                 }
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#fff",
-                }}
+                className="s8-control-7"
               >
                 <option value="agent">agent</option>
                 <option value="team_leader">team_leader</option>
@@ -733,7 +620,7 @@ export default function TeamLicensesSection({
             </label>
 
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               Reports To
               <select
@@ -741,12 +628,7 @@ export default function TeamLicensesSection({
                 onChange={(e) =>
                   setNewUserForm((f) => ({ ...f, reports_to: e.target.value }))
                 }
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#fff",
-                }}
+                className="s8-control-7"
               >
                 {createHierarchyOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -757,7 +639,7 @@ export default function TeamLicensesSection({
             </label>
 
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               Telephony Option *
               <select
@@ -768,12 +650,7 @@ export default function TeamLicensesSection({
                     telephony_type: e.target.value,
                   }))
                 }
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#fff",
-                }}
+                className="s8-control-7"
               >
                 <option value="mobile">mobile (Phone optional)</option>
                 <option value="simple2call">simple2call (Phone required)</option>
@@ -781,7 +658,7 @@ export default function TeamLicensesSection({
             </label>
 
             <label
-              style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+              className="s8-label"
             >
               Phone Number{" "}
               {newUserForm.telephony_type === "simple2call"
@@ -798,11 +675,7 @@ export default function TeamLicensesSection({
                   }))
                 }
                 required={newUserForm.telephony_type === "simple2call"}
-                style={{
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-6"
               />
             </label>
           </div>
@@ -811,15 +684,7 @@ export default function TeamLicensesSection({
             <button
               type="submit"
               disabled={creatingUser || availableSeats <= 0}
-              style={{
-                padding: "9px 16px",
-                borderRadius: 7,
-                border: "1px solid #15803d",
-                background: "#16a34a",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
+              className="s8-btn-9"
             >
               {creatingUser ? "Creating..." : "Create User"}
             </button>
@@ -829,61 +694,23 @@ export default function TeamLicensesSection({
 
       {/* Users Table */}
       <div
-        style={{
-          padding: 20,
-          borderRadius: 12,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-          display: "grid",
-          gap: 14,
-        }}
+        className="s8-card-17"
       >
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
+          className="s8-bar-4"
         >
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="s8-row-8">
             <button
               type="button"
               onClick={() => setUserFilterTab("active")}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border:
-                  userFilterTab === "active"
-                    ? "1px solid #0f172a"
-                    : "1px solid #cbd5e1",
-                background: userFilterTab === "active" ? "#0f172a" : "#f8fafc",
-                color: userFilterTab === "active" ? "#ffffff" : "#334155",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className={`s8-btn-10${userFilterTab === "active" ? " s8-btn-10-on" : ""}`}
             >
               Active Users ({activeUsers.length})
             </button>
             <button
               type="button"
               onClick={() => setUserFilterTab("disabled")}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border:
-                  userFilterTab === "disabled"
-                    ? "1px solid #0f172a"
-                    : "1px solid #cbd5e1",
-                background:
-                  userFilterTab === "disabled" ? "#0f172a" : "#f8fafc",
-                color: userFilterTab === "disabled" ? "#ffffff" : "#334155",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className={`s8-btn-10${userFilterTab === "disabled" ? " s8-btn-10-on" : ""}`}
             >
               Disabled Users ({disabledUsers.length})
             </button>
@@ -898,45 +725,32 @@ export default function TeamLicensesSection({
             placeholder="Search by name, user ID, email, role..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              fontSize: 12,
-              minWidth: 230,
-            }}
+            className="s8-control-8"
           />
         </div>
 
-        <div style={{ overflowX: "auto" }}>
+        <div className="s8-scroll">
           <table
-            style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              fontSize: 13,
-            }}
+            className="s8-table-2"
           >
             <thead>
               <tr
-                style={{
-                  borderBottom: "1px solid #e2e8f0",
-                  textAlign: "left",
-                }}
+                className="s8-thead-2"
               >
-                <th style={{ padding: "8px 10px" }}>User ID</th>
-                <th style={{ padding: "8px 10px" }}>Name</th>
-                <th style={{ padding: "8px 10px" }}>Email</th>
-                <th style={{ padding: "8px 10px" }}>Role</th>
-                <th style={{ padding: "8px 10px" }}>Reports To</th>
-                <th style={{ padding: "8px 10px" }}>Telephony &amp; Phone</th>
-                <th style={{ padding: "8px 10px" }}>Status</th>
-                <th style={{ padding: "8px 10px" }}>Actions</th>
+                <th className="s8-cell-7">User ID</th>
+                <th className="s8-cell-7">Name</th>
+                <th className="s8-cell-7">Email</th>
+                <th className="s8-cell-7">Role</th>
+                <th className="s8-cell-7">Reports To</th>
+                <th className="s8-cell-7">Telephony &amp; Phone</th>
+                <th className="s8-cell-7">Status</th>
+                <th className="s8-cell-7">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ padding: 14, color: "#64748b" }}>
+                  <td colSpan={8} className="s8-cell-8">
                     No users found in this view.
                   </td>
                 </tr>
@@ -954,22 +768,15 @@ export default function TeamLicensesSection({
                   return (
                     <tr
                       key={u.id}
-                      style={{
-                        borderBottom: "1px solid #f1f5f9",
-                        verticalAlign: "top",
-                      }}
+                      className="s8-thead-3"
                     >
                       <td
-                        style={{
-                          padding: "8px 10px",
-                          fontFamily: "monospace",
-                          fontSize: 12,
-                        }}
+                        className="s8-cell-9"
                       >
                         {u.user_id || "—"}
                       </td>
 
-                      <td style={{ padding: "8px 10px", fontWeight: 600 }}>
+                      <td className="s8-cell-10">
                         {isEditing ? (
                           <input
                             type="text"
@@ -980,23 +787,18 @@ export default function TeamLicensesSection({
                                 full_name: e.target.value,
                               }))
                             }
-                            style={{
-                              padding: "4px 6px",
-                              borderRadius: 5,
-                              border: "1px solid #cbd5e1",
-                              fontSize: 12,
-                            }}
+                            className="s8-control-9"
                           />
                         ) : (
                           u.full_name || "—"
                         )}
                       </td>
 
-                      <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                      <td className="s8-cell-11">
                         {u.email}
                       </td>
 
-                      <td style={{ padding: "8px 10px" }}>
+                      <td className="s8-cell-7">
                         {isEditing && !protectedAdmin ? (
                           <select
                             value={editForm.role}
@@ -1007,13 +809,7 @@ export default function TeamLicensesSection({
                                 reports_to: "",
                               }))
                             }
-                            style={{
-                              padding: "4px 6px",
-                              borderRadius: 5,
-                              border: "1px solid #cbd5e1",
-                              fontSize: 12,
-                              background: "#fff",
-                            }}
+                            className="s8-control-10"
                           >
                             <option value="agent">agent</option>
                             <option value="team_leader">team_leader</option>
@@ -1032,20 +828,14 @@ export default function TeamLicensesSection({
                           </select>
                         ) : (
                           <span
-                            style={{
-                              padding: "2px 8px",
-                              borderRadius: 999,
-                              background: "#f1f5f9",
-                              fontSize: 11,
-                              fontWeight: 700,
-                            }}
+                            className="s8-span"
                           >
                             {u.role === "noc" ? "NOC (Support Team)" : u.role}
                           </span>
                         )}
                       </td>
 
-                      <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                      <td className="s8-cell-11">
                         {isEditing ? (
                           <select
                             value={editForm.reports_to}
@@ -1055,13 +845,7 @@ export default function TeamLicensesSection({
                                 reports_to: e.target.value,
                               }))
                             }
-                            style={{
-                              padding: "4px 6px",
-                              borderRadius: 5,
-                              border: "1px solid #cbd5e1",
-                              fontSize: 12,
-                              background: "#fff",
-                            }}
+                            className="s8-control-10"
                           >
                             {editHierarchyOptions.map((opt) => (
                               <option key={opt.value} value={opt.value}>
@@ -1076,9 +860,9 @@ export default function TeamLicensesSection({
                         )}
                       </td>
 
-                      <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                      <td className="s8-cell-11">
                         {isEditing ? (
-                          <div style={{ display: "grid", gap: 4 }}>
+                          <div className="s8-div-3">
                             <select
                               value={editForm.telephony_type}
                               onChange={(e) =>
@@ -1087,12 +871,7 @@ export default function TeamLicensesSection({
                                   telephony_type: e.target.value,
                                 }))
                               }
-                              style={{
-                                padding: "3px 6px",
-                                borderRadius: 5,
-                                border: "1px solid #cbd5e1",
-                                fontSize: 11,
-                              }}
+                              className="s8-control-11"
                             >
                               <option value="mobile">mobile</option>
                               <option value="simple2call">simple2call</option>
@@ -1107,12 +886,7 @@ export default function TeamLicensesSection({
                                 }))
                               }
                               placeholder="Phone"
-                              style={{
-                                padding: "3px 6px",
-                                borderRadius: 5,
-                                border: "1px solid #cbd5e1",
-                                fontSize: 11,
-                              }}
+                              className="s8-control-11"
                             />
                           </div>
                         ) : (
@@ -1127,25 +901,18 @@ export default function TeamLicensesSection({
                         )}
                       </td>
 
-                      <td style={{ padding: "8px 10px" }}>
+                      <td className="s8-cell-7">
                         <span
-                          style={{
-                            padding: "2px 8px",
-                            borderRadius: 999,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: badge.bg,
-                            color: badge.fg,
-                          }}
+                          className="s8-text-13" style={{ "--s8-background": badge.bg, "--s8-color": badge.fg }}
                         >
                           {badge.label}
                         </span>
                       </td>
 
-                      <td style={{ padding: "8px 10px" }}>
-                        <div style={{ display: "grid", gap: 6 }}>
+                      <td className="s8-cell-7">
+                        <div className="s8-div-4">
                           <div
-                            style={{ display: "flex", gap: 4, flexWrap: "wrap" }}
+                            className="s8-row-9"
                           >
                             {isEditing ? (
                               <>
@@ -1153,30 +920,14 @@ export default function TeamLicensesSection({
                                   type="button"
                                   disabled={savingEdit}
                                   onClick={() => handleSaveEditUser(u.id)}
-                                  style={{
-                                    padding: "4px 8px",
-                                    borderRadius: 5,
-                                    border: "1px solid #15803d",
-                                    background: "#16a34a",
-                                    color: "#fff",
-                                    fontSize: 11,
-                                    fontWeight: 700,
-                                    cursor: "pointer",
-                                  }}
+                                  className="s8-btn-11"
                                 >
                                   {savingEdit ? "Saving..." : "Save"}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditingUserId(null)}
-                                  style={{
-                                    padding: "4px 8px",
-                                    borderRadius: 5,
-                                    border: "1px solid #cbd5e1",
-                                    background: "#fff",
-                                    fontSize: 11,
-                                    cursor: "pointer",
-                                  }}
+                                  className="s8-btn-12"
                                 >
                                   Cancel
                                 </button>
@@ -1186,15 +937,7 @@ export default function TeamLicensesSection({
                                 <button
                                   type="button"
                                   onClick={() => startEditingUser(u)}
-                                  style={{
-                                    padding: "4px 8px",
-                                    borderRadius: 5,
-                                    border: "1px solid #cbd5e1",
-                                    background: "#f8fafc",
-                                    fontSize: 11,
-                                    fontWeight: 600,
-                                    cursor: "pointer",
-                                  }}
+                                  className="s8-btn-13"
                                 >
                                   Edit
                                 </button>
@@ -1205,15 +948,7 @@ export default function TeamLicensesSection({
                                       type="button"
                                       disabled={togglingUserId === u.id}
                                       onClick={() => handleToggleUserStatus(u)}
-                                      style={{
-                                        padding: "4px 8px",
-                                        borderRadius: 5,
-                                        border: "1px solid #cbd5e1",
-                                        background: "#fff",
-                                        fontSize: 11,
-                                        fontWeight: 600,
-                                        cursor: "pointer",
-                                      }}
+                                      className="s8-btn-14"
                                     >
                                       {togglingUserId === u.id
                                         ? "..."
@@ -1226,16 +961,7 @@ export default function TeamLicensesSection({
                                       type="button"
                                       disabled={deletingUserId === u.id}
                                       onClick={() => handleDeleteUser(u)}
-                                      style={{
-                                        padding: "4px 8px",
-                                        borderRadius: 5,
-                                        border: "1px solid #fecaca",
-                                        background: "#fef2f2",
-                                        color: "#b91c1c",
-                                        fontSize: 11,
-                                        fontWeight: 600,
-                                        cursor: "pointer",
-                                      }}
+                                      className="s8-btn-15"
                                     >
                                       {deletingUserId === u.id
                                         ? "..."
@@ -1248,11 +974,7 @@ export default function TeamLicensesSection({
                           </div>
 
                           <div
-                            style={{
-                              display: "flex",
-                              gap: 4,
-                              alignItems: "center",
-                            }}
+                            className="s8-row-6"
                           >
                             <input
                               type="password"
@@ -1273,28 +995,13 @@ export default function TeamLicensesSection({
                                   [u.id]: e.target.value,
                                 }))
                               }
-                              style={{
-                                padding: "3px 6px",
-                                borderRadius: 5,
-                                border: "1px solid #cbd5e1",
-                                fontSize: 11,
-                                width: 105,
-                              }}
+                              className="s8-control-12"
                             />
                             <button
                               type="button"
                               disabled={resettingUserId === u.id}
                               onClick={() => handleResetPassword(u)}
-                              style={{
-                                padding: "3px 7px",
-                                borderRadius: 5,
-                                border: "1px solid #93c5fd",
-                                background: "#eff6ff",
-                                color: "#1d4ed8",
-                                fontSize: 11,
-                                fontWeight: 600,
-                                cursor: "pointer",
-                              }}
+                              className="s8-btn-16"
                             >
                               {resettingUserId === u.id ? "..." : "Reset PW"}
                             </button>
