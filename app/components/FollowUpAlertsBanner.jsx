@@ -206,49 +206,18 @@ export default function FollowUpAlertsBanner({
   if (!drawerOpen) {
     return (
       <div
-        style={{
-          position: "fixed",
-          right: 18,
-          bottom: 18,
-          zIndex: 1200,
-        }}
+        className="fux-float"
       >
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
           aria-label={`${activeFollowUpLeads.length} follow-up reminders due. Click to view`}
           title={`${activeFollowUpLeads.length} follow-up(s) due`}
-          style={{
-            position: "relative",
-            width: 34,
-            height: 34,
-            borderRadius: 999,
-            border: "1px solid #f87171",
-            background: "#fef2f2",
-            boxShadow: "0 4px 12px rgba(15, 23, 42, 0.18)",
-            fontSize: 16,
-            lineHeight: 1,
-            cursor: "pointer",
-          }}
+          className="fux-bell"
         >
           🔔
           <span
-            style={{
-              position: "absolute",
-              top: -6,
-              right: -6,
-              minWidth: 18,
-              height: 18,
-              padding: "0 5px",
-              borderRadius: 999,
-              background: "#dc2626",
-              color: "#ffffff",
-              fontSize: 11,
-              fontWeight: 700,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+            className="fux-count"
           >
             {activeFollowUpLeads.length}
           </span>
@@ -261,53 +230,16 @@ export default function FollowUpAlertsBanner({
     <div
       role="region"
       aria-label="Follow-up call reminders"
-      style={{
-        position: "fixed",
-        right: 18,
-        bottom: 18,
-        zIndex: 1200,
-        width: "min(760px, calc(100vw - 36px))",
-        maxHeight: "75vh",
-        overflowY: "auto",
-        boxShadow: "0 12px 32px rgba(15, 23, 42, 0.28)",
-        borderRadius: 10,
-        border: hasDue ? "1px solid #f87171" : "1px solid #f59e0b",
-        background: hasDue ? "#fef2f2" : "#fffbeb",
-        color: "#0f172a",
-        padding: "10px 14px",
-        display: "grid",
-        gap: 10,
-      }}
+      className={`fux-panel${hasDue ? " is-due" : ""}`}
     >
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
+        className="fux-bar-4"
       >
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            flexWrap: "wrap",
-            fontSize: 13,
-          }}
+          className="fux-summary"
         >
           <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              padding: "2px 8px",
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 700,
-              background: hasDue ? "#dc2626" : "#d97706",
-              color: "#ffffff",
-            }}
+            className={`fux-tag${hasDue ? " is-due" : ""}`}
           >
             {hasDue
               ? `${dueNowLeads.length} DUE NOW`
@@ -338,27 +270,13 @@ export default function FollowUpAlertsBanner({
         </div>
 
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            flexWrap: "wrap",
-          }}
+          className="fux-actions"
         >
           {hasDue && typeof onOpenFollowUpLead === "function" && (
             <button
               type="button"
               onClick={() => onOpenFollowUpLead(dueNowLeads[0])}
-              style={{
-                padding: "5px 10px",
-                borderRadius: 6,
-                border: "1px solid #15803d",
-                background: "#16a34a",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="fux-btn-done-2"
             >
               Open Follow-Up Lead
             </button>
@@ -373,16 +291,7 @@ export default function FollowUpAlertsBanner({
                 setTimeout(() => playReminderSound(), 30);
               }
             }}
-            style={{
-              padding: "5px 9px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#334155",
-              fontWeight: 600,
-              fontSize: 11.5,
-              cursor: "pointer",
-            }}
+            className="fux-btn-soft-2"
           >
             {soundEnabled ? "🔔 Sound On" : "🔕 Sound Off"}
           </button>
@@ -390,16 +299,7 @@ export default function FollowUpAlertsBanner({
           <button
             type="button"
             onClick={() => setDrawerOpen((o) => !o)}
-            style={{
-              padding: "5px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#0f172a",
-              fontWeight: 600,
-              fontSize: 11.5,
-              cursor: "pointer",
-            }}
+            className="fux-btn-white-4"
           >
             Minimise
           </button>
@@ -408,16 +308,7 @@ export default function FollowUpAlertsBanner({
             <button
               type="button"
               onClick={handleDismissAllDue}
-              style={{
-                padding: "5px 9px",
-                borderRadius: 6,
-                border: "1px solid #fca5a5",
-                background: "#ffffff",
-                color: "#b91c1c",
-                fontWeight: 600,
-                fontSize: 11.5,
-                cursor: "pointer",
-              }}
+              className="fux-btn-danger"
             >
               Dismiss Due
             </button>
@@ -427,12 +318,7 @@ export default function FollowUpAlertsBanner({
 
       {drawerOpen && (
         <div
-          style={{
-            borderTop: "1px solid rgba(148, 163, 184, 0.35)",
-            paddingTop: 8,
-            display: "grid",
-            gap: 6,
-          }}
+          className="fux-list"
         >
           {activeFollowUpLeads.map((lead) => {
             const fuMs = getFollowUpTimestampMs(lead);
@@ -444,79 +330,44 @@ export default function FollowUpAlertsBanner({
             return (
               <div
                 key={getLeadKey(lead)}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 8,
-                  padding: "7px 10px",
-                  borderRadius: 8,
-                  background: "#ffffff",
-                  border: isDue ? "1px solid #fecaca" : "1px solid #fde68a",
-                  fontSize: 12,
-                }}
+                className={`fux-item${isDue ? " is-due" : ""}`}
               >
                 <div
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                  }}
+                  className="fux-row-3"
                 >
                   <span
-                    style={{
-                      padding: "1px 6px",
-                      borderRadius: 5,
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      background: isDue ? "#fee2e2" : "#fef3c7",
-                      color: isDue ? "#991b1b" : "#92400e",
-                    }}
+                    className={`fux-tag-sm${isDue ? " is-due" : ""}`}
                   >
                     {isDue ? "DUE" : "UPCOMING"}
                   </span>
                   <strong>{lead.name || lead.phone || "Unnamed Lead"}</strong>
                   {lead.disposition && (
-                    <span style={{ color: "#334155" }}>
+                    <span className="fux-text">
                       · {lead.disposition}
                       {secDisp ? ` (${secDisp})` : ""}
                     </span>
                   )}
                   {proj?.name && (
-                    <span style={{ color: "#64748b" }}>· {proj.name}</span>
+                    <span className="fux-muted">· {proj.name}</span>
                   )}
                   {!isAgent && handler && (
-                    <span style={{ color: "#475569" }}>
+                    <span className="fux-subtle">
                       · {handler.full_name || handler.email}
                     </span>
                   )}
                   <span
-                    style={{
-                      color: isDue ? "#b91c1c" : "#92400e",
-                      fontWeight: 600,
-                    }}
+                    className={`fux-when${isDue ? " is-due" : ""}`}
                   >
                     · {fuMs ? new Date(fuMs).toLocaleString() : ""}
                   </span>
                 </div>
 
-                <div style={{ display: "flex", gap: 6 }}>
+                <div className="fux-row-6b">
                   {typeof onOpenFollowUpLead === "function" && (
                     <button
                       type="button"
                       onClick={() => onOpenFollowUpLead(lead)}
-                      style={{
-                        padding: "4px 9px",
-                        borderRadius: 6,
-                        border: "1px solid #15803d",
-                        background: "#16a34a",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: 11.5,
-                        cursor: "pointer",
-                      }}
+                      className="fux-btn-done-3"
                     >
                       Open
                     </button>
@@ -524,15 +375,7 @@ export default function FollowUpAlertsBanner({
                   <button
                     type="button"
                     onClick={() => handleDismissLead(lead)}
-                    style={{
-                      padding: "4px 8px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      background: "#f8fafc",
-                      color: "#475569",
-                      fontSize: 11.5,
-                      cursor: "pointer",
-                    }}
+                    className="fux-btn-soft-3"
                   >
                     Dismiss
                   </button>
