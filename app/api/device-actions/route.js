@@ -27,7 +27,17 @@ export async function GET(req) {
       .eq("user_id", uid).eq("device_type", "mobile").eq("status", "active")
       .gte("last_seen_at", cutoff).order("last_seen_at", { ascending: false }).limit(1);
     const last = rows?.[0]?.last_seen_at || null;
-    return json({ ok: true, mobile_online: Boolean(last), last_seen_at: last });
+    let diagnostic = null;
+    if (!last) {
+      // Why is the phone not "online"? Show the newest mobile session of this user (no secrets).
+      const { data: any } = await supabase
+        .from("user_session_logs").select("status,last_seen_at,logged_in_at,end_reason")
+        .eq("user_id", uid).eq("device_type", "mobile").order("logged_in_at", { ascending: false }).limit(1);
+      diagnostic = any?.[0]
+        ? { newest_mobile_session: any[0], note: "A mobile session exists but is not active or has no heartbeat in the last 3 minutes." }
+        : { newest_mobile_session: null, note: "No mobile session was ever registered for this user. The phone app has not signed in with this build, or it is not reporting device_type=mobile." };
+    }
+    return json({ ok: true, mobile_online: Boolean(last), last_seen_at: last, diagnostic });
   } catch (err) {
     return json({ ok: false, mobile_online: false, error: err?.message || "Status unavailable." }, 200);
   }
