@@ -1068,3 +1068,67 @@ body:has(.s2c-shell) {
   .dl-composer { max-width: none; margin-left: 0; }
   .dl-composer-actions .cp-btn { flex: 1 1 120px; min-height: 40px; }
 }
+
+
+/* ---------- Dialer part 2: active call card (dl-*) ---------- */
+.dl-session { display: grid; gap: 14px; min-width: 0; }
+.dl-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid #bfdbfe; border-radius: var(--s2c-radius); background: #eff6ff; color: #1e3a8a; font-size: 13px; }
+.dl-bar-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.dl-bar-meta { color: #475569; }
+.dl-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.dl-timer { padding: 2px 10px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dl-card { display: grid; gap: 16px; padding: 14px; border: 1px solid var(--s2c-line); border-radius: var(--s2c-radius); background: #fff; box-shadow: var(--s2c-shadow); min-width: 0; }
+.dl-name-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.dl-name { margin: 0; font-size: 20px; font-weight: 700; color: var(--s2c-ink); overflow-wrap: anywhere; }
+.dl-sec { display: grid; gap: 8px; min-width: 0; }
+.dl-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dl-sec-title { font-size: 13.5px; font-weight: 700; color: var(--s2c-ink); }
+.dl-details { border: 1px solid var(--s2c-line); border-radius: 10px; background: #f8fafc; overflow: hidden; }
+.dl-details-title { padding: 10px 14px; border-bottom: 1px solid var(--s2c-line); font-size: 12.5px; font-weight: 700; color: #334155; background: #f1f5f9; }
+.dl-details-body { display: grid; gap: 10px; padding: 14px; font-size: 13px; }
+.dl-kv { display: grid; grid-template-columns: 1fr; gap: 2px 10px; align-items: center; }
+.dl-kv > strong { color: #334155; }
+.dl-kv-val { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.dl-kv-val .cp-input { flex: 1 1 160px; min-width: 0; }
+@media (min-width: 640px) { .dl-kv { grid-template-columns: 150px 1fr; } }
+.dl-link { min-height: 32px; padding: 0 8px; border: 0; background: transparent; color: #2563eb; font-size: 12px; font-weight: 600; text-decoration: underline; }
+.dl-hist { display: grid; gap: 6px; }
+.dl-hist-item { border: 1px solid var(--s2c-line); border-radius: 8px; background: #fff; overflow: hidden; }
+.dl-hist-btn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; background: #f8fafc; text-align: left; font-size: 12.5px; color: #334155; }
+.dl-hist-body { padding: 8px 12px; border-top: 1px solid var(--s2c-line); font-size: 12.5px; color: #475569; overflow-wrap: anywhere; }
+.dl-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--s2c-line); border-radius: 10px; background: #f8fafc; }
+.dl-phone .cp-input { flex: 1 1 180px; min-width: 0; }
+.dl-phone-num { flex: 1 1 100%; font-size: 14px; font-weight: 600; color: var(--s2c-ink); overflow-wrap: anywhere; }
+.dl-phone--alt .dl-phone-num { font-size: 13px; font-weight: 500; color: #334155; }
+@media (min-width: 640px) { .dl-phone-num { flex: 0 1 auto; } }
+.dl-acts--start { justify-content: flex-start; }
+.dl-dialing { font-size: 12px; font-weight: 600; color: #15803d; }
+.dl-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.dl-choice { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--s2c-line-strong); border-radius: 10px; background: #fff; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
+.dl-choice input { width: 18px; height: 18px; flex: none; }
+.dl-choice--on { border-color: #4f46e5; background: var(--s2c-brand-soft); font-weight: 700; color: #3730a3; }
+.dl-label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: #334155; }
+.dl-label .cp-input, .dl-label .cp-select { width: 100%; }
+.dl-fu { display: grid; gap: 10px; padding: 12px; border: 1px solid #fcd34d; border-radius: 10px; background: #fffbeb; }
+.dl-fu .dl-label { color: #92400e; font-weight: 700; }
+.dl-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.dl-quick button { min-height: 36px; padding: 4px 12px; border: 1px solid #fcd34d; border-radius: 999px; background: #fff; color: #92400e; font-size: 12px; font-weight: 700; }
+.dl-quick button:hover { background: #fef3c7; }
+.dl-form { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--s2c-line); border-radius: 10px; background: #f8fafc; }
+.dl-form-name { font-size: 13px; font-weight: 700; color: #334155; }
+.dl-form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .dl-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .dl-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dl-form-wide { grid-column: 1 / -1; display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color: #334155; }
+.dl-radios { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 500; }
+.dl-radios label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.dl-error { padding: 10px 12px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 13px; font-weight: 600; }
+.dl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.dl-actions .cp-btn { min-height: 42px; }
+@media (max-width: 767px) {
+  .dl-card { padding: 12px; }
+  .dl-actions { position: sticky; bottom: 0; z-index: 5; margin: 0 -12px -12px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--s2c-line); border-radius: 0 0 var(--s2c-radius) var(--s2c-radius); background: #fff; box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08); }
+  .dl-actions .cp-btn--primary { flex: 1 1 100%; }
+  .dl-actions .cp-btn { flex: 1 1 calc(50% - 5px); }
+  .dl-bar .cp-btn { width: 100%; }
+}
