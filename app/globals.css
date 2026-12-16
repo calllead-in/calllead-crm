@@ -1034,3 +1034,37 @@ body:has(.s2c-shell) {
 .ss-radios .ss-check { font-weight: 500; }
 .ss-maxw { max-width: 360px; }
 @media (max-width: 639px) { .ss-maxw { max-width: none; } }
+
+
+/* ---------- Dialer part 1: queue table actions + channel composer (dl-*) ---------- */
+.dl-acts { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.dl-acts .pc-ch { min-height: 34px; }
+.dl-call { border-color: #047857; background: #ecfdf5; color: #047857; font-weight: 700; padding: 5px 12px; }
+.dl-call:hover:not(:disabled) { background: #d1fae5; border-color: #047857; }
+.dl-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--s2c-muted); font-weight: 400; }
+.dl-flag { margin-left: 6px; }
+.dl-composer { display: grid; gap: 8px; width: 100%; max-width: 520px; margin: 8px 0 0 auto; padding: 12px; border: 1px solid; border-radius: 10px; text-align: left; }
+.dl-composer--wa { border-color: #86efac; background: #f0fdf4; }
+.dl-composer--sms { border-color: #93c5fd; background: #eff6ff; }
+.dl-composer--email { border-color: #c4b5fd; background: #f5f3ff; }
+.dl-composer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dl-composer-title { font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; }
+.dl-composer--wa .dl-composer-title { color: #166534; }
+.dl-composer--sms .dl-composer-title { color: #1e40af; }
+.dl-composer--email .dl-composer-title { color: #5b21b6; }
+.dl-x { flex: none; min-width: 36px; border: 0; border-radius: 8px; background: transparent; color: #475569; font-size: 14px; font-weight: 700; }
+.dl-x:hover { background: rgba(15, 23, 42, 0.06); }
+.dl-field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: #334155; }
+.dl-composer .cp-input, .dl-composer .cp-select, .dl-composer .ss-textarea { width: 100%; background: #fff; font-size: 13px; }
+.dl-composer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dl-send { color: #fff; font-weight: 700; }
+.dl-composer--wa .dl-send { background: #16a34a; border-color: #15803d; }
+.dl-composer--sms .dl-send { background: #2563eb; border-color: #1d4ed8; }
+.dl-composer--email .dl-send { background: #7c3aed; border-color: #6d28d9; }
+.dl-send:hover:not(:disabled) { filter: brightness(0.92); color: #fff; }
+@media (max-width: 767px) {
+  .dl-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); width: 100%; }
+  .dl-acts .cp-btn, .dl-acts .pc-ch { min-height: 40px; }
+  .dl-composer { max-width: none; margin-left: 0; }
+  .dl-composer-actions .cp-btn { flex: 1 1 120px; min-height: 40px; }
+}
