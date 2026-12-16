@@ -16,30 +16,6 @@ import {
   toLocalDateTimeInputValue,
 } from "@/lib/prospectHelpers";
 
-const filterInputStyle = {
-  width: "100%",
-  marginTop: 5,
-  padding: "7px 10px",
-  borderRadius: 7,
-  border: "1px solid #cbd5e1",
-  background: "#ffffff",
-  color: "#0f172a",
-  fontSize: 12.5,
-  boxSizing: "border-box",
-};
-
-const readOnlyInfoStyle = {
-  width: "100%",
-  marginTop: 5,
-  padding: "7px 10px",
-  borderRadius: 7,
-  border: "1px solid #e2e8f0",
-  background: "#f8fafc",
-  color: "#334155",
-  fontSize: 12.5,
-  boxSizing: "border-box",
-};
-
 export default function ProspectEditForm({
   session,
   profile,
@@ -228,166 +204,129 @@ export default function ProspectEditForm({
     }
   }
 
+  const set = (key) => (e) => setEditForm((f) => ({ ...f, [key]: e.target.value }));
+  const setCustom = (key) => (e) =>
+    setEditForm((f) => ({
+      ...f,
+      customFields: { ...f.customFields, [key]: e.target.value },
+    }));
+
   return (
-    <section style={{ display: "grid", gap: 14 }}>
-      <div
-        style={{
-          padding: "12px 16px",
-          borderRadius: 10,
-          border: "1px solid #cbd5e1",
-          background: "#f8fafc",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
-      >
+    <section className="pe-wrap">
+      <div className="pe-head">
         <div>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0f172a" }}>
-            Edit Prospect —{" "}
-            {lead.name || (hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone)}
+          <h3 className="pe-title">
+            Edit Prospect — {lead.name || (hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone)}
           </h3>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+          <div className="pe-sub">
             Update prospect fields below and save to return to Prospects Browse.
           </div>
           {currentFollowUpDisplay && (
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: "#b45309",
-                marginTop: 4,
-              }}
-            >
-              Follow-up scheduled for: {currentFollowUpDisplay}
-            </div>
+            <span className="pe-fu">Follow-up scheduled for: {currentFollowUpDisplay}</span>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          style={{
-            padding: "6px 12px",
-            borderRadius: 7,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            color: "#334155",
-            fontWeight: 600,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
+        <button type="button" className="cp-btn" disabled={savingEdit} onClick={onClose}>
           ← Back to Prospects Browse
         </button>
       </div>
 
-      <form
-        onSubmit={handleSaveEditedLead}
-        style={{
-          padding: 18,
-          borderRadius: 10,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-          display: "grid",
-          gap: 14,
-        }}
-      >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 12,
-          }}
-        >
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+      <form className="pe-form" onSubmit={handleSaveEditedLead} aria-busy={savingEdit}>
+        <div className="pf-grid">
+          <label className="dl-label">
             Customer Name
             <input
+              className="cp-input"
               type="text"
               required
+              disabled={savingEdit}
               value={editForm.name}
-              onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
-              style={filterInputStyle}
+              onChange={set("name")}
             />
           </label>
 
           {hidePhoneNumbers ? (
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+            <div className="pe-ro">
               <div>Phone Number (Hidden)</div>
-              <div style={readOnlyInfoStyle}>{maskPhone(lead.phone)}</div>
+              <div className="pe-ro-val">{maskPhone(lead.phone)}</div>
             </div>
           ) : (
-            <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+            <label className="dl-label">
               Phone Number
               <input
+                className="cp-input"
                 type="tel"
+                inputMode="tel"
                 required
+                disabled={savingEdit}
                 value={editForm.phone}
-                onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
-                style={filterInputStyle}
+                onChange={set("phone")}
               />
             </label>
           )}
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="dl-label">
             Email
             <input
+              className="cp-input"
               type="email"
+              inputMode="email"
+              disabled={savingEdit}
               value={editForm.email}
-              onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
-              style={filterInputStyle}
+              onChange={set("email")}
             />
           </label>
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="dl-label">
             Source
             <input
+              className="cp-input"
               type="text"
+              disabled={savingEdit}
               value={editForm.source}
-              onChange={(e) => setEditForm((f) => ({ ...f, source: e.target.value }))}
-              style={filterInputStyle}
+              onChange={set("source")}
             />
           </label>
 
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <div className="pe-ro">
             <div>Upload Type (Read-Only)</div>
-            <div style={readOnlyInfoStyle}>{fixedUploadType}</div>
+            <div className="pe-ro-val">{fixedUploadType}</div>
           </div>
 
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <div className="pe-ro">
             <div>Created At (Read-Only)</div>
-            <div style={readOnlyInfoStyle}>{fixedCreatedAt}</div>
+            <div className="pe-ro-val">{fixedCreatedAt}</div>
           </div>
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="dl-label">
             Amount
             <input
+              className="cp-input"
               type="text"
+              disabled={savingEdit}
               value={editForm.amount}
-              onChange={(e) => setEditForm((f) => ({ ...f, amount: e.target.value }))}
-              style={filterInputStyle}
+              onChange={set("amount")}
             />
           </label>
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="dl-label">
             Serial Number
             <input
+              className="cp-input"
               type="text"
+              disabled={savingEdit}
               value={editForm.serial_number}
-              onChange={(e) =>
-                setEditForm((f) => ({ ...f, serial_number: e.target.value }))
-              }
-              style={filterInputStyle}
+              onChange={set("serial_number")}
             />
           </label>
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="dl-label">
             Status
             <select
+              className="cp-select"
+              disabled={savingEdit}
               value={editForm.status}
-              onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value }))}
-              style={filterInputStyle}
+              onChange={set("status")}
             >
               {statusChoices.map((name) => (
                 <option key={name} value={name}>
@@ -397,9 +336,11 @@ export default function ProspectEditForm({
             </select>
           </label>
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="dl-label">
             Disposition
             <select
+              className="cp-select"
+              disabled={savingEdit}
               value={editForm.disposition}
               onChange={(e) => {
                 const nextDisp = e.target.value;
@@ -420,7 +361,6 @@ export default function ProspectEditForm({
                   };
                 });
               }}
-              style={filterInputStyle}
             >
               <option value="">-- None --</option>
               {campaignDispositions.map((d) => (
@@ -431,9 +371,11 @@ export default function ProspectEditForm({
             </select>
           </label>
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="dl-label">
             Secondary Disposition
             <select
+              className="cp-select"
+              disabled={savingEdit}
               value={editForm.secondary_disposition}
               onChange={(e) => {
                 const nextSec = e.target.value;
@@ -446,7 +388,6 @@ export default function ProspectEditForm({
                   };
                 });
               }}
-              style={filterInputStyle}
             >
               <option value="">-- None --</option>
               {(editSecondaryOptions.length > 0
@@ -460,24 +401,17 @@ export default function ProspectEditForm({
             </select>
           </label>
 
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+          <div className="dl-label">
+            <div className="pe-label-row">
               <span>Follow-Up Date &amp; Time</span>
               {editForm.follow_up_at && (
                 <button
                   type="button"
+                  className="dl-link"
+                  disabled={savingEdit}
                   onClick={() => {
                     setEditForm((f) => ({ ...f, follow_up_at: "" }));
                     setEditValidationError("");
-                  }}
-                  style={{
-                    border: "none",
-                    background: "transparent",
-                    color: "#b91c1c",
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    padding: 0,
                   }}
                 >
                   Clear
@@ -485,17 +419,18 @@ export default function ProspectEditForm({
               )}
             </div>
             <input
+              className="cp-input"
               type="datetime-local"
+              aria-label="Follow-up date and time"
               min={minAllowedFollowUpInput}
+              disabled={savingEdit}
               value={editForm.follow_up_at}
               onChange={(e) => {
                 const picked = e.target.value;
                 const earliest = toLocalDateTimeInputValue(Date.now());
                 if (picked && picked < earliest) {
                   setEditForm((f) => ({ ...f, follow_up_at: earliest }));
-                  setEditValidationError(
-                    "Cannot pick a past date/time. Reset to current time."
-                  );
+                  setEditValidationError("Cannot pick a past date/time. Reset to current time.");
                   return;
                 }
                 setEditValidationError("");
@@ -503,88 +438,48 @@ export default function ProspectEditForm({
                   ...f,
                   follow_up_at: picked,
                   ...(picked &&
-                  ["", "new", "contacted"].includes(
-                    String(f.status || "").trim().toLowerCase()
-                  )
+                  ["", "new", "contacted"].includes(String(f.status || "").trim().toLowerCase())
                     ? { status: "follow_up" }
                     : {}),
                 }));
               }}
-              style={filterInputStyle}
             />
           </div>
 
-          <label
-            style={{
-              fontSize: 12.5,
-              fontWeight: 700,
-              color: "#334155",
-              gridColumn: "1 / -1",
-            }}
-          >
+          <label className="dl-label ss-span">
             Remark / Notes
             <input
+              className="cp-input"
               type="text"
+              disabled={savingEdit}
               value={editForm.remark}
-              onChange={(e) => setEditForm((f) => ({ ...f, remark: e.target.value }))}
-              style={filterInputStyle}
+              onChange={set("remark")}
             />
           </label>
         </div>
 
         {editValidationError && (
-          <div
-            role="alert"
-            style={{
-              padding: "8px 12px",
-              borderRadius: 7,
-              border: "1px solid #fca5a5",
-              background: "#fef2f2",
-              color: "#b91c1c",
-              fontSize: 12.5,
-              fontWeight: 700,
-            }}
-          >
+          <div className="dl-error" role="alert">
             {editValidationError}
           </div>
         )}
 
         {editableCustomFields.length > 0 && (
-          <div
-            style={{
-              paddingTop: 12,
-              borderTop: "1px solid #e2e8f0",
-              display: "grid",
-              gap: 10,
-            }}
-          >
-            <strong style={{ fontSize: 13, color: "#0f172a" }}>Campaign Custom Fields</strong>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 12,
-              }}
-            >
+          <div className="pe-custom">
+            <strong className="dl-sec-title">Campaign Custom Fields</strong>
+            <div className="pf-grid">
               {editableCustomFields.map((cf) => {
                 const key = cf.field_key;
                 const val = editForm.customFields?.[key] ?? "";
                 return (
-                  <label
-                    key={cf.id || key}
-                    style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}
-                  >
+                  <label key={cf.id || key} className="dl-label">
                     {cf.label || key}
                     {cf.field_type === "select" ? (
                       <select
+                        className="cp-select"
+                        disabled={savingEdit}
                         value={val}
-                        onChange={(e) =>
-                          setEditForm((f) => ({
-                            ...f,
-                            customFields: { ...f.customFields, [key]: e.target.value },
-                          }))
-                        }
-                        style={filterInputStyle}
+                        onChange={setCustom(key)}
                       >
                         <option value="">-- Select --</option>
                         {(cf.options || []).map((opt) => (
@@ -595,21 +490,13 @@ export default function ProspectEditForm({
                       </select>
                     ) : (
                       <input
+                        className="cp-input"
                         type={
-                          cf.field_type === "number"
-                            ? "number"
-                            : cf.field_type === "date"
-                            ? "date"
-                            : "text"
+                          cf.field_type === "number" ? "number" : cf.field_type === "date" ? "date" : "text"
                         }
+                        disabled={savingEdit}
                         value={val}
-                        onChange={(e) =>
-                          setEditForm((f) => ({
-                            ...f,
-                            customFields: { ...f.customFields, [key]: e.target.value },
-                          }))
-                        }
-                        style={filterInputStyle}
+                        onChange={setCustom(key)}
                       />
                     )}
                   </label>
@@ -619,38 +506,11 @@ export default function ProspectEditForm({
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 4 }}>
-          <button
-            type="submit"
-            disabled={savingEdit}
-            style={{
-              padding: "8px 16px",
-              borderRadius: 7,
-              border: "1px solid #15803d",
-              background: "#16a34a",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
-          >
+        <div className="pe-actions">
+          <button type="submit" className="cp-btn cp-btn--primary" disabled={savingEdit}>
             {savingEdit ? "Saving..." : "Save"}
           </button>
-          <button
-            type="button"
-            disabled={savingEdit}
-            onClick={onClose}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#334155",
-              fontWeight: 600,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
-          >
+          <button type="button" className="cp-btn" disabled={savingEdit} onClick={onClose}>
             Cancel
           </button>
         </div>
