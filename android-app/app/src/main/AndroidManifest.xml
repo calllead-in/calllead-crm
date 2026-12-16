@@ -5,8 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
-    <!-- Know when a call ends so the background sync can start. Recordings are read only from the
-         folder the user picks (Storage Access Framework), so no storage / media permission is needed. -->
+    <!-- Know when a call rings or ends (incoming-call pop-up on the laptop, and to start the background sync).
+         The app never records audio and needs no storage / media permission. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
     <!--
@@ -48,7 +48,7 @@
         <activity android:name=".SetupActivity" android:exported="false" />
         <activity android:name=".SyncActivity" android:exported="false" />
 
-        <!-- Fires when a call ends; only starts a background sync job. -->
+        <!-- Fires when a call rings / is answered / ends: tells the CRM, and starts a background sync job. -->
         <receiver
             android:name=".CallStateReceiver"
             android:exported="true"
