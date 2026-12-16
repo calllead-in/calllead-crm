@@ -10,6 +10,18 @@ import {
   toKey,
 } from "./settingsHelpers";
 
+function TypeOptions() {
+  return (
+    <>
+      <option value="text">Text</option>
+      <option value="number">Number</option>
+      <option value="select">Dropdown</option>
+      <option value="radio">Radio</option>
+      <option value="date">Date</option>
+    </>
+  );
+}
+
 export default function DispositionFormsSection({
   session,
   profile,
@@ -40,6 +52,22 @@ export default function DispositionFormsSection({
     field_type: "text",
     optionsText: "",
   });
+
+  const [busy, setBusy] = useState(false); // UI only: disables buttons while a request runs
+
+  // Runs a handler one at a time; also stops the browser's default form submit.
+  const run =
+    (fn) =>
+    async (...args) => {
+      args[0]?.preventDefault?.();
+      if (busy) return;
+      setBusy(true);
+      try {
+        return await fn(...args);
+      } finally {
+        setBusy(false);
+      }
+    };
 
   const [selectedTestDisposition, setSelectedTestDisposition] = useState("");
   const [formValues, setFormValues] = useState({
@@ -325,571 +353,353 @@ export default function DispositionFormsSection({
   });
 
   return (
-    <div
-      style={{
-        padding: 18,
-        border: "1px solid #cbd5e1",
-        borderRadius: 10,
-        background: "#ffffff",
-        display: "grid",
-        gap: 14,
-      }}
-    >
-      <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-        Disposition Forms ({forms.length})
-      </h4>
+    <section className="ss-panel ss-stack" aria-busy={busy}>
+      <div>
+        <h4 className="ss-h">Disposition Forms ({forms.length})</h4>
+        <div className="ss-hint">
+          Build a form with custom fields and link it to one or more dispositions.
+        </div>
+      </div>
 
       {effectiveCanManage && (
-        <form onSubmit={handleSaveCreatedForm} style={{ display: "grid", gap: 12 }}>
-          <label style={{ fontSize: 12, fontWeight: 700, maxWidth: 360, color: "#334155" }}>
+        <form className="ss-stack" onSubmit={run(handleSaveCreatedForm)}>
+          <label className="pc-field ss-maxw">
             Form Name *
             <input
+              className="cp-input"
               required
               placeholder="e.g. Customer info"
               value={formName}
+              disabled={busy}
               onChange={(e) => setFormName(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "7px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                marginTop: 4,
-                boxSizing: "border-box",
-              }}
             />
           </label>
 
-          <div style={{ display: "grid", gap: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
-              Link Form to Disposition(s):
-            </span>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12.5 }}>
-              {(dispositions || []).map((d) => (
-                <label
-                  key={d.id}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 4, cursor: "pointer" }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={linkedDispositions.includes(d.name)}
-                    onChange={() => toggleLinkedDisposition(d.name)}
-                  />
-                  {d.name}
-                </label>
-              ))}
-            </div>
+          <div className="ss-stack" style={{ gap: 6 }}>
+            <span className="ss-title">Link Form to Disposition(s):</span>
+            {(dispositions || []).length === 0 ? (
+              <div className="ss-hint">Add dispositions first to link a form to them.</div>
+            ) : (
+              <div className="ss-chips">
+                {(dispositions || []).map((d) => (
+                  <label key={d.id} className="ss-check">
+                    <input
+                      type="checkbox"
+                      checked={linkedDispositions.includes(d.name)}
+                      disabled={busy}
+                      onChange={() => toggleLinkedDisposition(d.name)}
+                    />
+                    {d.name}
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              background: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              display: "grid",
-              gap: 8,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 8,
-              }}
-            >
-              <strong style={{ fontSize: 12 }}>
-                Add Field to &ldquo;{formName || "Form"}&rdquo;
-              </strong>
+          <div className="ss-sec">
+            <div className="ss-head">
+              <strong className="ss-title">Add Field to &ldquo;{formName || "Form"}&rdquo;</strong>
               <button
                 type="button"
+                className="cp-btn ss-btn-sm"
+                disabled={busy}
                 onClick={handleQuickAddToIntoDraftForm}
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #86efac",
-                  background: "#f0fdf4",
-                  color: "#166534",
-                  fontWeight: 700,
-                  fontSize: 11.5,
-                  cursor: "pointer",
-                }}
               >
                 + Add &ldquo;To&rdquo; Field
               </button>
             </div>
 
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <div className="ss-form" style={{ marginBottom: 0 }}>
               <input
+                className="cp-input"
                 placeholder="Field label (e.g. To, Remark, City)"
+                aria-label="Field label"
                 value={newFormField.label}
+                disabled={busy}
                 onChange={(e) => setNewFormField((f) => ({ ...f, label: e.target.value }))}
-                style={{
-                  padding: "6px 9px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                }}
               />
               <select
+                className="cp-select"
+                aria-label="Field type"
                 value={newFormField.field_type}
+                disabled={busy}
                 onChange={(e) => setNewFormField((f) => ({ ...f, field_type: e.target.value }))}
-                style={{
-                  padding: "6px 9px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                }}
               >
-                <option value="text">Text</option>
-                <option value="number">Number</option>
-                <option value="select">Dropdown</option>
-                <option value="radio">Radio</option>
-                <option value="date">Date</option>
+                <TypeOptions />
               </select>
               {["select", "radio"].includes(newFormField.field_type) && (
                 <input
+                  className="cp-input"
                   placeholder="Options (comma separated)"
+                  aria-label="Options"
                   value={newFormField.optionsText}
-                  onChange={(e) =>
-                    setNewFormField((f) => ({ ...f, optionsText: e.target.value }))
-                  }
-                  style={{
-                    padding: "6px 9px",
-                    borderRadius: 7,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    minWidth: 220,
-                  }}
+                  disabled={busy}
+                  onChange={(e) => setNewFormField((f) => ({ ...f, optionsText: e.target.value }))}
                 />
               )}
               <button
                 type="button"
+                className="cp-btn"
+                disabled={busy || !newFormField.label.trim()}
                 onClick={handleAddFieldToFormDraft}
-                style={{
-                  padding: "6px 11px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
               >
                 + Add Field
               </button>
             </div>
 
-            {draftFormFields.length > 0 && (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+            {draftFormFields.length > 0 ? (
+              <div className="ss-actions">
                 {draftFormFields.map((df, i) => (
-                  <span
-                    key={`${df.key}-${i}`}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      padding: "3px 8px",
-                      borderRadius: 6,
-                      background: "#ffffff",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    <strong>{df.label}</strong> ({df.field_type}
-                    {df.options?.length ? `: ${df.options.join(", ")}` : ""})
+                  <span key={`${df.key}-${i}`} className="ss-chip">
+                    <span>
+                      <strong>{df.label}</strong> ({df.field_type}
+                      {df.options?.length ? `: ${df.options.join(", ")}` : ""})
+                    </span>
                     <button
                       type="button"
+                      className="ss-chip-x"
+                      aria-label={`Remove ${df.label}`}
+                      disabled={busy}
                       onClick={() => handleRemoveFieldFromDraftForm(i)}
-                      style={{
-                        border: "none",
-                        background: "transparent",
-                        color: "#dc2626",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        padding: 0,
-                      }}
                     >
                       ×
                     </button>
                   </span>
                 ))}
               </div>
+            ) : (
+              <div className="ss-hint">No fields added to this form yet.</div>
             )}
           </div>
 
           <div>
             <button
               type="submit"
-              style={{
-                padding: "7px 14px",
-                borderRadius: 7,
-                border: "1px solid #15803d",
-                background: "#16a34a",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12.5,
-                cursor: "pointer",
-              }}
+              className="cp-btn cp-btn--primary"
+              disabled={busy || !formName.trim()}
             >
-              Save Form
+              {busy ? "Saving..." : "Save Form"}
             </button>
           </div>
         </form>
       )}
 
-      <div style={{ display: "grid", gap: 10 }}>
-        {(forms || []).map((fm) => {
-          const isEditingThisForm = editingFormId === fm.id;
-          const linkedList = Array.isArray(fm.linked_dispositions) ? fm.linked_dispositions : [];
-          const fieldsList = normalizeFormFields(fm.fields);
+      {(forms || []).length === 0 ? (
+        <div className="cp-empty" role="status">
+          <span className="cp-empty-icon" aria-hidden="true">📝</span>
+          No forms created for this campaign yet.
+        </div>
+      ) : (
+        <div className="ss-grid">
+          {(forms || []).map((fm) => {
+            const isEditingThisForm = editingFormId === fm.id;
+            const linkedList = Array.isArray(fm.linked_dispositions) ? fm.linked_dispositions : [];
+            const fieldsList = normalizeFormFields(fm.fields);
 
-          return (
-            <div
-              key={fm.id}
-              style={{
-                padding: 12,
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-              }}
-            >
-              {isEditingThisForm ? (
-                <form
-                  onSubmit={(e) => handleSaveEditedForm(e, fm)}
-                  style={{ display: "grid", gap: 10 }}
-                >
-                  <label
-                    style={{ fontSize: 12, fontWeight: 700, color: "#334155", maxWidth: 340 }}
-                  >
-                    Form Name *
-                    <input
-                      required
-                      value={editFormName}
-                      onChange={(e) => setEditFormName(e.target.value)}
-                      style={{
-                        width: "100%",
-                        padding: "6px 9px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        marginTop: 4,
-                        boxSizing: "border-box",
-                      }}
-                    />
-                  </label>
+            return (
+              <div key={fm.id} className={`ss-tplcard${isEditingThisForm ? " ss-span" : ""}`}>
+                {isEditingThisForm ? (
+                  <form className="ss-stack" onSubmit={run((e) => handleSaveEditedForm(e, fm))}>
+                    <label className="pc-field ss-maxw">
+                      Form Name *
+                      <input
+                        className="cp-input"
+                        required
+                        value={editFormName}
+                        disabled={busy}
+                        onChange={(e) => setEditFormName(e.target.value)}
+                      />
+                    </label>
 
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      fontSize: 12.5,
-                    }}
-                  >
-                    <strong style={{ color: "#334155" }}>Linked Dispositions:</strong>
-                    {(dispositions || []).map((d) => (
-                      <label
-                        key={d.id}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={editFormLinkedDisps.includes(d.name)}
-                          onChange={() => toggleEditFormLinkedDisp(d.name)}
-                        />
-                        {d.name}
-                      </label>
-                    ))}
-                  </div>
-
-                  <div style={{ display: "grid", gap: 6 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: 8,
-                      }}
-                    >
-                      <strong style={{ fontSize: 12.5, color: "#334155" }}>
-                        Form Fields ({editFormFields.length})
-                      </strong>
-                      <button
-                        type="button"
-                        onClick={handleQuickAddToIntoEditedForm}
-                        style={{
-                          padding: "4px 9px",
-                          borderRadius: 6,
-                          border: "1px solid #86efac",
-                          background: "#f0fdf4",
-                          color: "#166534",
-                          fontWeight: 700,
-                          fontSize: 11.5,
-                          cursor: "pointer",
-                        }}
-                      >
-                        + Add &ldquo;To&rdquo; Field
-                      </button>
+                    <div className="ss-stack" style={{ gap: 6 }}>
+                      <strong className="ss-title">Linked Dispositions:</strong>
+                      <div className="ss-chips">
+                        {(dispositions || []).map((d) => (
+                          <label key={d.id} className="ss-check">
+                            <input
+                              type="checkbox"
+                              checked={editFormLinkedDisps.includes(d.name)}
+                              disabled={busy}
+                              onChange={() => toggleEditFormLinkedDisp(d.name)}
+                            />
+                            {d.name}
+                          </label>
+                        ))}
+                      </div>
                     </div>
 
-                    {editFormFields.map((ff, idx) => (
-                      <div
-                        key={`${ff.key}-${idx}`}
-                        style={{
-                          display: "flex",
-                          gap: 8,
-                          flexWrap: "wrap",
-                          alignItems: "center",
-                          padding: 8,
-                          borderRadius: 6,
-                          background: "#f8fafc",
-                          border: "1px solid #e2e8f0",
-                        }}
-                      >
+                    <div className="ss-sec">
+                      <div className="ss-head">
+                        <strong className="ss-title">Form Fields ({editFormFields.length})</strong>
+                        <button
+                          type="button"
+                          className="cp-btn ss-btn-sm"
+                          disabled={busy}
+                          onClick={handleQuickAddToIntoEditedForm}
+                        >
+                          + Add &ldquo;To&rdquo; Field
+                        </button>
+                      </div>
+
+                      {editFormFields.length === 0 && (
+                        <div className="ss-hint">No fields yet. Add one below.</div>
+                      )}
+
+                      {editFormFields.map((ff, idx) => (
+                        <div key={`${ff.key}-${idx}`} className="ss-frow">
+                          <input
+                            className="cp-input"
+                            aria-label="Field label"
+                            value={ff.label}
+                            disabled={busy}
+                            onChange={(e) => handleUpdateEditFormField(idx, { label: e.target.value })}
+                            placeholder="Field label"
+                          />
+                          <select
+                            className="cp-select"
+                            aria-label="Field type"
+                            value={ff.field_type}
+                            disabled={busy}
+                            onChange={(e) => handleUpdateEditFormField(idx, { field_type: e.target.value })}
+                          >
+                            <TypeOptions />
+                          </select>
+                          {["select", "radio"].includes(ff.field_type) ? (
+                            <input
+                              className="cp-input"
+                              aria-label="Options"
+                              value={(ff.options || []).join(", ")}
+                              disabled={busy}
+                              onChange={(e) =>
+                                handleUpdateEditFormField(idx, {
+                                  options: normalizeOptionsList(e.target.value),
+                                })
+                              }
+                              placeholder="Options (comma separated)"
+                            />
+                          ) : (
+                            <span className="ss-hint" aria-hidden="true" />
+                          )}
+                          <button
+                            type="button"
+                            className="cp-btn cp-btn--danger ss-btn-sm"
+                            disabled={busy}
+                            onClick={() => handleRemoveEditFormField(idx)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+
+                      <div className="ss-form" style={{ marginBottom: 0 }}>
                         <input
-                          value={ff.label}
-                          onChange={(e) =>
-                            handleUpdateEditFormField(idx, { label: e.target.value })
-                          }
-                          placeholder="Field label"
-                          style={{
-                            padding: "5px 8px",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                          }}
+                          className="cp-input"
+                          placeholder="New field label..."
+                          aria-label="New field label"
+                          value={editAddField.label}
+                          disabled={busy}
+                          onChange={(e) => setEditAddField((f) => ({ ...f, label: e.target.value }))}
                         />
                         <select
-                          value={ff.field_type}
-                          onChange={(e) =>
-                            handleUpdateEditFormField(idx, { field_type: e.target.value })
-                          }
-                          style={{
-                            padding: "5px 8px",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                          }}
+                          className="cp-select"
+                          aria-label="New field type"
+                          value={editAddField.field_type}
+                          disabled={busy}
+                          onChange={(e) => setEditAddField((f) => ({ ...f, field_type: e.target.value }))}
                         >
-                          <option value="text">Text</option>
-                          <option value="number">Number</option>
-                          <option value="select">Dropdown</option>
-                          <option value="radio">Radio</option>
-                          <option value="date">Date</option>
+                          <TypeOptions />
                         </select>
-                        {["select", "radio"].includes(ff.field_type) && (
+                        {["select", "radio"].includes(editAddField.field_type) && (
                           <input
-                            value={(ff.options || []).join(", ")}
-                            onChange={(e) =>
-                              handleUpdateEditFormField(idx, {
-                                options: normalizeOptionsList(e.target.value),
-                              })
-                            }
+                            className="cp-input"
                             placeholder="Options (comma separated)"
-                            style={{
-                              padding: "5px 8px",
-                              borderRadius: 6,
-                              border: "1px solid #cbd5e1",
-                            }}
+                            aria-label="Options"
+                            value={editAddField.optionsText}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setEditAddField((f) => ({ ...f, optionsText: e.target.value }))
+                            }
                           />
                         )}
                         <button
                           type="button"
-                          onClick={() => handleRemoveEditFormField(idx)}
-                          style={{
-                            padding: "4px 9px",
-                            borderRadius: 6,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#991b1b",
-                            cursor: "pointer",
-                            fontSize: 12,
-                          }}
+                          className="cp-btn"
+                          disabled={busy || !editAddField.label.trim()}
+                          onClick={handleAddFieldIntoEditedForm}
                         >
-                          Remove
+                          + Add Field
                         </button>
                       </div>
-                    ))}
+                    </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        marginTop: 4,
-                      }}
-                    >
-                      <input
-                        placeholder="New field label..."
-                        value={editAddField.label}
-                        onChange={(e) =>
-                          setEditAddField((f) => ({ ...f, label: e.target.value }))
-                        }
-                        style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
-                      />
-                      <select
-                        value={editAddField.field_type}
-                        onChange={(e) =>
-                          setEditAddField((f) => ({ ...f, field_type: e.target.value }))
-                        }
-                        style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+                    <div className="ss-actions">
+                      <button
+                        type="submit"
+                        className="cp-btn cp-btn--primary"
+                        disabled={busy || !editFormName.trim()}
                       >
-                        <option value="text">Text</option>
-                        <option value="number">Number</option>
-                        <option value="select">Dropdown</option>
-                        <option value="radio">Radio</option>
-                        <option value="date">Date</option>
-                      </select>
-                      {["select", "radio"].includes(editAddField.field_type) && (
-                        <input
-                          placeholder="Options (comma separated)"
-                          value={editAddField.optionsText}
-                          onChange={(e) =>
-                            setEditAddField((f) => ({ ...f, optionsText: e.target.value }))
-                          }
-                          style={{
-                            padding: "5px 8px",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                          }}
-                        />
-                      )}
+                        {busy ? "Saving..." : "Save Form"}
+                      </button>
                       <button
                         type="button"
-                        onClick={handleAddFieldIntoEditedForm}
-                        style={{
-                          padding: "5px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                          background: "#f8fafc",
-                          fontWeight: 600,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
+                        className="cp-btn"
+                        disabled={busy}
+                        onClick={() => setEditingFormId(null)}
                       >
-                        + Add Field
+                        Cancel
                       </button>
                     </div>
-                  </div>
-
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="submit"
-                      style={{
-                        padding: "6px 13px",
-                        borderRadius: 6,
-                        border: "1px solid #15803d",
-                        background: "#16a34a",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
-                    >
-                      Save Form
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingFormId(null)}
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 10,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div style={{ display: "grid", gap: 4 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <strong style={{ fontSize: 13.5, color: "#0f172a" }}>{fm.name}</strong>
-                      {linkedList.length > 0 && (
-                        <span style={{ fontSize: 12, color: "#64748b" }}>
-                          → {linkedList.join(", ")}
-                        </span>
-                      )}
+                  </form>
+                ) : (
+                  <>
+                    <div className="ss-tplcard-top">
+                      <strong className="ss-title">{fm.name}</strong>
                     </div>
-                    <div style={{ fontSize: 12, color: "#475569" }}>
+                    {linkedList.length > 0 && (
+                      <div className="ss-hint">→ {linkedList.join(", ")}</div>
+                    )}
+                    <div className="ss-tplcard-body">
                       Fields:{" "}
                       {fieldsList.length > 0
                         ? fieldsList.map((f) => `${f.label} (${f.field_type})`).join(", ")
                         : "None"}
                     </div>
-                  </div>
+                    {effectiveCanManage && (
+                      <div className="ss-actions">
+                        <button
+                          type="button"
+                          className="cp-btn ss-btn-sm"
+                          disabled={busy}
+                          onClick={() => startEditForm(fm)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="cp-btn cp-btn--danger ss-btn-sm"
+                          disabled={busy}
+                          onClick={() => run(handleDeleteForm)(fm)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-                  {effectiveCanManage && (
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => startEditForm(fm)}
-                        style={{ padding: "4px 9px", borderRadius: 6, cursor: "pointer" }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteForm(fm)}
-                        style={{
-                          padding: "4px 9px",
-                          borderRadius: 6,
-                          border: "1px solid #fecaca",
-                          background: "#fef2f2",
-                          color: "#991b1b",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div
-        style={{
-          paddingTop: 12,
-          borderTop: "1px solid #e2e8f0",
-          display: "grid",
-          gap: 10,
-        }}
-      >
-        <label style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
-          Select Disposition to Fill Linked Form:{" "}
+      <div className="ss-sec">
+        <label className="pc-field ss-maxw">
+          Select Disposition to Fill Linked Form:
           <select
+            className="cp-select"
             value={selectedTestDisposition}
+            disabled={busy}
             onChange={(e) => setSelectedTestDisposition(e.target.value)}
-            style={{ padding: "6px 10px", borderRadius: 7, border: "1px solid #cbd5e1" }}
           >
             <option value="">-- Choose Disposition --</option>
             {(dispositions || []).map((d) => (
@@ -900,36 +710,40 @@ export default function DispositionFormsSection({
           </select>
         </label>
 
+        {selectedTestDisposition && visibleFormsForDisposition.length === 0 && (
+          <div className="ss-note ss-note--empty">
+            No form is linked to &ldquo;{selectedTestDisposition}&rdquo; yet.
+          </div>
+        )}
+
         {visibleFormsForDisposition.map((activeForm) => (
           <form
             key={activeForm.id}
-            onSubmit={(e) => handleSubmitLinkedForm(e, activeForm)}
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: 10,
-            }}
+            className="ss-form"
+            style={{ marginBottom: 0 }}
+            onSubmit={run((e) => handleSubmitLinkedForm(e, activeForm))}
           >
-            <div style={{ gridColumn: "1 / -1", fontWeight: 700, fontSize: 13 }}>
+            <div className="ss-span ss-title">
               Form: {activeForm.name} (Disposition: {selectedTestDisposition})
             </div>
             <input
+              className="cp-input"
               required
               placeholder="Customer Name *"
+              aria-label="Customer name"
               value={formValues.customer_name}
+              disabled={busy}
               onChange={(e) => setFormValues((f) => ({ ...f, customer_name: e.target.value }))}
-              style={{ padding: "6px 9px", borderRadius: 6, border: "1px solid #cbd5e1" }}
             />
             <input
+              className="cp-input"
               required
               placeholder="Phone *"
+              aria-label="Phone"
+              inputMode="tel"
               value={formValues.phone}
+              disabled={busy}
               onChange={(e) => setFormValues((f) => ({ ...f, phone: e.target.value }))}
-              style={{ padding: "6px 9px", borderRadius: 6, border: "1px solid #cbd5e1" }}
             />
             {(activeForm.fields || []).map((ff) => {
               const val = formValues.dynamic[ff.key] ?? "";
@@ -937,14 +751,16 @@ export default function DispositionFormsSection({
                 return (
                   <select
                     key={ff.key}
+                    className="cp-select"
+                    aria-label={ff.label}
                     value={val}
+                    disabled={busy}
                     onChange={(e) =>
                       setFormValues((f) => ({
                         ...f,
                         dynamic: { ...f.dynamic, [ff.key]: e.target.value },
                       }))
                     }
-                    style={{ padding: "6px 9px", borderRadius: 6, border: "1px solid #cbd5e1" }}
                   >
                     <option value="">-- {ff.label} --</option>
                     {(ff.options || []).map((opt) => (
@@ -957,24 +773,22 @@ export default function DispositionFormsSection({
               }
               if (ff.field_type === "radio") {
                 return (
-                  <div
-                    key={ff.key}
-                    style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12 }}
-                  >
+                  <div key={ff.key} className="ss-radios" role="radiogroup" aria-label={ff.label}>
                     <strong>{ff.label}:</strong>
                     {(ff.options || []).map((opt) => (
-                      <label key={opt} style={{ cursor: "pointer" }}>
+                      <label key={opt} className="ss-check">
                         <input
                           type="radio"
                           name={`dyn_${activeForm.id}_${ff.key}`}
                           checked={val === opt}
+                          disabled={busy}
                           onChange={() =>
                             setFormValues((f) => ({
                               ...f,
                               dynamic: { ...f.dynamic, [ff.key]: opt },
                             }))
                           }
-                        />{" "}
+                        />
                         {opt}
                       </label>
                     ))}
@@ -984,6 +798,7 @@ export default function DispositionFormsSection({
               return (
                 <input
                   key={ff.key}
+                  className="cp-input"
                   type={
                     ff.field_type === "number"
                       ? "number"
@@ -992,34 +807,24 @@ export default function DispositionFormsSection({
                       : "text"
                   }
                   placeholder={ff.label}
+                  aria-label={ff.label}
                   value={val}
+                  disabled={busy}
                   onChange={(e) =>
                     setFormValues((f) => ({
                       ...f,
                       dynamic: { ...f.dynamic, [ff.key]: e.target.value },
                     }))
                   }
-                  style={{ padding: "6px 9px", borderRadius: 6, border: "1px solid #cbd5e1" }}
                 />
               );
             })}
-            <button
-              type="submit"
-              style={{
-                padding: "7px 12px",
-                borderRadius: 6,
-                border: "1px solid #15803d",
-                background: "#16a34a",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              Submit {activeForm.name}
+            <button type="submit" className="cp-btn cp-btn--primary ss-span" disabled={busy}>
+              {busy ? "Submitting..." : `Submit ${activeForm.name}`}
             </button>
           </form>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
