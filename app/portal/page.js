@@ -21,16 +21,20 @@ import {
 } from "@/lib/leadSampleHelpers";
 import PortalHeader from "@/app/components/PortalHeader";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
-import AccountSetupSection from "@/app/components/AccountSetupSection";
-import CampaignsSection from "@/app/components/CampaignsSection";
-import ProspectBrowseSection from "@/app/components/prospects/ProspectBrowseSection";
-import FollowUpsSection from "@/app/components/FollowUpsSection";
 import DialerSection from "@/app/components/DialerSection";
-import ReportsSection from "@/app/components/ReportsSection";
 import { registerCampaignStatuses } from "@/lib/dispositionConfig";
 import { registerDispositionResults } from "@/lib/callOutcome";
-import ProfileSection from "@/app/components/ProfileSection";
 import TenantScopeBar from "@/app/components/TenantScopeBar";
+import dynamic from "next/dynamic";
+
+// Loaded when the tab is first opened, to keep the initial portal bundle small.
+const sectionLoading = () => <div className="s8-loading" role="status">Loading…</div>;
+const AccountSetupSection = dynamic(() => import("@/app/components/AccountSetupSection"), { loading: sectionLoading });
+const CampaignsSection = dynamic(() => import("@/app/components/CampaignsSection"), { loading: sectionLoading });
+const ProspectBrowseSection = dynamic(() => import("@/app/components/prospects/ProspectBrowseSection"), { loading: sectionLoading });
+const FollowUpsSection = dynamic(() => import("@/app/components/FollowUpsSection"), { loading: sectionLoading });
+const ReportsSection = dynamic(() => import("@/app/components/ReportsSection"), { loading: sectionLoading });
+const ProfileSection = dynamic(() => import("@/app/components/ProfileSection"), { loading: sectionLoading });
 
 export const ALL_WORKSPACE_TABS = [
   "Platform Setup",
@@ -2270,129 +2274,135 @@ export default function HomePage() {
       {effectiveActiveTab === "Platform Setup" &&
         ADMIN_ROLES.has(profile.role) &&
         allowedTabs.includes("Platform Setup") && (
-          <AccountSetupSection
-            key="platform"
-            mode="platform"
-            session={session}
-            profile={profile}
-            initialSubTab={accountSetupSubTabRequest}
-            tenants={tenants}
-            selectedTenantScope={selectedTenantScope}
-            onChangeTenantScope={handleChangeTenantScope}
-            teamUsers={teamUsers}
-            globalStaffUsers={globalStaffUsers}
-            licenseSummary={licenseSummaryForSection}
-            licenseHistory={tenantLicenseHistory}
-            onReload={() =>
-              loadRoleData(
-                sessionRef.current || session,
-                profileRef.current || profile
-              )
-            }
-            onNotify={setStatusMessage}
-          />
+          <SectionErrorBoundary>
+            <AccountSetupSection
+              key="platform"
+              mode="platform"
+              session={session}
+              profile={profile}
+              initialSubTab={accountSetupSubTabRequest}
+              tenants={tenants}
+              selectedTenantScope={selectedTenantScope}
+              onChangeTenantScope={handleChangeTenantScope}
+              teamUsers={teamUsers}
+              globalStaffUsers={globalStaffUsers}
+              licenseSummary={licenseSummaryForSection}
+              licenseHistory={tenantLicenseHistory}
+              onReload={() =>
+                loadRoleData(
+                  sessionRef.current || session,
+                  profileRef.current || profile
+                )
+              }
+              onNotify={setStatusMessage}
+            />
+          </SectionErrorBoundary>
         )}
 
       {effectiveActiveTab === "Account Setup" &&
         ADMIN_ROLES.has(profile.role) &&
         allowedTabs.includes("Account Setup") && (
-          <AccountSetupSection
-            key="tenant"
-            mode="tenant"
-            session={session}
-            profile={profile}
-            initialSubTab={accountSetupSubTabRequest}
-            tenants={tenants}
-            selectedTenantScope={selectedTenantScope}
-            onChangeTenantScope={async (nextTenant) => {
-              selectedTenantScopeRef.current = nextTenant;
-              setSelectedTenantScope(nextTenant);
-              await loadRoleData(
-                sessionRef.current || session,
-                profileRef.current || profile,
-                nextTenant
-              );
-            }}
-            teamUsers={teamUsers}
-            globalStaffUsers={globalStaffUsers}
-            licenseSummary={licenseSummaryForSection}
-            licenseHistory={tenantLicenseHistory}
-            onReload={() =>
-              loadRoleData(
-                sessionRef.current || session,
-                profileRef.current || profile
-              )
-            }
-            onNotify={setStatusMessage}
-          />
+          <SectionErrorBoundary>
+            <AccountSetupSection
+              key="tenant"
+              mode="tenant"
+              session={session}
+              profile={profile}
+              initialSubTab={accountSetupSubTabRequest}
+              tenants={tenants}
+              selectedTenantScope={selectedTenantScope}
+              onChangeTenantScope={async (nextTenant) => {
+                selectedTenantScopeRef.current = nextTenant;
+                setSelectedTenantScope(nextTenant);
+                await loadRoleData(
+                  sessionRef.current || session,
+                  profileRef.current || profile,
+                  nextTenant
+                );
+              }}
+              teamUsers={teamUsers}
+              globalStaffUsers={globalStaffUsers}
+              licenseSummary={licenseSummaryForSection}
+              licenseHistory={tenantLicenseHistory}
+              onReload={() =>
+                loadRoleData(
+                  sessionRef.current || session,
+                  profileRef.current || profile
+                )
+              }
+              onNotify={setStatusMessage}
+            />
+          </SectionErrorBoundary>
         )}
 
       {isCampaignTab &&
         (!isGlobalStaff || isProvisioning || canViewProspectBrowse) && (
-          <CampaignsSection
-            hideTenantPicker={showTenantBar}
-            session={session}
-            profile={profile}
-            tenants={tenants}
-            teamUsers={hierarchyOnlyTeamUsers}
-            eligibleAssignees={eligibleAllocationUsers}
-            campaignMembers={campaignMembers}
-            canDeleteProject={canDeleteProject}
-            selectedTenantScope={selectedTenantScope}
-            onChangeTenantScope={async (nextTenant) => {
-              selectedTenantScopeRef.current = nextTenant;
-              setSelectedTenantScope(nextTenant);
-              await loadRoleData(
-                sessionRef.current || session,
-                profileRef.current || profile,
-                nextTenant
-              );
-            }}
-            activeProjects={activeProjects}
-            allProjects={visibleAllProjects}
-            selectedProjectId={selectedProjectId}
-            onSelectProject={async (nextProj) => {
-              selectedProjectIdRef.current = nextProj;
-              setSelectedProjectId(nextProj);
-              const token = await getBearerToken(
-                null,
-                sessionRef.current?.access_token
-              );
-              await loadCampaignAndLeadsData(
-                token,
-                profileRef.current || profile,
-                nextProj,
-                canInspectAllTenants ? selectedTenantScopeRef.current : ""
-              );
-            }}
-            projectsCountAll={
-              ADMIN_ROLES.has(profile.role)
-                ? projectsCountAll
-                : visibleAllProjects.length
-            }
-            callFields={callFields}
-            dispositions={dispositions}
-            forms={forms}
-            smsTemplates={smsTemplates}
-            leads={scopedLeads}
-            callLogs={scopedCallLogs}
-            initialCallLead={followUpSingleLeadRequest}
-            onClearInitialCallLead={() => setFollowUpSingleLeadRequest(null)}
-            onReloadAll={() =>
-              loadRoleData(
-                sessionRef.current || session,
-                profileRef.current || profile
-              )
-            }
-            onNotify={setStatusMessage}
-            onDialLead={handleDialLeadWithAutoAssign}
-            onPatchProject={handlePatchProject}
-            onDeleteProjectLocal={handleDeleteProjectLocal}
-            onPatchLeads={patchLocalLeads}
-            onDeleteLeads={deleteLocalLeads}
-            downloadLeadCsvSample={downloadLeadCsvSample}
-            buildIngestCurlSample={buildIngestCurlSample}
-          />
+          <SectionErrorBoundary>
+            <CampaignsSection
+              hideTenantPicker={showTenantBar}
+              session={session}
+              profile={profile}
+              tenants={tenants}
+              teamUsers={hierarchyOnlyTeamUsers}
+              eligibleAssignees={eligibleAllocationUsers}
+              campaignMembers={campaignMembers}
+              canDeleteProject={canDeleteProject}
+              selectedTenantScope={selectedTenantScope}
+              onChangeTenantScope={async (nextTenant) => {
+                selectedTenantScopeRef.current = nextTenant;
+                setSelectedTenantScope(nextTenant);
+                await loadRoleData(
+                  sessionRef.current || session,
+                  profileRef.current || profile,
+                  nextTenant
+                );
+              }}
+              activeProjects={activeProjects}
+              allProjects={visibleAllProjects}
+              selectedProjectId={selectedProjectId}
+              onSelectProject={async (nextProj) => {
+                selectedProjectIdRef.current = nextProj;
+                setSelectedProjectId(nextProj);
+                const token = await getBearerToken(
+                  null,
+                  sessionRef.current?.access_token
+                );
+                await loadCampaignAndLeadsData(
+                  token,
+                  profileRef.current || profile,
+                  nextProj,
+                  canInspectAllTenants ? selectedTenantScopeRef.current : ""
+                );
+              }}
+              projectsCountAll={
+                ADMIN_ROLES.has(profile.role)
+                  ? projectsCountAll
+                  : visibleAllProjects.length
+              }
+              callFields={callFields}
+              dispositions={dispositions}
+              forms={forms}
+              smsTemplates={smsTemplates}
+              leads={scopedLeads}
+              callLogs={scopedCallLogs}
+              initialCallLead={followUpSingleLeadRequest}
+              onClearInitialCallLead={() => setFollowUpSingleLeadRequest(null)}
+              onReloadAll={() =>
+                loadRoleData(
+                  sessionRef.current || session,
+                  profileRef.current || profile
+                )
+              }
+              onNotify={setStatusMessage}
+              onDialLead={handleDialLeadWithAutoAssign}
+              onPatchProject={handlePatchProject}
+              onDeleteProjectLocal={handleDeleteProjectLocal}
+              onPatchLeads={patchLocalLeads}
+              onDeleteLeads={deleteLocalLeads}
+              downloadLeadCsvSample={downloadLeadCsvSample}
+              buildIngestCurlSample={buildIngestCurlSample}
+            />
+          </SectionErrorBoundary>
         )}
 
       {isProspectsTab && canViewProspectBrowse && (
@@ -2425,28 +2435,30 @@ export default function HomePage() {
       )}
 
       {effectiveActiveTab === "Follow-Ups" && !isProvisioning && (
-        <FollowUpsSection
-          session={session}
-          profile={profile}
-          selectedTenantScope={selectedTenantScope}
-          activeProjects={visibleAllProjects}
-          teamUsers={hierarchyOnlyTeamUsers}
-          eligibleAssignees={eligibleAllocationUsers}
-          leads={scopedLeads}
-          dispositions={dispositions}
-          forms={forms}
-          callFields={callFields}
-          onReload={() =>
-            loadRoleData(
-              sessionRef.current || session,
-              profileRef.current || profile
-            )
-          }
-          onNotify={setStatusMessage}
-          onDialLead={handleOpenFollowUpLead}
-          onPatchLeads={patchLocalLeads}
-          onDeleteLeads={deleteLocalLeads}
-        />
+        <SectionErrorBoundary>
+          <FollowUpsSection
+            session={session}
+            profile={profile}
+            selectedTenantScope={selectedTenantScope}
+            activeProjects={visibleAllProjects}
+            teamUsers={hierarchyOnlyTeamUsers}
+            eligibleAssignees={eligibleAllocationUsers}
+            leads={scopedLeads}
+            dispositions={dispositions}
+            forms={forms}
+            callFields={callFields}
+            onReload={() =>
+              loadRoleData(
+                sessionRef.current || session,
+                profileRef.current || profile
+              )
+            }
+            onNotify={setStatusMessage}
+            onDialLead={handleOpenFollowUpLead}
+            onPatchLeads={patchLocalLeads}
+            onDeleteLeads={deleteLocalLeads}
+          />
+        </SectionErrorBoundary>
       )}
 
       {isDialerTab && !isProvisioning && (
@@ -2502,16 +2514,18 @@ export default function HomePage() {
       )}
 
       {effectiveActiveTab === "Profile" && (
-        <ProfileSection
-          key={`${profile.id}-${profile.full_name || ""}-${
-            profile.email || ""
-          }-${profile.phone_number || ""}-${profile.telephony_type || ""}`}
-          session={session}
-          profile={profile}
-          teamUsers={teamUsers}
-          onSaved={() => syncProfileAndTeam(sessionRef.current?.access_token)}
-          onNotify={setStatusMessage}
-        />
+        <SectionErrorBoundary>
+          <ProfileSection
+            key={`${profile.id}-${profile.full_name || ""}-${
+              profile.email || ""
+            }-${profile.phone_number || ""}-${profile.telephony_type || ""}`}
+            session={session}
+            profile={profile}
+            teamUsers={teamUsers}
+            onSaved={() => syncProfileAndTeam(sessionRef.current?.access_token)}
+            onNotify={setStatusMessage}
+          />
+        </SectionErrorBoundary>
       )}
     </div>
   );
