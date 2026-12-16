@@ -59,30 +59,23 @@ export default function ReportTablesAndExports({
     );
 
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            marginBottom: 12,
-          }}
+          className="rpt-bar-2"
         >
           <div>
-            <h4 style={{ margin: 0 }}>
+            <h4 className="rpt-heading">
               🕒 Hourly Calls &amp; Logged-In Agents Report (12-Hour AM/PM)
             </h4>
-            <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+            <div className="rpt-text">
               Date: <strong>{hourlyReportDate || dateStamp}</strong> · Total Calls in Day:{" "}
               <strong>{totalHourlyCalls}</strong> · Peak Logged-In Agents in an Hour:{" "}
               <strong>{peakLoggedInAgents}</strong>
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: "#334155" }}>
+          <div className="rpt-row">
+            <label className="rpt-text-5">
               Select Date:
             </label>
             <input
@@ -90,42 +83,27 @@ export default function ReportTablesAndExports({
               max={maxDateYmd || undefined}
               value={hourlyReportDate}
               onChange={(e) => setHourlyReportDate(e.target.value)}
-              style={{
-                padding: "5px 8px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-              }}
+              className="rpt-control-2"
             />
 
             <button
               type="button"
               onClick={handleDownloadHourlyCsv}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #0f766e",
-                background: "#0d9488",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="rpt-btn-teal-2"
             >
               ⬇️ Download Hourly CSV
             </button>
           </div>
         </div>
 
-        <div style={{ overflowX: "auto" }}>
+        <div className="rpt-scroll">
           <table
             border="1"
             cellPadding="8"
-            style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
+            className="rpt-table"
           >
             <thead>
-              <tr style={{ background: "#f1f5f9" }}>
+              <tr className="rpt-thead">
                 <th>Hour Slot (12-Hr AM/PM)</th>
                 <th>Calls Made</th>
                 <th>Connected Calls</th>
@@ -167,8 +145,8 @@ export default function ReportTablesAndExports({
 
   if (activeReportTab === "graphical_charts") {
     return (
-      <div style={{ marginBottom: 22 }}>
-        <h4 style={{ marginTop: 0, marginBottom: 10 }}>
+      <div className="rpt-block-2">
+        <h4 className="rpt-heading-2">
           📊 Graphical Performance &amp; Pipeline Charts
         </h4>
         <ReportChartsPanel
@@ -183,51 +161,28 @@ export default function ReportTablesAndExports({
 
   if (activeReportTab === "scheduled_exports") {
     return (
-      <div style={{ marginBottom: 20 }}>
-        <h4 style={{ marginTop: 0 }}>⏰ Scheduled &amp; Multi-Sheet Report Exports</h4>
-        <p style={{ fontSize: 12.5, color: "#64748b", marginTop: 0 }}>
+      <div className="rpt-block">
+        <h4 className="rpt-heading-3">⏰ Scheduled &amp; Multi-Sheet Report Exports</h4>
+        <p className="rpt-text-6">
           Save recurring export schedules (capturing your current 1-month max filter view) or run an immediate Multi-Sheet (.xls) / Transaction + Form CSV export.
         </p>
 
         <form
           onSubmit={handleAddSchedule}
-          style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            alignItems: "center",
-            padding: 12,
-            borderRadius: 8,
-            border: "1px solid #cbd5e1",
-            background: "#f8fafc",
-            marginBottom: 14,
-          }}
+          className="rpt-row-4"
         >
           <input
             type="text"
             placeholder="Schedule name (e.g. Daily SV/TL/Agent Pack)"
             value={scheduleName}
             onChange={(e) => setScheduleName(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-              minWidth: 220,
-            }}
+            className="rpt-control-3"
           />
 
           <select
             value={scheduleFrequency}
             onChange={(e) => setScheduleFrequency(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
@@ -238,25 +193,13 @@ export default function ReportTablesAndExports({
             type="time"
             value={scheduleTimeIst}
             onChange={(e) => setScheduleTimeIst(e.target.value)}
-            style={{
-              padding: "5px 8px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control-2"
           />
 
           <select
             value={scheduleFormat}
             onChange={(e) => setScheduleFormat(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="multisheet_xls">Multi-Sheet Workbook (.xls)</option>
             <option value="csv_transactions_form">Transactions + Custom Form (.csv)</option>
@@ -264,16 +207,7 @@ export default function ReportTablesAndExports({
 
           <button
             type="submit"
-            style={{
-              padding: "6px 14px",
-              borderRadius: 7,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-blue-2"
           >
             + Save Schedule
           </button>
@@ -281,24 +215,16 @@ export default function ReportTablesAndExports({
 
         {scheduleNotice && (
           <div
-            style={{
-              padding: "8px 12px",
-              borderRadius: 7,
-              background: "#ecfdf5",
-              border: "1px solid #a7f3d0",
-              color: "#065f46",
-              fontSize: 12.5,
-              fontWeight: 600,
-              marginBottom: 12,
-            }}
+            className="rpt-card-2"
           >
             {scheduleNotice}
           </div>
         )}
 
-        <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>Schedule Name</th>
               <th>Frequency</th>
               <th>Time (IST)</th>
@@ -312,7 +238,7 @@ export default function ReportTablesAndExports({
             {schedules.map((s) => (
               <tr key={s.id}>
                 <td><strong>{s.name}</strong></td>
-                <td style={{ textTransform: "capitalize" }}>{s.frequency}</td>
+                <td className="rpt-td">{s.frequency}</td>
                 <td>{s.timeIst}</td>
                 <td>
                   {s.format === "csv_transactions_form"
@@ -322,49 +248,25 @@ export default function ReportTablesAndExports({
                 <td>{s.active ? "Active" : "Paused"}</td>
                 <td>{s.lastRunAt || "Never"}</td>
                 <td>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <div className="rpt-row-5">
                     <button
                       type="button"
                       onClick={() => handleRunScheduleNow(s)}
-                      style={{
-                        padding: "4px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #0f766e",
-                        background: "#0d9488",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
+                      className="rpt-btn-teal-3"
                     >
                       Run &amp; Download
                     </button>
                     <button
                       type="button"
                       onClick={() => handleToggleSchedule(s.id)}
-                      style={{
-                        padding: "4px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
+                      className="rpt-btn-white-2"
                     >
                       {s.active ? "Pause" : "Resume"}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteSchedule(s.id)}
-                      style={{
-                        padding: "4px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #fecaca",
-                        background: "#fef2f2",
-                        color: "#b91c1c",
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
+                      className="rpt-btn-danger"
                     >
                       Delete
                     </button>
@@ -379,53 +281,38 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
 
   if (activeReportTab === "transactions") {
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 8,
-            marginBottom: 8,
-          }}
+          className="rpt-bar-3"
         >
           <div>
-            <h4 style={{ margin: 0 }}>
+            <h4 className="rpt-heading">
               🧾 Call Transaction, Disposition &amp; Custom Form Detail ({transactionRows.length})
             </h4>
-            <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+            <div className="rpt-text">
               Each row preserves an individual call transaction with its disposition outcome and captured custom form fields.
             </div>
           </div>
           <button
             type="button"
             onClick={() => handleDownloadTransactionsAndFormCsv(transactionRows)}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #0f766e",
-              background: "#0d9488",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-teal-2"
           >
             ⬇️ Export All Transactions + Form Fields CSV
           </button>
         </div>
 
-        <div style={{ overflowX: "auto" }}>
-          <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="rpt-scroll">
+          <table border="1" cellPadding="8" className="rpt-table">
             <thead>
-              <tr style={{ background: "#f1f5f9" }}>
+              <tr className="rpt-thead">
                 <th>Transaction ID</th>
                 <th>Call Time</th>
                 <th>Lead</th>
@@ -463,7 +350,7 @@ export default function ReportTablesAndExports({
                         <span>-</span>
                       )}
                       {row.notes && row.notes !== "-" && (
-                        <div style={{ color: "#475569", marginTop: 4 }}>
+                        <div className="rpt-text-7">
                           <strong>Notes:</strong> {row.notes}
                         </div>
                       )}
@@ -485,16 +372,11 @@ export default function ReportTablesAndExports({
 
   if (activeReportTab === "campaign") {
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 8,
-          }}
+          className="rpt-bar-4"
         >
-          <h4 style={{ margin: 0 }}>📊 Campaign-Wise Performance Report</h4>
+          <h4 className="rpt-heading">📊 Campaign-Wise Performance Report</h4>
           <button
             type="button"
             onClick={() =>
@@ -528,23 +410,15 @@ export default function ReportTablesAndExports({
                 ])
               )
             }
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #0f766e",
-              background: "#0d9488",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-teal-2"
           >
             ⬇️ Export Campaign CSV
           </button>
         </div>
-        <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>Campaign</th>
               <th>Total Leads</th>
               <th>Today Added</th>
@@ -581,22 +455,18 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
 
   if (activeReportTab === "agent") {
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 8,
-          }}
+          className="rpt-bar-4"
         >
-          <h4 style={{ margin: 0 }}>
+          <h4 className="rpt-heading">
             {isAgentRole
               ? "🧑‍💼 My Performance & Calling Summary"
               : "🧑‍💼 Hierarchy Productivity & Calling Detail"}
@@ -638,23 +508,15 @@ export default function ReportTablesAndExports({
                 ])
               )
             }
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #0f766e",
-              background: "#0d9488",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-teal-2"
           >
             ⬇️ Export Performance CSV
           </button>
         </div>
-        <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>User ID</th>
               <th>Name</th>
               <th>Role</th>
@@ -695,22 +557,18 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
 
   if (activeReportTab === "source") {
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 8,
-          }}
+          className="rpt-bar-4"
         >
-          <h4 style={{ margin: 0 }}>📥 Source-Wise Lead Intake Report</h4>
+          <h4 className="rpt-heading">📥 Source-Wise Lead Intake Report</h4>
           <button
             type="button"
             onClick={() =>
@@ -744,24 +602,16 @@ export default function ReportTablesAndExports({
                 ])
               )
             }
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #0f766e",
-              background: "#0d9488",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-teal-2"
           >
             ⬇️ Export Source CSV
           </button>
         </div>
-        <h5 style={{ margin: "4px 0 6px" }}>How leads were added (Lead Origin)</h5>
-        <table border="1" cellPadding="8" style={{ width: "100%", maxWidth: 560, borderCollapse: "collapse", fontSize: 13, marginBottom: 16 }}>
+        <h5 className="rpt-heading-4">How leads were added (Lead Origin)</h5>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table-2">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>Origin</th>
               <th>Today</th>
               <th>Selected Period</th>
@@ -779,10 +629,12 @@ export default function ReportTablesAndExports({
             ))}
           </tbody>
         </table>
-        <h5 style={{ margin: "4px 0 6px" }}>Lead Source (website, Facebook, ...)</h5>
-        <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        </div>
+        <h5 className="rpt-heading-4">Lead Source (website, Facebook, ...)</h5>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>Source</th>
               <th>Today Added</th>
               <th>Yesterday Added</th>
@@ -819,22 +671,18 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
 
   if (activeReportTab === "disposition") {
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 8,
-          }}
+          className="rpt-bar-4"
         >
-          <h4 style={{ margin: 0 }}>🏷️ Full Disposition &amp; Outcome Report</h4>
+          <h4 className="rpt-heading">🏷️ Full Disposition &amp; Outcome Report</h4>
           <button
             type="button"
             onClick={() =>
@@ -858,23 +706,15 @@ export default function ReportTablesAndExports({
                 ])
               )
             }
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #0f766e",
-              background: "#0d9488",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-teal-2"
           >
             ⬇️ Export Disposition CSV
           </button>
         </div>
-        <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>Disposition</th>
               <th>Total Calls</th>
               <th>Share %</th>
@@ -901,37 +741,25 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
 
   if (activeReportTab === "call_logs") {
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 8,
-            marginBottom: 8,
-          }}
+          className="rpt-bar-3"
         >
-          <h4 style={{ margin: 0 }}>📋 Detailed Call Logs ({filteredCallLogsForTab.length})</h4>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <h4 className="rpt-heading">📋 Detailed Call Logs ({filteredCallLogsForTab.length})</h4>
+          <div className="rpt-row-6">
             <input
               type="text"
               placeholder="Search phone, lead, disposition, user..."
               value={callSearch}
               onChange={(e) => setCallSearch(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                fontSize: 12.5,
-                minWidth: 230,
-              }}
+              className="rpt-control-4"
             />
             <button
               type="button"
@@ -971,16 +799,7 @@ export default function ReportTablesAndExports({
                   })
                 )
               }
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #0f766e",
-                background: "#0d9488",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="rpt-btn-teal-2"
             >
               ⬇️ Export Call Logs CSV
             </button>
@@ -988,22 +807,15 @@ export default function ReportTablesAndExports({
         </div>
         {statusEditError && (
           <div
-            style={{
-              padding: "8px 12px",
-              borderRadius: 7,
-              background: "#fef2f2",
-              border: "1px solid #fecaca",
-              color: "#991b1b",
-              fontSize: 12.5,
-              marginBottom: 10,
-            }}
+            className="rpt-card-3"
           >
             {statusEditError}
           </div>
         )}
-        <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>Time</th>
               <th>Lead</th>
               <th>Phone</th>
@@ -1035,7 +847,7 @@ export default function ReportTablesAndExports({
                         value={c.lead_status || ""}
                         disabled={String(savingStatusRowId) === String(c.id)}
                         onChange={(e) => onChangeLeadStatus(c, e.target.value)}
-                        style={{ padding: "4px 6px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 12.5 }}
+                        className="rpt-control-5"
                       >
                         {!c.lead_status && <option value="">-</option>}
                         {statusOptionsForProject(c.project_id, c.lead_status).map((name) => (
@@ -1061,21 +873,17 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
 
   if (activeReportTab === "workload") {
     return (
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <h4>🗂️ Lead Workload &amp; Funnel Summary</h4>
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-            gap: 12,
-            marginBottom: 14,
-          }}
+          className="rpt-grid-2"
         >
           {[
             { label: "Total Leads Added", val: summary.total_leads },
@@ -1087,15 +895,10 @@ export default function ReportTablesAndExports({
           ].map((item) => (
             <div
               key={item.label}
-              style={{
-                padding: 12,
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                background: "#ffffff",
-              }}
+              className="rpt-card-4"
             >
-              <div style={{ fontSize: 12, color: "#64748b" }}>{item.label}</div>
-              <strong style={{ fontSize: 20, color: "#0f172a" }}>{item.val}</strong>
+              <div className="rpt-text-8">{item.label}</div>
+              <strong className="rpt-text-9">{item.val}</strong>
             </div>
           ))}
         </div>
@@ -1112,11 +915,12 @@ export default function ReportTablesAndExports({
         sourceBreakdown={sourceBreakdown}
       />
 
-      <div style={{ marginBottom: 20 }}>
+      <div className="rpt-block">
         <h4>📥 Source-Wise Lead Intake Report</h4>
-        <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="rpt-table-wrap">
+        <table border="1" cellPadding="8" className="rpt-table">
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>Source</th>
               <th>Today Added</th>
               <th>Yesterday Added</th>
@@ -1149,19 +953,15 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-          gap: 12,
-          marginBottom: 20,
-        }}
+        className="rpt-grid-3"
       >
-        <div style={{ padding: 14, border: "1px solid #cbd5e1", borderRadius: 10, background: "#ffffff" }}>
-          <h4 style={{ marginTop: 0 }}>🏷️ Calls by Disposition</h4>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+        <div className="rpt-card-5">
+          <h4 className="rpt-heading-3">🏷️ Calls by Disposition</h4>
+          <ul className="rpt-block-3">
             {Object.entries(dispositions).map(([k, v]) => (
               <li key={k}>
                 {k}: <strong>{v}</strong>
@@ -1171,9 +971,9 @@ export default function ReportTablesAndExports({
           </ul>
         </div>
 
-        <div style={{ padding: 14, border: "1px solid #cbd5e1", borderRadius: 10, background: "#ffffff" }}>
-          <h4 style={{ marginTop: 0 }}>📌 Leads by Status</h4>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+        <div className="rpt-card-5">
+          <h4 className="rpt-heading-3">📌 Leads by Status</h4>
+          <ul className="rpt-block-3">
             {Object.entries(leadStatuses).map(([k, v]) => (
               <li key={k}>
                 {k}: <strong>{v}</strong>
@@ -1185,9 +985,10 @@ export default function ReportTablesAndExports({
       </div>
 
       <h4>🕘 Recent Call Activity</h4>
-      <table border="1" cellPadding="8" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+      <div className="rpt-table-wrap">
+      <table border="1" cellPadding="8" className="rpt-table">
         <thead>
-          <tr style={{ background: "#f1f5f9" }}>
+          <tr className="rpt-thead">
             <th>Time</th>
             <th>Phone</th>
             <th>User</th>
@@ -1221,6 +1022,7 @@ export default function ReportTablesAndExports({
           )}
         </tbody>
       </table>
+      </div>
     </>
   );
 }
