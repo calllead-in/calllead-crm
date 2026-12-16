@@ -1,6 +1,7 @@
 # Android app - setup in 6 steps
 
-1. **Database** - Supabase > SQL Editor: run `supabase/mobile_call_sync.sql` (creates `device_calls` + private bucket `call-recordings`).
+1. **Database** - Supabase > SQL Editor: run `supabase/schema.sql` once on a new project, then `supabase/migrations/20261217_phase3_realtime.sql`
+   (turns on Realtime for `incoming_call_events`, used by the laptop's live incoming-call pop-up).
 2. **Deploy website/API** - push this repo; Vercel redeploys. CRM sign-in is now `/portal`.
 3. **Create your signing key (one time) and build the APK** - release builds now REQUIRE your own key. A debug-signed APK is what
    Play Protect and banking/UPI apps treat as untrusted.
@@ -24,38 +25,34 @@
    place per side: `lib/siteConfig.js` (web) and `defaultApiBaseUrl` / `-PapiBaseUrl` in `android-app/app/build.gradle.kts` (Android,
    exposed as `BuildConfig.API_BASE_URL`). All traffic is HTTPS only (cleartext disabled in the manifest and network security config).
 
+## What the app does
+- **Call log sync** - calls with numbers that exist in your CRM (and that the agent may see) are added to the lead's call history,
+  marked **Android App**, with direction (Inbound / Outbound) and outcome (Outgoing Connected, Outgoing Not Connected,
+  Incoming Connected, Incoming Missed). Numbers that are not CRM leads are ignored and never stored.
+- **Live incoming-call pop-up** - when a CRM customer rings the agent's phone, a card appears on the agent's laptop
+  (customer, campaign, phone - masked when the campaign hides numbers) with **Open Lead Workspace**. It disappears when the call ends,
+  is missed or is dismissed.
+- **Laptop-to-mobile handoff** - Call, SMS, WhatsApp and Email on the laptop can send an alert to the agent's own phone
+  (`POST /api/device-actions`) to finish the action there. WhatsApp and Email can also continue on the laptop.
+- **Two sessions at once** - an agent can stay signed in on one laptop and one phone together. A second laptop login signs out the
+  first laptop; a second phone login signs out the first phone. The header shows **Mobile Online** while the phone is active.
+
 ## How call sync works
-1. Agent signs in to the CRM inside the app. The app links this phone to that user (`/api/mobile/device`) and keeps a private,
-   revocable **device token** encrypted in the Android Keystore. The website login is never copied or refreshed by the app.
-2. Agent taps Call in the CRM -> the app places the call and remembers it.
-3. When any call ends the phone tells the app (READ_PHONE_STATE) and a **background WorkManager job** starts ~20 s later: it finds the call
-   in the call log, finds the recording file the phone's dialer saved (only inside the folder the agent picked in setup), uploads it
-   straight to private storage and tells the server (`/api/mobile/call-sync`).
-4. If the phone is offline or something fails, the job retries by itself (30 s, 1 min, 2 min ...) and again every 30 minutes. Nothing is lost.
-5. The server links the recording to the lead (by the saved call log, or by the phone number when only one lead has it).
-Only calls placed from the app are read; the rest of the phone's call history is never uploaded.
-Agents see their own recordings; supervisors / team leaders see their reporting team; admins see the whole company.
-
-### Recordings sync screen (in the app)
-Long-press the app icon > "Recordings sync" (or Setup > Open Recordings sync). Shows every call with its status
-(Synced / Waiting / Failed / Not found / Storage full), a Retry button per call, "Retry all", and "Sync now".
-
-### Database
-Run `supabase/mobile_recordings_v2.sql` (Drop B) and `supabase/mobile_devices.sql` (Drop C) in the Supabase SQL Editor.
+1. The agent signs in to the CRM inside the app. The app links this phone to that user (`/api/mobile/device`) and keeps a private,
+   revocable **device token** encrypted in the Android Keystore.
+2. When a call ends the phone tells the app (READ_PHONE_STATE) and a background WorkManager job reads the call log entry and sends it to
+   `/api/mobile/call-sync`. The server ignores numbers that are not visible CRM leads.
+3. If the phone is offline or something fails, the job retries by itself and again every 30 minutes. Nothing is lost.
+4. Duplicates are prevented per agent and Android call id; a re-sync never overwrites a disposition the agent already set.
+Agents see their own calls; supervisors / team leaders see their reporting team; admins see the whole company.
 
 ## Real-world limits (important)
-- Android blocks apps from recording call audio (Android 10+); apps that try need Accessibility access, which banking/UPI apps treat as
-  malware. This app never records. It uploads the recording **the phone's own Phone app** made, so **Auto call recording must be ON in the
-  phone's Phone app** (Phone > Settings > Call recording > All calls). Phones/regions without a built-in recorder cannot produce recordings.
-- Setup requires the agent to **choose the recordings folder once** (Android folder picker). The app can read only that folder.
-- A recording is matched to a call by time (around the call's end) and by the number in the file name when the phone includes it.
 - **Google Play**: READ_CALL_LOG is a restricted permission - Play only approves it for specific uses so a CRM app may be rejected.
   Distribute by website APK, or apply via Play Console's permissions declaration.
-- Recording/consent laws vary by country; your customers must follow them.
-- Playback in the CRM: `GET /api/mobile/call-sync?lead_id=...` returns `recording_url` (the lead screen already shows it).
+- The app can show or send an alert only while the phone has internet and the app is allowed to run in the background.
+- Laws on calling and messaging differ by country; your customers must follow them.
 
 ## iPhone
-Apple does not allow any app to read the call log or access call recordings (no permission exists for it, even on the App Store).
-iPhone users use the CRM in Safari/"Add to Home Screen" (manifest is included). For recorded calls on iPhone the real options are
-cloud telephony (calls routed through Exotel/Twilio/Knowlarity etc. which record server-side - your `/api/calls/webhook` already accepts that),
-or in-app VoIP calling. A native iOS app would only be a wrapper (and the App Store may reject thin web wrappers).
+Apple does not allow any app to read the call log (no permission exists for it, even on the App Store).
+iPhone users use the CRM in Safari/"Add to Home Screen" (manifest is included). A native iOS app would only be a wrapper
+(and the App Store may reject thin web wrappers).
