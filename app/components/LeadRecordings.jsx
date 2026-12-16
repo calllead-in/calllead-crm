@@ -45,36 +45,36 @@ export default function LeadRecordings({ leadId }) {
   const withAudio = calls.filter((c) => c.recording_url);
 
   return (
-    <div style={{ display: "grid", gap: 6 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <strong style={{ fontSize: 13, color: "#0f172a" }}>🎙 Call recordings</strong>
+    <div className="fux-r-stack">
+      <div className="fux-r-head">
+        <strong className="fux-r-title">🎙 Call recordings</strong>
         <button
           type="button"
           onClick={load}
           disabled={loading}
-          style={{ fontSize: 11.5, padding: "3px 8px", borderRadius: 6, border: "1px solid #cbd5e1", background: "#fff", cursor: "pointer" }}
+          className="fux-btn-refresh"
         >
           {loading ? "Loading..." : "Refresh"}
         </button>
       </div>
 
-      {error && <div style={{ fontSize: 12, color: "#b91c1c" }}>{error}</div>}
+      {error && <div className="fux-r-error">{error}</div>}
 
       {!error && withAudio.length === 0 && !loading && (
-        <div style={{ padding: "8px 12px", borderRadius: 7, background: "#f8fafc", border: "1px solid #e2e8f0", color: "#64748b", fontSize: 12 }}>
+        <div className="fux-r-empty">
           No recordings yet. Recordings appear here after a call made from the Android app is synced
           and the call is saved.
         </div>
       )}
 
       {withAudio.map((c) => (
-        <div key={c.id} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #e2e8f0", background: "#fff", display: "grid", gap: 4 }}>
-          <div style={{ fontSize: 12, color: "#334155", display: "flex", flexWrap: "wrap", gap: "2px 10px" }}>
+        <div key={c.id} className="fux-r-item">
+          <div className="fux-r-meta">
             <span>{c.started_at ? new Date(c.started_at).toLocaleString() : ""}</span>
             <span>{c.direction || "outgoing"}</span>
             <span>{fmtDur(c.duration_seconds)}</span>
           </div>
-          <audio controls preload="none" src={c.recording_url} style={{ width: "100%", maxWidth: 420 }} />
+          <audio controls preload="none" src={c.recording_url} className="fux-r-audio" />
         </div>
       ))}
     </div>
