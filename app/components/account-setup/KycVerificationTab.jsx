@@ -236,27 +236,14 @@ export default function KycVerificationTab({
 
   return (
     <div
-      style={{
-        padding: 20,
-        borderRadius: 12,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
-        display: "grid",
-        gap: 18,
-      }}
+      className="s8-card-33"
     >
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
+        className="s8-bar-4"
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: 16 }}>KYC &amp; PAN Verification</h3>
-          <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
+          <h3 className="s8-heading-8">KYC &amp; PAN Verification</h3>
+          <p className="s8-text">
             {isAuditViewer
               ? "Review all-tenant KYC submissions, inspect uploaded PAN/documents, and approve or reject to notify the tenant user."
               : "Upload PAN card and billing KYC details for account compliance and receipts."}
@@ -264,35 +251,16 @@ export default function KycVerificationTab({
         </div>
 
         {!isAuditViewer && kycRecord?.status && (
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="s8-row-15">
             <span
-              style={{
-                padding: "4px 10px",
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 700,
-                background:
-                  kycRecord.status === "verified" ||
-                  kycRecord.status === "approved"
-                    ? "#dcfce7"
-                    : kycRecord.status === "rejected"
-                    ? "#fee2e2"
-                    : "#eff6ff",
-                color:
-                  kycRecord.status === "verified" ||
-                  kycRecord.status === "approved"
-                    ? "#166534"
-                    : kycRecord.status === "rejected"
-                    ? "#991b1b"
-                    : "#1d4ed8",
-              }}
+              className="s8-text-40" style={{ "--s8-background": kycRecord.status === "verified" || kycRecord.status === "approved" ? "#dcfce7" : kycRecord.status === "rejected" ? "#fee2e2" : "#eff6ff", "--s8-color": kycRecord.status === "verified" || kycRecord.status === "approved" ? "#166534" : kycRecord.status === "rejected" ? "#991b1b" : "#1d4ed8" }}
             >
               KYC Status: {kycRecord.status}
             </span>
             {["approved", "verified"].includes(
               String(kycRecord.status || "").toLowerCase()
             ) && (
-              <span style={{ fontSize: 12, fontWeight: 600, color: "#15803d" }}>
+              <span className="s8-text-41">
                 ({formatKycApproverCell(kycRecord, false)})
               </span>
             )}
@@ -301,45 +269,28 @@ export default function KycVerificationTab({
       </div>
 
       {isAuditViewer && (
-        <div style={{ display: "grid", gap: 10 }}>
+        <div className="s8-div-8">
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
+            className="s8-bar-3"
           >
-            <strong style={{ fontSize: 14, color: "#0f172a" }}>
+            <strong className="s8-text-20">
               Tenant KYC Requests ({filteredKycSubmissions.length} of{" "}
               {kycSubmissions.length})
             </strong>
 
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <div className="s8-row-2">
               <input
                 type="text"
                 autoComplete="off"
                 placeholder="Search tenant, PAN, approver..."
                 value={kycSearchQuery}
                 onChange={(e) => setKycSearchQuery(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 12,
-                  minWidth: 190,
-                }}
+                className="s8-control-24"
               />
               <select
                 value={kycStatusFilter}
                 onChange={(e) => setKycStatusFilter(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 12,
-                }}
+                className="s8-control-21"
               >
                 <option value="all">All ({kycSubmissions.length})</option>
                 <option value="pending">Pending ({pendingKycCount})</option>
@@ -349,36 +300,29 @@ export default function KycVerificationTab({
             </div>
           </div>
 
-          <div style={{ overflowX: "auto" }}>
+          <div className="s8-scroll">
             <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                fontSize: 13,
-              }}
+              className="s8-table-2"
             >
               <thead>
                 <tr
-                  style={{
-                    borderBottom: "1px solid #e2e8f0",
-                    textAlign: "left",
-                  }}
+                  className="s8-thead-2"
                 >
-                  <th style={{ padding: "8px 10px" }}>Tenant</th>
-                  <th style={{ padding: "8px 10px" }}>Legal Name</th>
-                  <th style={{ padding: "8px 10px" }}>PAN / GSTIN</th>
-                  <th style={{ padding: "8px 10px" }}>Document</th>
-                  <th style={{ padding: "8px 10px" }}>Status</th>
-                  <th style={{ padding: "8px 10px" }}>
+                  <th className="s8-cell-7">Tenant</th>
+                  <th className="s8-cell-7">Legal Name</th>
+                  <th className="s8-cell-7">PAN / GSTIN</th>
+                  <th className="s8-cell-7">Document</th>
+                  <th className="s8-cell-7">Status</th>
+                  <th className="s8-cell-7">
                     Approved By (Name, User ID &amp; Role)
                   </th>
-                  <th style={{ padding: "8px 10px" }}>Action</th>
+                  <th className="s8-cell-7">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredKycSubmissions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} style={{ padding: 12, color: "#64748b" }}>
+                    <td colSpan={7} className="s8-cell-14">
                       No matching tenant KYC submissions found.
                     </td>
                   </tr>
@@ -396,29 +340,25 @@ export default function KycVerificationTab({
                     return (
                       <tr
                         key={rowKey}
-                        style={{ borderBottom: "1px solid #f1f5f9" }}
+                        className="s8-thead-5"
                       >
-                        <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                        <td className="s8-cell-15">
                           {resolveTenantNameFromRecord(item, tenants)}
                         </td>
-                        <td style={{ padding: "8px 10px" }}>
+                        <td className="s8-cell-7">
                           {item.legal_name || "—"}
                         </td>
-                        <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                        <td className="s8-cell-11">
                           <div>PAN: {item.pan_number || "—"}</div>
                           {item.gstin && <div>GSTIN: {item.gstin}</div>}
                         </td>
-                        <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                        <td className="s8-cell-11">
                           {item.document_url ? (
                             <a
                               href={item.document_url}
                               target="_blank"
                               rel="noreferrer"
-                              style={{
-                                color: "#0369a1",
-                                fontWeight: 700,
-                                textDecoration: "none",
-                              }}
+                              className="s8-text-42"
                             >
                               {item.document_name || "View Document"}
                             </a>
@@ -426,58 +366,27 @@ export default function KycVerificationTab({
                             item.document_name || "No document"
                           )}
                         </td>
-                        <td style={{ padding: "8px 10px" }}>
+                        <td className="s8-cell-7">
                           <span
-                            style={{
-                              padding: "2px 8px",
-                              borderRadius: 999,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              background: isApproved
-                                ? "#dcfce7"
-                                : isRejected
-                                ? "#fee2e2"
-                                : "#fef9c3",
-                              color: isApproved
-                                ? "#166534"
-                                : isRejected
-                                ? "#991b1b"
-                                : "#854d0e",
-                            }}
+                            className="s8-text-13" style={{ "--s8-background": isApproved ? "#dcfce7" : isRejected ? "#fee2e2" : "#fef9c3", "--s8-color": isApproved ? "#166534" : isRejected ? "#991b1b" : "#854d0e" }}
                           >
                             {statusVal}
                           </span>
                         </td>
                         <td
-                          style={{
-                            padding: "8px 10px",
-                            fontSize: 12,
-                            fontWeight: 600,
-                            color: "#0f172a",
-                          }}
+                          className="s8-cell-17"
                         >
                           {formatKycApproverCell(item, true)}
                         </td>
-                        <td style={{ padding: "8px 10px" }}>
-                          <div style={{ display: "flex", gap: 6 }}>
+                        <td className="s8-cell-7">
+                          <div className="s8-row-16">
                             <button
                               type="button"
                               disabled={isBusy || isApproved}
                               onClick={() =>
                                 handleKycDecision(item, "approve")
                               }
-                              style={{
-                                padding: "4px 10px",
-                                borderRadius: 6,
-                                border: "1px solid #15803d",
-                                background: isApproved
-                                  ? "#bbf7d0"
-                                  : "#16a34a",
-                                color: isApproved ? "#166534" : "#ffffff",
-                                fontWeight: 700,
-                                fontSize: 12,
-                                cursor: isApproved ? "default" : "pointer",
-                              }}
+                              className={`s8-btn-40${isApproved ? " s8-btn-40-on" : ""}`}
                             >
                               {isApproved ? "Approved" : "Approve"}
                             </button>
@@ -487,16 +396,7 @@ export default function KycVerificationTab({
                               onClick={() =>
                                 handleKycDecision(item, "reject")
                               }
-                              style={{
-                                padding: "4px 10px",
-                                borderRadius: 6,
-                                border: "1px solid #dc2626",
-                                background: "#ffffff",
-                                color: "#dc2626",
-                                fontWeight: 700,
-                                fontSize: 12,
-                                cursor: isRejected ? "default" : "pointer",
-                              }}
+                              className={`s8-btn-41${isRejected ? " s8-btn-41-on" : ""}`}
                             >
                               Reject
                             </button>
@@ -515,44 +415,31 @@ export default function KycVerificationTab({
       {!isSuperAdmin && (
         <form
           onSubmit={handleSaveKyc}
-          style={{
-            display: "grid",
-            gap: 14,
-            ...(isGlobalStaff
+          className="s8-form-3" style={{ ...(isGlobalStaff
               ? {
                   paddingTop: 14,
                   borderTop: "1px solid #e2e8f0",
                 }
-              : {}),
-          }}
+              : {}) }}
         >
           {isGlobalStaff && (
             <div>
-              <strong style={{ fontSize: 14, color: "#0f172a" }}>
+              <strong className="s8-text-20">
                 Manual KYC Reference Entry (Customer-Provided Details)
               </strong>
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#64748b" }}>
+              <p className="s8-text-2">
                 Search and pick a specific tenant only when adding customer-shared KYC details for reference.
               </p>
             </div>
           )}
 
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 12,
-            }}
+            className="s8-grid-9"
           >
             {isGlobalStaff && (
               <>
                 <label
-                  style={{
-                    display: "grid",
-                    gap: 4,
-                    fontSize: 13,
-                    fontWeight: 600,
-                  }}
+                  className="s8-label-3"
                 >
                   Search Tenant
                   <input
@@ -562,22 +449,12 @@ export default function KycVerificationTab({
                     placeholder="Search tenant name or ID..."
                     value={kycTenantSearch}
                     onChange={(e) => setKycTenantSearch(e.target.value)}
-                    style={{
-                      padding: "8px 10px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 12,
-                    }}
+                    className="s8-control-25"
                   />
                 </label>
 
                 <label
-                  style={{
-                    display: "grid",
-                    gap: 4,
-                    fontSize: 13,
-                    fontWeight: 600,
-                  }}
+                  className="s8-label-3"
                 >
                   Select Tenant *
                   <select
@@ -593,13 +470,7 @@ export default function KycVerificationTab({
                       }
                     }}
                     required
-                    style={{
-                      padding: "8px 10px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 12,
-                      background: "#ffffff",
-                    }}
+                    className="s8-control-26"
                   >
                     <option value="">
                       {matchingTenantsForKyc.length > 0
@@ -617,12 +488,7 @@ export default function KycVerificationTab({
             )}
 
             <label
-              style={{
-                display: "grid",
-                gap: 4,
-                fontSize: 13,
-                fontWeight: 600,
-              }}
+              className="s8-label-3"
             >
               Account / Legal Name
               <input
@@ -630,21 +496,12 @@ export default function KycVerificationTab({
                 placeholder="Enter legal or business name"
                 value={legalName}
                 onChange={(e) => setLegalName(e.target.value)}
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-19"
               />
             </label>
 
             <label
-              style={{
-                display: "grid",
-                gap: 4,
-                fontSize: 13,
-                fontWeight: 600,
-              }}
+              className="s8-label-3"
             >
               PAN Card Number *
               <input
@@ -653,21 +510,12 @@ export default function KycVerificationTab({
                 value={panNumber}
                 onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
                 required
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-19"
               />
             </label>
 
             <label
-              style={{
-                display: "grid",
-                gap: 4,
-                fontSize: 13,
-                fontWeight: 600,
-              }}
+              className="s8-label-3"
             >
               GSTIN (Optional)
               <input
@@ -675,50 +523,28 @@ export default function KycVerificationTab({
                 placeholder="e.g. 27ABCDE1234F1Z5"
                 value={gstin}
                 onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
+                className="s8-control-19"
               />
             </label>
 
             <label
-              style={{
-                display: "grid",
-                gap: 4,
-                fontSize: 13,
-                fontWeight: 600,
-              }}
+              className="s8-label-3"
             >
               PAN Card / KYC Document (Image or PDF)
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 onChange={(e) => setKycFile(e.target.files?.[0] || null)}
-                style={{
-                  padding: "6px 8px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 12,
-                }}
+                className="s8-control-20"
               />
             </label>
           </div>
 
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <div className="s8-row-17">
             <button
               type="submit"
               disabled={kycSaving || kycLoading}
-              style={{
-                padding: "9px 16px",
-                borderRadius: 7,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
+              className="s8-btn-28"
             >
               {kycSaving
                 ? "Saving KYC..."
@@ -732,12 +558,7 @@ export default function KycVerificationTab({
                 href={kycRecord.document_url}
                 target="_blank"
                 rel="noreferrer"
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: "#0369a1",
-                  textDecoration: "none",
-                }}
+                className="s8-text-43"
               >
                 View Uploaded Document ({kycRecord.document_name || "PAN File"})
               </a>
@@ -748,14 +569,7 @@ export default function KycVerificationTab({
 
       {kycError && (
         <div
-          style={{
-            padding: "8px 12px",
-            borderRadius: 6,
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            fontSize: 13,
-          }}
+          className="s8-card-25"
         >
           {kycError}
         </div>
