@@ -1,6 +1,7 @@
 "use client";
 
 import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
+import CallSourceBadge from "@/app/components/CallSourceBadge";
 import { exportRowsToCsv, formatDuration } from "@/app/components/reports/reportHelpers";
 
 export default function ReportTablesAndExports({
@@ -772,6 +773,8 @@ export default function ReportTablesAndExports({
                     "Phone",
                     "Campaign",
                     "Source",
+                    "Direction",
+                    "Call Outcome",
                     "User",
                     "Provider",
                     "Status",
@@ -788,6 +791,8 @@ export default function ReportTablesAndExports({
                       c.phone || "-",
                       c.project_id ? projectNameById[c.project_id] || c.project_id : "-",
                       c.source || "-",
+                      c.direction || "-",
+                      c.call_outcome || "-",
                       u ? u.full_name || u.user_id || u.email : "-",
                       c.provider || "smartcall",
                       c.status || "-",
@@ -821,6 +826,7 @@ export default function ReportTablesAndExports({
               <th>Phone</th>
               <th>Campaign</th>
               <th>Source</th>
+              <th>Call Type</th>
               <th>User</th>
               <th>Status</th>
               <th>Lead Status</th>
@@ -838,7 +844,8 @@ export default function ReportTablesAndExports({
                   <td>{c.lead_name || "-"}</td>
                   <td><strong>{c.phone}</strong></td>
                   <td>{c.project_id ? projectNameById[c.project_id] || "-" : "-"}</td>
-                  <td>{c.source || "-"}</td>
+                  <td>{c.source === "android_app" ? "Android App" : c.source || "-"}</td>
+                  <td><CallSourceBadge source={c.source} direction={c.direction} call_outcome={c.call_outcome} /></td>
                   <td>{u ? u.full_name || u.user_id || u.email : "-"}</td>
                   <td>{c.status}</td>
                   <td>
@@ -868,7 +875,7 @@ export default function ReportTablesAndExports({
             })}
             {filteredCallLogsForTab.length === 0 && (
               <tr>
-                <td colSpan="11">No call records match the current filters.</td>
+                <td colSpan="12">No call records match the current filters.</td>
               </tr>
             )}
           </tbody>
