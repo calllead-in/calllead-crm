@@ -104,25 +104,15 @@ export default function GlobalCampaignDefaultsTab({
   if (!isSuperAdmin) return null;
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="s8-div-7">
       <div
-        style={{
-          padding: 16,
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
+        className="s8-bar-10"
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: 16, color: "#0f172a" }}>
+          <h3 className="s8-heading-3">
             Global Campaign Defaults — Super Admin Only (All Tenants · New Campaigns)
           </h3>
-          <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
+          <p className="s8-text">
             Same screens as a campaign&apos;s settings. Every change saves
             immediately; each new campaign gets a copy of these lead statuses,
             dispositions, forms, templates and fields, and its admin can edit
@@ -133,25 +123,16 @@ export default function GlobalCampaignDefaultsTab({
           type="button"
           disabled={busy}
           onClick={handleReset}
-          style={{
-            padding: "8px 12px",
-            borderRadius: 8,
-            border: "1px solid #cbd5e1",
-            background: "#f8fafc",
-            color: "#0f172a",
-            fontWeight: 700,
-            fontSize: 12.5,
-            cursor: "pointer",
-          }}
+          className="s8-btn-35"
         >
           {busy ? "Working..." : "Reset to Industry Preset"}
         </button>
       </div>
 
       {error && (
-        <div style={{ padding: 10, borderRadius: 8, background: "#fef2f2", color: "#991b1b", fontSize: 13 }}>
+        <div className="s8-text-36">
           {error}{" "}
-          <button type="button" onClick={load} style={{ cursor: "pointer" }}>
+          <button type="button" onClick={load} className="s8-btn-36">
             Retry
           </button>
         </div>
