@@ -1,6 +1,7 @@
 import { maskPhone } from "./queueSelectors";
 import { logChannelSend } from "@/lib/logChannelSend";
 import { openChannelApp } from "@/lib/openChannel";
+import { placeCallSmart } from "@/lib/deviceHandoff";
 
 export function normalizeTokenKey(key) {
   return String(key || "")
@@ -51,21 +52,11 @@ export function applyTemplateMergeTokens(text, tokenMap = {}) {
   );
 }
 
-export function triggerTelephoneDialer(rawPhone) {
+// Returns "mobile" (alert sent to the agent's Android phone), "laptop" (laptop dialer opened) or false.
+export function triggerTelephoneDialer(rawPhone, opts) {
   const cleaned = String(rawPhone || "").replace(/[^+\d]/g, "");
   if (!cleaned || typeof window === "undefined") return false;
-  const telHref = `tel:${cleaned}`;
-  try {
-    const link = document.createElement("a");
-    link.href = telHref;
-    link.rel = "noopener noreferrer";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  } catch {
-    window.location.href = telHref;
-  }
-  return true;
+  return placeCallSmart(cleaned, opts);
 }
 
 export function getTemplateSubject(tpl) {
@@ -139,6 +130,8 @@ export function openLocalChannelApp({
     email: String(recipientEmail || "").trim(),
     subject,
     body: trimmedMsg,
+    leadId: mergeTokens?.lead_id,
+    projectId: mergeTokens?.campaign_id,
   });
   onNotify?.(msg || "Opened.");
   return true;
