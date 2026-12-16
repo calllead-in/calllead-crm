@@ -550,6 +550,7 @@ export default function HomePage() {
       "click",
     ];
 
+    let resumeGraceUntil = 0;
     let lastThrottleMs = 0;
     const onActivity = () => {
       const now = Date.now();
@@ -592,6 +593,9 @@ export default function HomePage() {
       const idleMs = Date.now() - latestActivity;
       const remainingMs = timeoutMs - idleMs;
 
+      if (remainingMs <= 0 && Date.now() < resumeGraceUntil) {
+        return;
+      }
       if (remainingMs <= 0) {
         window.clearInterval(idleInterval);
         performIdleAutoLogout(effectiveInactivityMinutes);
@@ -612,22 +616,47 @@ export default function HomePage() {
       if (!uid || !token) return;
       const idleMs = Date.now() - lastActivityMsRef.current;
       if (isWallboardKeepAliveActive || idleMs < timeoutMs) {
-        getAuthHeaders()
-          .then((authHeaders) =>
-            fetch("/api/auth/session", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", ...authHeaders },
-              body: JSON.stringify({
-                action: "heartbeat",
-                device_type: getDeviceType(),
-                user_id: uid,
-                session_token: token,
-              }),
-            })
-          )
-          .catch(() => {});
+        sendHeartbeat();
       }
     }, 45000);
+
+    // Phone only: the agent is often working on the laptop while the phone sits idle. If the server says the
+    // laptop session is live, count that as activity so the phone is not logged out and still gets alerts.
+    function sendHeartbeat() {
+      const uid = profileRef.current?.id;
+      const token = window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+      if (!uid || !token) return Promise.resolve();
+      return getAuthHeaders()
+        .then((authHeaders) =>
+          fetch("/api/auth/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders },
+            body: JSON.stringify({
+              action: "heartbeat",
+              device_type: getDeviceType(),
+              user_id: uid,
+              session_token: token,
+            }),
+          })
+        )
+        .then((r) => r.json().catch(() => ({})))
+        .then((d) => {
+          if (getDeviceType() === "mobile" && d?.peer_active) {
+            lastActivityMsRef.current = Date.now();
+            window.localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+            setIdleWarningSecondsLeft(null);
+          }
+        })
+        .catch(() => {});
+    }
+
+    // Phone coming back to the foreground: check with the server BEFORE the idle timer can log it out.
+    const onResume = () => {
+      if (document.hidden || getDeviceType() !== "mobile") return;
+      resumeGraceUntil = Date.now() + 8000;
+      sendHeartbeat();
+    };
+    document.addEventListener("visibilitychange", onResume);
 
     return () => {
       for (const ev of activityEvents) {
@@ -636,6 +665,7 @@ export default function HomePage() {
       window.removeEventListener("storage", onStorageSync);
       window.clearInterval(idleInterval);
       window.clearInterval(heartbeatInterval);
+      document.removeEventListener("visibilitychange", onResume);
     };
   }, [
     session?.user,
