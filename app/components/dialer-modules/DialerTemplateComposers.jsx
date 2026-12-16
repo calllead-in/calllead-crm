@@ -161,6 +161,8 @@ export function UnifiedChannelComposerBox({
       email: cleanTo,
       subject: applyMergeTokens(subjectText.trim(), mergeTokens),
       body: mergedBody,
+      leadId: mergeTokens?.lead_id,
+      projectId: mergeTokens?.campaign_id,
     });
     onNotify?.(msg || "Opened.");
     onClose?.();

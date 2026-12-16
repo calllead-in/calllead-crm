@@ -1,4 +1,5 @@
 import { isClosedStatusLike, resolveFollowUp } from "@/lib/dispositionConfig";
+import { placeCallSmart } from "@/lib/deviceHandoff";
 export const PAGE_SIZE_OPTIONS = [10, 15, 25, 50, 100];
 export const MAX_PAGE_SIZE = 100;
 
@@ -120,21 +121,11 @@ export function applyMergeTokens(text, tokenMap = {}) {
   );
 }
 
-export function launchTelephoneLink(rawPhone) {
+// Returns "mobile" (alert sent to the agent's Android phone), "laptop" (laptop dialer opened) or false.
+export function launchTelephoneLink(rawPhone, opts) {
   const cleaned = String(rawPhone || "").replace(/[^+\d]/g, "");
   if (!cleaned || typeof window === "undefined") return false;
-  const href = `tel:${cleaned}`;
-  try {
-    const anchor = document.createElement("a");
-    anchor.href = href;
-    anchor.rel = "noopener noreferrer";
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-  } catch {
-    window.location.href = href;
-  }
-  return true;
+  return placeCallSmart(cleaned, opts);
 }
 
 export function getStatusBadgeStyle(status) {
