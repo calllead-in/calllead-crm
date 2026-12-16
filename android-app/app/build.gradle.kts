@@ -40,8 +40,6 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-        // Deprecated alias so existing code keeps compiling; removed when the Kotlin files are migrated.
-        buildConfigField("String", "BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildFeatures { buildConfig = true }
@@ -98,5 +96,5 @@ gradle.taskGraph.whenReady {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("androidx.work:work-runtime:2.9.1")   // background sync with retry + backoff
 }
