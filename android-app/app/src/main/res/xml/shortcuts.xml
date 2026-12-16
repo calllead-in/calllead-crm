@@ -9,4 +9,14 @@
             android:targetPackage="com.s2c.crm"
             android:targetClass="com.s2c.crm.SetupActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="sync"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_sync">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.s2c.crm"
+            android:targetClass="com.s2c.crm.SyncActivity" />
+    </shortcut>
 </shortcuts>
