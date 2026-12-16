@@ -25,19 +25,19 @@ export default function Pricing() {
       </section>
       <section className="sec">
         <div className="wrap">
-          <div className="grid g3" style={{ marginTop: 0 }}>
+          <div className="grid g3 flush">
             {PLANS.map(([n, d, items, hot]) => (
-              <article className="card" key={n} style={hot ? { borderColor: "#4f46e5", borderWidth: 2 } : undefined}>
-                {hot && <span className="pill b" style={{ marginBottom: 8 }}>Most popular</span>}
+              <article className={hot ? "card hot" : "card"} key={n}>
+                {hot && <span className="pill b">Most popular</span>}
                 <h3>{n}</h3>
                 <p>{d}</p>
-                <div style={{ fontSize: "1.5rem", fontWeight: 800, margin: "8px 0 14px" }}>Contact us</div>
+                <div className="price">Contact us</div>
                 <ul className="list">{items.map((x) => <li key={x}>{x}</li>)}</ul>
-                <div className="row" style={{ marginTop: 18 }}><Link className={hot ? "btn p" : "btn"} href="/contact">Get a quote</Link></div>
+                <div className="row mt18"><Link className={hot ? "btn p" : "btn"} href="/contact">Get a quote</Link></div>
               </article>
             ))}
           </div>
-          <p className="center" style={{ marginTop: 24 }}>Already have an account? <Link href="/portal" style={{ color: "#4f46e5", fontWeight: 700 }}>Sign in</Link> or <Link href="/signup" style={{ color: "#4f46e5", fontWeight: 700 }}>sign up</Link>.</p>
+          <p className="center mt24">Already have an account? <Link href="/portal" className="lk">Sign in</Link> or <Link href="/signup" className="lk">sign up</Link>.</p>
         </div>
       </section>
     </>
