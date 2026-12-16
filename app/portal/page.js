@@ -186,6 +186,15 @@ function getDeviceSummary() {
   return `${isMobile ? "Mobile" : "Desktop"} (${browser})`;
 }
 
+// The Android app is this same portal inside a WebView whose user agent ends with "S2CApp/<version>".
+// Sessions are tracked per device type: ONE "web" (laptop/browser) and ONE "mobile" (the app) at a time.
+function getDeviceType() {
+  if (typeof navigator === "undefined") return "web";
+  return /S2CApp\//i.test(navigator.userAgent || "") || (typeof window !== "undefined" && window.S2CApp)
+    ? "mobile"
+    : "web";
+}
+
 // The /api/auth/session route verifies WHO is calling from the login token, so
 // every call to it must carry "Authorization: Bearer <access_token>".
 async function getAuthHeaders() {
@@ -205,6 +214,7 @@ async function registerUserSession(userId, role) {
     headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
     body: JSON.stringify({
       action: "register",
+      device_type: getDeviceType(),
       user_id: userId,
       device_info: getDeviceSummary(),
     }),
@@ -214,9 +224,9 @@ async function registerUserSession(userId, role) {
     window.sessionStorage.setItem(SESSION_TOKEN_KEY, data.session_token);
     window.localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
   }
-  if (isSingleSessionRole(role)) {
-    await supabase.auth.signOut({ scope: "others" }).catch(() => {});
-  }
+  // NOTE: no supabase.auth.signOut({ scope: "others" }) here. That signs out every device of this
+  // user (laptop AND phone). The server already supersedes the previous session of the SAME device
+  // type, and each client finds out through the "validate" / "heartbeat" calls below.
   return data;
 }
 
@@ -233,6 +243,7 @@ async function notifySessionLogout(userId, reason = "manual") {
     keepalive: true,
     body: JSON.stringify({
       action: "logout",
+      device_type: getDeviceType(),
       user_id: userId,
       session_token: token || "",
       logout_reason: reason,
@@ -603,6 +614,7 @@ export default function HomePage() {
               headers: { "Content-Type": "application/json", ...authHeaders },
               body: JSON.stringify({
                 action: "heartbeat",
+                device_type: getDeviceType(),
                 user_id: uid,
                 session_token: token,
               }),
@@ -722,6 +734,7 @@ export default function HomePage() {
         headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           action: "validate",
+          device_type: getDeviceType(),
           user_id: profile.id,
           session_token: token,
         }),
