@@ -2,14 +2,27 @@
 
 1. **Database** - Supabase > SQL Editor: run `supabase/mobile_call_sync.sql` (creates `device_calls` + private bucket `call-recordings`).
 2. **Deploy website/API** - push this repo; Vercel redeploys. CRM sign-in is now `/portal`.
-3. **Build the APK (no PC setup needed)** - GitHub > Settings > Variables > add `CRM_BASE_URL` = your Vercel URL
-   (e.g. `https://xyz.vercel.app`, later your domain). Then Actions > "Build Android APK" > Run workflow.
-   Download the `s2c-crm-apk` artifact. (Or open `android-app/` in Android Studio and press Run.)
-   Optional own signing key: add secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-   Keep the same key for every future update, or phones will refuse the update.
+3. **Create your signing key (one time) and build the APK** - release builds now REQUIRE your own key. A debug-signed APK is what
+   Play Protect and banking/UPI apps treat as untrusted.
+   ```
+   keytool -genkeypair -v -storetype PKCS12 -keystore s2c-release.jks -alias s2c -keyalg RSA -keysize 2048 -validity 10000
+   base64 -w0 s2c-release.jks      # macOS: base64 -i s2c-release.jks
+   ```
+   GitHub > Settings > Secrets and variables > Actions:
+   - Secrets: `ANDROID_KEYSTORE_BASE64` (output above), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`s2c`), `ANDROID_KEY_PASSWORD`
+   - Variable: `CRM_BASE_URL` = `https://s2c-telecalling-crm.vercel.app` (later your domain; must be https)
+
+   Then Actions > "Build Android APK" > Run workflow. The build fails if the key is missing, if the APK ends up debug-signed, or if a
+   risky permission (overlay, accessibility, install-packages, all-packages) is present. R8 shrinking is on and `debuggable` is off.
+   **Back up the `.jks` file and passwords and keep the same key forever** - phones refuse updates signed with a different key.
+   Never commit the `.jks` (it is in `.gitignore`).
+   For a throw-away test build without a key: run the workflow with "allow_debug_signing" ticked (not published to the website).
 4. **Publish for download** - copy the APK to `public/downloads/s2c-crm.apk`, set Vercel env `NEXT_PUBLIC_ANDROID_APK_READY=true`, redeploy.
 5. **Website details** - set Vercel env `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_CONTACT_PHONE`, `NEXT_PUBLIC_CONTACT_WHATSAPP`, `NEXT_PUBLIC_COMPANY_NAME`; edit prices in `app/(site)/pricing/page.js`. Have a lawyer review privacy/terms pages.
-6. **New domain later** - Vercel > Domains, then set `NEXT_PUBLIC_SITE_URL=https://yourdomain.com`, change `CRM_BASE_URL`, rebuild the APK (the app address is baked in).
+6. **New domain later (config only, no code changes)** - Vercel > Domains, set `NEXT_PUBLIC_APP_URL=https://yourdomain.com`
+   (`NEXT_PUBLIC_SITE_URL` still works), change GitHub variable `CRM_BASE_URL`, re-run the Android build. The address is read from one
+   place per side: `lib/siteConfig.js` (web) and `defaultApiBaseUrl` / `-PapiBaseUrl` in `android-app/app/build.gradle.kts` (Android,
+   exposed as `BuildConfig.API_BASE_URL`). All traffic is HTTPS only (cleartext disabled in the manifest and network security config).
 
 ## How call sync works
 Agent taps Call in the CRM -> app places the call and remembers it -> agent returns to the app -> app finds that call in the
