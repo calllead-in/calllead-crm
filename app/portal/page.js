@@ -23,6 +23,7 @@ import PortalHeader from "@/app/components/PortalHeader";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
 import IncomingCallBanner from "@/app/components/IncomingCallBanner";
 import ChannelHandoffHost from "@/app/components/ChannelHandoffHost";
+import MobileActionInbox from "@/app/components/MobileActionInbox";
 import { setMobileOnlineFlag } from "@/lib/deviceHandoff";
 import DialerSection from "@/app/components/DialerSection";
 import { registerCampaignStatuses } from "@/lib/dispositionConfig";
@@ -2040,6 +2041,7 @@ export default function HomePage() {
   return (
     <div className="s2c-shell">
       <ChannelHandoffHost />
+      {profile?.id && <MobileActionInbox userId={profile.id} />}
       {dataLoading && (
         <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: "#dbeafe", zIndex: 9999, overflow: "hidden" }}>
           <style>{`@keyframes s2cbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
