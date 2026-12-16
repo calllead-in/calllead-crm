@@ -1,7 +1,12 @@
 name: Build Android APK
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      allow_debug_signing:
+        description: "TEST ONLY: allow a debug-signed APK when no keystore secret is set (never publish it)"
+        type: boolean
+        default: false
   push:
     tags: ["android-v*"]
 
@@ -13,15 +18,31 @@ jobs:
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       CRM_BASE_URL: ${{ vars.CRM_BASE_URL }}
+      ALLOW_DEBUG_SIGNING: ${{ inputs.allow_debug_signing == true }}
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Check CRM_BASE_URL is set
+      - name: Check CRM_BASE_URL is set and is https
         run: |
           if [ -z "$CRM_BASE_URL" ]; then
-            echo "::error::Repository variable CRM_BASE_URL is empty. Add it in GitHub > Settings > Secrets and variables > Actions > Variables (e.g. https://your-site.vercel.app)."
+            echo "::error::Repository variable CRM_BASE_URL is empty. Add it in GitHub > Settings > Secrets and variables > Actions > Variables (e.g. https://s2c-telecalling-crm.vercel.app)."
+            exit 1
+          fi
+          case "$CRM_BASE_URL" in
+            https://*) ;;
+            *) echo "::error::CRM_BASE_URL must start with https://"; exit 1 ;;
+          esac
+
+      - name: Require a release keystore
+        run: |
+          if [ "$HAS_KEYSTORE" != "true" ] && [ "$ALLOW_DEBUG_SIGNING" != "true" ]; then
+            echo "::error::No signing keystore. Add secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (see doc/ANDROID_APP_SETUP.md). Debug-signed APKs are flagged by Play Protect and banking apps."
             exit 1
           fi
 
@@ -30,8 +51,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # FIX: the old step used the default `packages: tools platform-tools`.
-      # The package "tools" no longer exists in current SDK repositories, so sdkmanager exited with code 1.
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
@@ -40,26 +59,47 @@ jobs:
         with:
           gradle-version: 8.10.2
 
-      # Optional: sign with your own key (4 secrets + base64 keystore)
       - name: Prepare keystore
         if: env.HAS_KEYSTORE == 'true'
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          echo "KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KS_KEY_PASS" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: gradle -p android-app assembleRelease -PbaseUrl="$CRM_BASE_URL" --stacktrace
+        run: |
+          EXTRA=""
+          if [ "$ALLOW_DEBUG_SIGNING" = "true" ] && [ "$HAS_KEYSTORE" != "true" ]; then EXTRA="-PallowDebugSigning=true"; fi
+          gradle -p android-app assembleRelease \
+            -PapiBaseUrl="$CRM_BASE_URL" \
+            -PappVersionCode="${{ github.run_number }}" \
+            -PappVersionName="1.0.${{ github.run_number }}" \
+            $EXTRA --stacktrace
+
+      - name: Verify signature and permissions
+        run: |
+          APK=$(ls android-app/app/build/outputs/apk/release/*.apk | head -1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee sig.txt
+          if grep -qi "Android Debug" sig.txt && [ "$HAS_KEYSTORE" = "true" ]; then
+            echo "::error::APK is debug-signed even though a keystore was provided."; exit 1
+          fi
+          "$AAPT2" dump permissions "$APK" | tee perms.txt
+          if grep -Ei "SYSTEM_ALERT_WINDOW|QUERY_ALL_PACKAGES|REQUEST_INSTALL_PACKAGES|BIND_ACCESSIBILITY|BIND_NOTIFICATION_LISTENER" perms.txt; then
+            echo "::error::A risky permission is present in the APK."; exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: s2c-crm-apk
           path: android-app/app/build/outputs/apk/release/*.apk
 
-      # Put the APK in the website's downloads folder; Vercel then redeploys and the Download button turns on.
+      # Only a properly signed build is published to the website.
       - name: Publish APK to website
+        if: env.HAS_KEYSTORE == 'true'
         run: |
           mkdir -p public/downloads
           cp android-app/app/build/outputs/apk/release/*.apk public/downloads/s2c-crm.apk
