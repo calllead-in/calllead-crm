@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import {
   getCustomFields,
   getLeadEmail,
@@ -32,29 +32,16 @@ export default function DialerQueueTable({
   }
 
   return (
-    <div
-      style={{
-        border: "1px solid #e2e8f0",
-        borderRadius: 10,
-        background: "#ffffff",
-        overflow: "hidden",
-      }}
-    >
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+    <div className="pc-tablewrap">
+      <table className="pc-table">
         <thead>
-          <tr
-            style={{
-              background: "#f8fafc",
-              borderBottom: "1px solid #e2e8f0",
-              textAlign: "left",
-            }}
-          >
-            <th style={{ padding: "10px 14px" }}>Prospect</th>
-            <th style={{ padding: "10px 14px" }}>Campaign</th>
-            <th style={{ padding: "10px 14px" }}>Phone</th>
-            <th style={{ padding: "10px 14px" }}>Type / Follow-Up</th>
-            <th style={{ padding: "10px 14px" }}>Created</th>
-            <th style={{ padding: "10px 14px", textAlign: "right" }}>Action</th>
+          <tr>
+            <th>Prospect</th>
+            <th>Campaign</th>
+            <th>Phone</th>
+            <th>Type / Follow-Up</th>
+            <th>Created</th>
+            <th style={{ textAlign: "right" }}>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -101,233 +88,109 @@ export default function DialerQueueTable({
                 : {}),
             };
 
+            const payload = {
+              phone: lead.phone || "",
+              email: emailAddr,
+              customerName: displayName,
+              hidePhone: rowHidePhone,
+              waTemplates: rowWaTemplates,
+              mergeTokens: rowTokens,
+            };
             const isThisRowOpen = openComposer?.rowKey === rowKey;
+            const pressed = (ch) => isThisRowOpen && openComposer.channel === ch;
 
             return (
-              <Fragment key={lead.id || idx}>
-                <tr
-                  style={{
-                    borderBottom:
-                      idx < paginatedQueueLeads.length - 1
-                        ? "1px solid #f1f5f9"
-                        : "none",
-                  }}
-                >
-                  <td
-                    style={{
-                      padding: "10px 14px",
-                      fontWeight: 600,
-                      color: "#0f172a",
-                    }}
-                  >
-                    {lead.name || "Unnamed Prospect"}
-                    {isAgent && !lead.assigned_to && (
-                      <span
-                        style={{
-                          marginLeft: 8,
-                          padding: "1px 6px",
-                          borderRadius: 999,
-                          fontSize: 10.5,
-                          fontWeight: 700,
-                          background: "#fef3c7",
-                          color: "#92400e",
-                        }}
-                      >
-                        Unassigned
-                      </span>
-                    )}
-                  </td>
-                  <td style={{ padding: "10px 14px", color: "#334155" }}>
-                    {projName}
-                  </td>
-                  <td style={{ padding: "10px 14px", color: "#0f172a" }}>
-                    {rowHidePhone ? maskPhone(lead.phone) : lead.phone || "—"}
-                  </td>
-                  <td
-                    style={{
-                      padding: "10px 14px",
-                      color: "#334155",
-                      fontSize: 12,
-                    }}
-                  >
-                    {isFu ? (
-                      <span>
-                        Follow-Up (Due)
-                        {lead.follow_up_at
-                          ? ` · ${new Date(lead.follow_up_at).toLocaleString()}`
-                          : ""}
-                      </span>
-                    ) : (
-                      <span>Fresh</span>
-                    )}
-                  </td>
-                  <td
-                    style={{
-                      padding: "10px 14px",
-                      color: "#64748b",
-                      fontSize: 12,
-                    }}
-                  >
-                    {lead.created_at
-                      ? new Date(lead.created_at).toLocaleDateString()
-                      : "—"}
-                  </td>
-                  <td style={{ padding: "10px 14px", textAlign: "right" }}>
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        gap: 6,
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        justifyContent: "flex-end",
-                      }}
+              <tr key={lead.id || idx}>
+                <td className="pc-td-name" data-label="Prospect">
+                  <strong>{lead.name || "Unnamed Prospect"}</strong>
+                  {isAgent && !lead.assigned_to && (
+                    <span className="pc-tag pc-tag--fu dl-flag">Unassigned</span>
+                  )}
+                </td>
+                <td data-label="Campaign">{projName}</td>
+                <td data-label="Phone">
+                  {rowHidePhone ? maskPhone(lead.phone) : lead.phone || "—"}
+                </td>
+                <td data-label="Type">
+                  {isFu ? (
+                    <span>
+                      <span className="pc-tag pc-tag--fu">Follow-Up (Due)</span>
+                      {lead.follow_up_at && (
+                        <span className="dl-sub">
+                          {new Date(lead.follow_up_at).toLocaleString()}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="pc-tag pc-tag--fresh">Fresh</span>
+                  )}
+                </td>
+                <td className="pc-muted" data-label="Created">
+                  {lead.created_at
+                    ? new Date(lead.created_at).toLocaleDateString()
+                    : "—"}
+                </td>
+                <td className="pc-td-act" style={{ textAlign: "right" }}>
+                  <div className="dl-acts">
+                    <button
+                      type="button"
+                      className="cp-btn dl-call"
+                      onClick={() => onRowDirectCall?.(lead, rowHidePhone)}
                     >
+                      Call
+                    </button>
+                    {lead.phone && (
                       <button
                         type="button"
-                        onClick={() => onRowDirectCall?.(lead, rowHidePhone)}
-                        style={{
-                          padding: "5px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #047857",
-                          background: "#ecfdf5",
-                          color: "#047857",
-                          fontWeight: 700,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
+                        className="pc-ch pc-ch--wa"
+                        aria-pressed={pressed("whatsapp")}
+                        onClick={() => toggleComposer(rowKey, "whatsapp", payload)}
                       >
-                        Call
+                        WhatsApp
                       </button>
-
-                      {lead.phone && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            toggleComposer(rowKey, "whatsapp", {
-                              phone: lead.phone,
-                              email: emailAddr,
-                              customerName: displayName,
-                              hidePhone: rowHidePhone,
-                              waTemplates: rowWaTemplates,
-                              mergeTokens: rowTokens,
-                            })
-                          }
-                          style={{
-                            padding: "5px 10px",
-                            borderRadius: 6,
-                            border: "1px solid #86efac",
-                            background:
-                              isThisRowOpen &&
-                              openComposer.channel === "whatsapp"
-                                ? "#16a34a"
-                                : "#f0fdf4",
-                            color:
-                              isThisRowOpen &&
-                              openComposer.channel === "whatsapp"
-                                ? "#ffffff"
-                                : "#166534",
-                            fontWeight: 700,
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
-                        >
-                          WhatsApp
-                        </button>
-                      )}
-
-                      {lead.phone && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            toggleComposer(rowKey, "sms", {
-                              phone: lead.phone,
-                              email: emailAddr,
-                              customerName: displayName,
-                              hidePhone: rowHidePhone,
-                              waTemplates: rowWaTemplates,
-                              mergeTokens: rowTokens,
-                            })
-                          }
-                          style={{
-                            padding: "5px 10px",
-                            borderRadius: 6,
-                            border: "1px solid #93c5fd",
-                            background:
-                              isThisRowOpen && openComposer.channel === "sms"
-                                ? "#2563eb"
-                                : "#eff6ff",
-                            color:
-                              isThisRowOpen && openComposer.channel === "sms"
-                                ? "#ffffff"
-                                : "#1e40af",
-                            fontWeight: 700,
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
-                        >
-                          SMS
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          toggleComposer(rowKey, "email", {
-                            phone: lead.phone || "",
-                            email: emailAddr,
-                            customerName: displayName,
-                            hidePhone: rowHidePhone,
-                            waTemplates: rowWaTemplates,
-                            mergeTokens: rowTokens,
-                          })
-                        }
-                        style={{
-                          padding: "5px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #c4b5fd",
-                          background:
-                            isThisRowOpen && openComposer.channel === "email"
-                              ? "#7c3aed"
-                              : "#f5f3ff",
-                          color:
-                            isThisRowOpen && openComposer.channel === "email"
-                              ? "#ffffff"
-                              : "#5b21b6",
-                          fontWeight: 700,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Email
-                      </button>
-                    </div>
-
-                    {isThisRowOpen && (
-                      <UnifiedChannelComposerBox
-                        channel={openComposer.channel}
-                        phone={openComposer.phone}
-                        email={openComposer.email}
-                        customerName={openComposer.customerName}
-                        hidePhone={openComposer.hidePhone}
-                        waTemplates={openComposer.waTemplates}
-                        smsTemplates={smsTemplates}
-                        emailTemplates={emailTemplates}
-                        mergeTokens={openComposer.mergeTokens}
-                        onClose={() => setOpenComposer(null)}
-                        onNotify={onNotify}
-                      />
                     )}
-                  </td>
-                </tr>
-              </Fragment>
+                    {lead.phone && (
+                      <button
+                        type="button"
+                        className="pc-ch pc-ch--sms"
+                        aria-pressed={pressed("sms")}
+                        onClick={() => toggleComposer(rowKey, "sms", payload)}
+                      >
+                        SMS
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="pc-ch pc-ch--email"
+                      aria-pressed={pressed("email")}
+                      onClick={() => toggleComposer(rowKey, "email", payload)}
+                    >
+                      Email
+                    </button>
+                  </div>
+
+                  {isThisRowOpen && (
+                    <UnifiedChannelComposerBox
+                      channel={openComposer.channel}
+                      phone={openComposer.phone}
+                      email={openComposer.email}
+                      customerName={openComposer.customerName}
+                      hidePhone={openComposer.hidePhone}
+                      waTemplates={openComposer.waTemplates}
+                      smsTemplates={smsTemplates}
+                      emailTemplates={emailTemplates}
+                      mergeTokens={openComposer.mergeTokens}
+                      onClose={() => setOpenComposer(null)}
+                      onNotify={onNotify}
+                    />
+                  )}
+                </td>
+              </tr>
             );
           })}
           {paginatedQueueLeads.length === 0 && (
             <tr>
-              <td
-                colSpan="6"
-                style={{ padding: 20, textAlign: "center", color: "#64748b" }}
-              >
+              <td colSpan="6" className="pc-note pc-td-note">
                 No pending calls match the selected campaigns and filters.
               </td>
             </tr>
