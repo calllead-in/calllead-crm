@@ -176,46 +176,28 @@ export default function LicenseHistoryTab({
 
   return (
     <div
-      style={{
-        padding: 20,
-        borderRadius: 12,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
-        display: "grid",
-        gap: 14,
-      }}
+      className="s8-card-17"
     >
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
+        className="s8-bar-4"
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: 16 }}>
+          <h3 className="s8-heading-8">
             License History &amp; Validity ({filteredHistory.length})
           </h3>
-          <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
+          <p className="s8-text">
             {isAuditViewer
               ? "Inspect tenant name, seat allocations, validity dates, approver details (ID, name & role), and receipt/tracking IDs."
               : "Inspect your tenant seat allocations, validity dates, approval status, and receipt/tracking IDs."}
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="s8-row-2">
           {isAuditViewer && historyTenantOptions.length > 0 && (
             <select
               value={historyTenantFilter}
               onChange={(e) => setHistoryTenantFilter(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                fontSize: 12,
-              }}
+              className="s8-control-21"
             >
               <option value="all">All Tenants</option>
               {historyTenantOptions.map((t) => (
@@ -232,23 +214,12 @@ export default function LicenseHistoryTab({
             placeholder="Search tenant, approver, receipt ID..."
             value={historySearch}
             onChange={(e) => setHistorySearch(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              fontSize: 12,
-              minWidth: 210,
-            }}
+            className="s8-control-22"
           />
           <select
             value={historyFilter}
             onChange={(e) => setHistoryFilter(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              fontSize: 12,
-            }}
+            className="s8-control-21"
           >
             <option value="all">All Validity States</option>
             <option value="active">Active</option>
@@ -258,37 +229,30 @@ export default function LicenseHistoryTab({
         </div>
       </div>
 
-      <div style={{ overflowX: "auto" }}>
+      <div className="s8-scroll">
         <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            fontSize: 13,
-          }}
+          className="s8-table-2"
         >
           <thead>
             <tr
-              style={{
-                borderBottom: "1px solid #e2e8f0",
-                textAlign: "left",
-              }}
+              className="s8-thead-2"
             >
-              <th style={{ padding: "8px 10px" }}>Tenant</th>
-              <th style={{ padding: "8px 10px" }}>Seats</th>
-              <th style={{ padding: "8px 10px" }}>Validity Status</th>
-              <th style={{ padding: "8px 10px" }}>Valid From</th>
-              <th style={{ padding: "8px 10px" }}>Valid Till</th>
-              <th style={{ padding: "8px 10px" }}>Remaining</th>
-              <th style={{ padding: "8px 10px" }}>
+              <th className="s8-cell-7">Tenant</th>
+              <th className="s8-cell-7">Seats</th>
+              <th className="s8-cell-7">Validity Status</th>
+              <th className="s8-cell-7">Valid From</th>
+              <th className="s8-cell-7">Valid Till</th>
+              <th className="s8-cell-7">Remaining</th>
+              <th className="s8-cell-7">
                 {isAuditViewer ? "Approved By (ID, Name & Role)" : "Approval"}
               </th>
-              <th style={{ padding: "8px 10px" }}>License / Receipt Details</th>
+              <th className="s8-cell-7">License / Receipt Details</th>
             </tr>
           </thead>
           <tbody>
             {filteredHistory.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ padding: 14, color: "#64748b" }}>
+                <td colSpan={8} className="s8-cell-8">
                   No license history entries match your filter.
                 </td>
               </tr>
@@ -308,71 +272,41 @@ export default function LicenseHistoryTab({
                 return (
                   <tr
                     key={item.id || idx}
-                    style={{ borderBottom: "1px solid #f1f5f9" }}
+                    className="s8-thead-5"
                   >
-                    <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                    <td className="s8-cell-15">
                       {tenantName}
                     </td>
-                    <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                    <td className="s8-cell-15">
                       {seats >= 0 ? `+${seats}` : seats} seats
                     </td>
-                    <td style={{ padding: "8px 10px" }}>
+                    <td className="s8-cell-7">
                       <span
-                        style={{
-                          padding: "2px 8px",
-                          borderRadius: 999,
-                          fontSize: 11,
-                          fontWeight: 700,
-                          background:
-                            status.tone === "active"
-                              ? "#dcfce7"
-                              : status.tone === "expired"
-                              ? "#fee2e2"
-                              : "#fef9c3",
-                          color:
-                            status.tone === "active"
-                              ? "#166534"
-                              : status.tone === "expired"
-                              ? "#991b1b"
-                              : "#854d0e",
-                        }}
+                        className="s8-text-13" style={{ "--s8-background": status.tone === "active" ? "#dcfce7" : status.tone === "expired" ? "#fee2e2" : "#fef9c3", "--s8-color": status.tone === "active" ? "#166534" : status.tone === "expired" ? "#991b1b" : "#854d0e" }}
                       >
                         {status.label}
                       </span>
                     </td>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                    <td className="s8-cell-11">
                       {formatDateTime(item.starts_at)}
                     </td>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                    <td className="s8-cell-11">
                       {formatDateTime(item.ends_at)}
                     </td>
                     <td
-                      style={{
-                        padding: "8px 10px",
-                        fontSize: 12,
-                        fontWeight: 600,
-                      }}
+                      className="s8-cell-18"
                     >
                       {status.tone === "expired"
                         ? "Expired"
                         : getRemainingDays(item.ends_at)}
                     </td>
                     <td
-                      style={{
-                        padding: "8px 10px",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: "#0f172a",
-                      }}
+                      className="s8-cell-17"
                     >
                       {approverLabel}
                     </td>
                     <td
-                      style={{
-                        padding: "8px 10px",
-                        fontSize: 12,
-                        color: "#334155",
-                      }}
+                      className="s8-cell-19"
                     >
                       {item.reason || "License allocation"}
                     </td>
