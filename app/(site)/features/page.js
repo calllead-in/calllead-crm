@@ -75,17 +75,18 @@ export default function Features() {
         <div className="wrap split">
           <div>
             <span className="eyebrow">Android app</span>
-            <h2>Call logs and recordings from the phone itself</h2>
-            <p>With your permission the Android app reads the phone&apos;s call history and the recordings saved by the phone&apos;s dialer, then uploads them to the matching lead in your CRM.</p>
+            <h2>Call log sync and laptop-to-mobile handoff</h2>
+            <p>With your permission the Android app reads the phone&apos;s call history and adds it to the matching lead in your CRM, marked Android App with direction (Inbound or Outbound) and outcome (Connected, Not Connected or Missed). Numbers that are not CRM leads are ignored.</p>
             <ul className="list">
               <li>Permissions requested one by one, with a clear reason</li>
-              <li>Works on most Android phones with built-in call recording</li>
-              <li>Uploads on Wi-Fi or mobile data, retries if offline</li>
+              <li>Live incoming-call pop-up on your laptop for CRM customers</li>
+              <li>Call, SMS, WhatsApp and Email from the laptop, finished on your phone</li>
+              <li>Syncs on Wi-Fi or mobile data, retries if offline</li>
             </ul>
             <div className="row mt18"><Link className="btn p" href="/download">Download the app</Link></div>
           </div>
           <div className="note">
-            <p><strong>Good to know:</strong> Android and iOS do not let apps record the live call audio themselves. The app uses the recording your phone&apos;s dialer already makes, so call recording must be turned on in the phone&apos;s dialer settings. On iPhone, the CRM works in the browser but call log and recording access is not permitted by Apple.</p>
+            <p><strong>Good to know:</strong> only calls with numbers that exist in your CRM, and that you are allowed to see, are synced or shown. Your laptop and phone can both stay signed in at the same time. On iPhone, the CRM works in the browser but Apple does not permit call log access.</p>
           </div>
         </div>
       </section>
