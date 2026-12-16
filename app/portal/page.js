@@ -211,6 +211,21 @@ async function getAuthHeaders() {
   }
 }
 
+// Stable id for this phone install (survives app restarts), so the server can tell "same phone again"
+// from "a different phone". Only used inside the Android app.
+function getAppInstanceId() {
+  try {
+    let id = window.localStorage.getItem("s2c_app_instance_id");
+    if (!id) {
+      id = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      window.localStorage.setItem("s2c_app_instance_id", id);
+    }
+    return id;
+  } catch {
+    return "";
+  }
+}
+
 async function registerUserSession(userId, role) {
   if (!userId) return null;
   const res = await safeJsonFetch("/api/auth/session", {
@@ -221,6 +236,7 @@ async function registerUserSession(userId, role) {
       device_type: getDeviceType(),
       user_id: userId,
       device_info: getDeviceSummary(),
+      ...(getDeviceType() === "mobile" ? { device_id: getAppInstanceId(), device_name: "Android app" } : {}),
     }),
   });
   const data = res?.data || {};
@@ -1668,7 +1684,7 @@ export default function HomePage() {
         }
 
         if (!seatCheck.ok || seatCheck.data?.allowed === false) {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: "local" });
           sessionRef.current = null;
           profileRef.current = null;
           setSession(null);
