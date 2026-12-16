@@ -19,11 +19,11 @@ export default function Terms() {
           <h2>Acceptable use</h2>
           <ul>
             <li>Use the service only for lawful calling and messaging.</li>
-            <li>Follow telemarketing, do-not-disturb and call-recording laws that apply to you, including obtaining any required consent.</li>
+            <li>Follow telemarketing, do-not-disturb and call laws that apply to you, including obtaining any required consent.</li>
             <li>Do not upload data you have no right to use.</li>
           </ul>
           <h2>Service</h2>
-          <p>We work to keep the service available but do not guarantee it will be uninterrupted. Call recording depends on your phone&apos;s dialer and may not be available on every device.</p>
+          <p>We work to keep the service available but do not guarantee it will be uninterrupted.</p>
           <h2>Contact</h2>
           <p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
         </div>
