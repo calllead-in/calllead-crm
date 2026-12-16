@@ -43,6 +43,7 @@ export default function PortalHeader({
   onSelectTab,
   onBeforeSignOut,
   onSignedOut,
+  mobileOnline = false,
 }) {
   const [signingOut, setSigningOut] = useState(false);
   const stripRef = useRef(null);
@@ -91,6 +92,12 @@ export default function PortalHeader({
               <span aria-hidden="true">{meta.icon}</span>
               <span>{meta.label}</span>
             </span>
+            {mobileOnline && (
+              <span className="s2c-mobile-pill" title="Your Android phone is signed in and ready to receive actions">
+                <span className="s2c-mobile-dot" aria-hidden="true" />
+                Mobile Online
+              </span>
+            )}
             {profile?.email && <span className="s2c-hdr-email">{profile.email}</span>}
           </div>
         </div>
