@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import CallSourceBadge from "@/app/components/CallSourceBadge";
 import QueueTemplateComposerPanel from "./QueueTemplateComposerPanel";
 import { formatCallClock } from "@/lib/useCallTimer";
 import {
@@ -487,6 +488,7 @@ export default function ActiveCallingWorkspace({
                       {item.secondaryDisposition
                         ? ` (${item.secondaryDisposition})`
                         : ""}
+                      <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} />
                     </span>
                     <span>{isOpen ? "Hide details ▲" : "View details ▼"}</span>
                   </button>

@@ -165,6 +165,9 @@ export function getInteractionHistory(lead) {
       comment: entry?.comment || entry?.remark || entry?.notes || "—",
       duration: entry?.duration || entry?.call_duration || "—",
       details: entry?.details || entry?.info || "",
+      source: entry?.source || "",
+      direction: entry?.direction || "",
+      call_outcome: entry?.call_outcome || "",
     }));
   }
 
