@@ -39,27 +39,27 @@ export default function Download() {
 
       <section className="sec">
         <div className="wrap">
-          <div className="grid g2" style={{ marginTop: 0 }}>
+          <div className="grid g2 flush">
             <article className="card">
               <div className="ico">🤖</div>
-              <h2 style={{ fontSize: "1.4rem" }}>Android</h2>
+              <h2 className="h2-md">Android</h2>
               <p>Version {a.version} · {a.minOs}. Includes call log and recording sync.</p>
               <div className="row">
                 {a.playStoreUrl && <a className="btn dk" href={a.playStoreUrl} rel="noopener">Get it on Google Play</a>}
                 {a.ready ? (
                   <a className="btn p" href={a.apk} download>Download APK</a>
                 ) : (
-                  <span className="btn off">APK coming soon</span>
+                  <span className="btn off" role="link" aria-disabled="true">APK coming soon</span>
                 )}
                 <Link className="btn" href="/portal">Continue in browser</Link>
               </div>
-              <p style={{ marginTop: 12, fontSize: ".88rem" }}>Prefer not to install? You can keep using the CRM in your browser - calling, dispositions and SMS/WhatsApp/email all work. Only call log and recording sync need the app.</p>
-              {!a.ready && <p style={{ marginTop: 12, fontSize: ".88rem" }}>Want early access? <Link href="/contact" style={{ color: "#4f46e5", fontWeight: 700 }}>Contact us</Link>.</p>}
+              <p className="mt12 small">Prefer not to install? You can keep using the CRM in your browser - calling, dispositions and SMS/WhatsApp/email all work. Only call log and recording sync need the app.</p>
+              {!a.ready && <p className="mt12 small">Want early access? <Link href="/contact" className="lk">Contact us</Link>.</p>}
             </article>
 
             <article className="card">
               <div className="ico">🍎</div>
-              <h2 style={{ fontSize: "1.4rem" }}>iPhone &amp; iPad - browser version</h2>
+              <h2 className="h2-md">iPhone &amp; iPad - browser version</h2>
               <p>There is no iPhone app to download. Open the CRM in Safari and add it to your home screen for an app-like experience. Calling, dispositions and messaging work; Apple does not allow call log or call recording access, so those two features are Android-only.</p>
               <div className="row">
                 {APP.ios.appStoreUrl && <a className="btn dk" href={APP.ios.appStoreUrl} rel="noopener">App Store</a>}
@@ -74,7 +74,7 @@ export default function Download() {
         <div className="wrap split">
           <div>
             <h2>Install on Android</h2>
-            <ol className="list" style={{ counterReset: "n" }}>
+            <ol className="list steps-l">
               <li>Tap <b>Download APK</b> on your phone.</li>
               <li>Open the file. If asked, allow <b>Install unknown apps</b> for your browser.</li>
               <li>Open S2C CRM and sign in with your CRM email and password.</li>
@@ -94,17 +94,17 @@ export default function Download() {
       </section>
 
       <section className="sec">
-        <div className="wrap" style={{ maxWidth: 860 }}>
+        <div className="wrap w860">
           <h2>Permissions the Android app asks for</h2>
           <p>We ask only for what the features need. You stay in control and can withdraw any permission at any time.</p>
           <div className="tscroll"><table className="table">
             <thead><tr><th>Permission</th><th>Why we need it</th></tr></thead>
             <tbody>{PERMS.map(([p, w]) => <tr key={p}><td><b>{p}</b></td><td>{w}</td></tr>)}</tbody>
           </table></div>
-          <div className="note" style={{ marginTop: 18 }}>
+          <div className="note mt18">
             <p><b>Recording note:</b> the app uploads recordings your phone&apos;s dialer creates. Turn on call recording in <i>Phone → Settings → Call recording</i>. Phones without a built-in recorder cannot produce recordings, and some countries or carriers restrict recording. Make sure you follow local call-recording and consent rules.</p>
           </div>
-          <p style={{ marginTop: 18 }}>See our <Link href="/privacy" style={{ color: "#4f46e5", fontWeight: 700 }}>privacy policy</Link> for how call data is handled.</p>
+          <p className="mt18">See our <Link href="/privacy" className="lk">privacy policy</Link> for how call data is handled.</p>
         </div>
       </section>
     </>
