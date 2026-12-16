@@ -1983,36 +1983,20 @@ export default function ReportsSection({
   return (
     <section>
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-          marginBottom: 14,
-        }}
+        className="rpt-bar"
       >
         <div>
-          <h3 style={{ margin: 0 }}>📈 Call &amp; Conversion Reports</h3>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>{hierarchySubtitle}</div>
+          <h3 className="rpt-heading">📈 Call &amp; Conversion Reports</h3>
+          <div className="rpt-text">{hierarchySubtitle}</div>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="rpt-row">
           {canUseLargeScreenKeepAlive && typeof onToggleWallboardMode === "function" && (
             <button
               type="button"
               onClick={onToggleWallboardMode}
               title="Keep session active while displaying Reports on a large screen (Supervisor, TL & Admin only)"
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: wallboardMode ? "1px solid #15803d" : "1px solid #cbd5e1",
-                background: wallboardMode ? "#16a34a" : "#ffffff",
-                color: wallboardMode ? "#ffffff" : "#0f172a",
-                fontWeight: 700,
-                fontSize: 12.5,
-                cursor: "pointer",
-              }}
+              className={`rpt-toggle${wallboardMode ? " is-green" : ""}`}
             >
               {wallboardMode
                 ? "📺 Large Screen Keep-Alive: ON"
@@ -2023,16 +2007,7 @@ export default function ReportsSection({
           <button
             type="button"
             onClick={() => handleDownloadMultiSheetWorkbook("crm-multi-sheet-report")}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #1e40af",
-              background: "#1d4ed8",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-blue"
           >
             📊 Export Multi-Sheet (.xls)
           </button>
@@ -2040,16 +2015,7 @@ export default function ReportsSection({
           <button
             type="button"
             onClick={() => handleDownloadTransactionsAndFormCsv(transactionRows)}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #0f766e",
-              background: "#0d9488",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-teal"
           >
             ⬇️ Transaction + Form CSV ({transactionRows.length})
           </button>
@@ -2058,27 +2024,13 @@ export default function ReportsSection({
 
       {/* Primary & Advanced Filters Bar (Max 1-Month Window & No Future Dates Enforced) */}
       <div
-        style={{
-          padding: 12,
-          borderRadius: 10,
-          border: "1px solid #e2e8f0",
-          background: "#f8fafc",
-          marginBottom: 16,
-          display: "grid",
-          gap: 10,
-        }}
+        className="rpt-card"
       >
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="rpt-row">
           <select
             value={datePreset}
             onChange={(e) => setDatePreset(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="today">Today</option>
             <option value="yesterday">Yesterday</option>
@@ -2098,13 +2050,7 @@ export default function ReportsSection({
                 const val = e.target.value;
                 setPreviousDayDate(val && val > todayIstYmd ? todayIstYmd : val);
               }}
-              style={{
-                padding: "5px 8px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-              }}
+              className="rpt-control-2"
             />
           )}
 
@@ -2118,13 +2064,7 @@ export default function ReportsSection({
                   const val = e.target.value;
                   setCustomStart(val && val > todayIstYmd ? todayIstYmd : val);
                 }}
-                style={{
-                  padding: "5px 8px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 12.5,
-                }}
+                className="rpt-control-2"
               />
               <input
                 type="date"
@@ -2134,18 +2074,12 @@ export default function ReportsSection({
                   const val = e.target.value;
                   setCustomEnd(val && val > todayIstYmd ? todayIstYmd : val);
                 }}
-                style={{
-                  padding: "5px 8px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 12.5,
-                }}
+                className="rpt-control-2"
               />
             </>
           )}
 
-          <span style={{ fontSize: 11.5, color: "#64748b", fontWeight: 600 }}>
+          <span className="rpt-text-2">
             {isCustomClamped
               ? "Capped to max 1 month (31 days) · No future dates"
               : "Max window: 1 month · No future dates"}
@@ -2154,13 +2088,7 @@ export default function ReportsSection({
           <select
             value={selectedSource}
             onChange={(e) => setSelectedSource(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="all">All Sources ({sourceOptions.length})</option>
             {sourceOptions.map((src) => (
@@ -2174,13 +2102,7 @@ export default function ReportsSection({
             <select
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-              }}
+              className="rpt-control"
             >
               <option value="all">All Visible Users ({visibleUsers.length})</option>
               {isFullTenantViewer && <option value="__unassigned__">Unassigned Leads</option>}
@@ -2196,13 +2118,7 @@ export default function ReportsSection({
             <select
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-              }}
+              className="rpt-control"
             >
               <option value="all">All Campaigns</option>
               {activeProjects.map((p) => (
@@ -2214,17 +2130,11 @@ export default function ReportsSection({
           )}
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="rpt-row">
           <select
             value={selectedDisposition}
             onChange={(e) => setSelectedDisposition(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="all">All Dispositions ({dispositionOptions.length})</option>
             {dispositionOptions.map((disp) => (
@@ -2237,13 +2147,7 @@ export default function ReportsSection({
           <select
             value={selectedCallConnectivity}
             onChange={(e) => setSelectedCallConnectivity(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="all">All Call Outcomes</option>
             <option value="connected">Connected Only</option>
@@ -2253,13 +2157,7 @@ export default function ReportsSection({
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="all">All Statuses ({statusOptions.length})</option>
             {statusOptions.map((st) => (
@@ -2272,13 +2170,7 @@ export default function ReportsSection({
           <select
             value={minDurationFilter}
             onChange={(e) => setMinDurationFilter(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-            }}
+            className="rpt-control"
           >
             <option value="0">Any Talk Duration</option>
             <option value="1">Talk Time &gt; 0s</option>
@@ -2288,17 +2180,7 @@ export default function ReportsSection({
           </select>
 
           <label
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "5px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="rpt-row-2"
           >
             <input
               type="checkbox"
@@ -2311,23 +2193,14 @@ export default function ReportsSection({
           <button
             type="button"
             onClick={handleResetAllFilters}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#334155",
-              fontWeight: 600,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-white"
           >
             Reset Filters
           </button>
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+      <div className="rpt-row-3">
         {reportTabs.map((t) => {
           const isActive = activeReportTab === t.id;
           return (
@@ -2335,16 +2208,7 @@ export default function ReportsSection({
               key={t.id}
               type="button"
               onClick={() => setActiveReportTab(t.id)}
-              style={{
-                padding: "7px 14px",
-                borderRadius: 8,
-                border: isActive ? "1px solid #1d4ed8" : "1px solid #cbd5e1",
-                background: isActive ? "#2563eb" : "#ffffff",
-                color: isActive ? "#ffffff" : "#334155",
-                fontWeight: 700,
-                fontSize: 12.5,
-                cursor: "pointer",
-              }}
+              className={`rpt-toggle rpt-tab${isActive ? " is-on" : ""}`}
             >
               {t.label}
             </button>
@@ -2354,27 +2218,18 @@ export default function ReportsSection({
 
       {activeReportTab === "overview" && (
       <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
-          gap: 12,
-          marginBottom: 20,
-        }}
+        className="rpt-grid"
       >
         {cards.map((c) => (
           <div
             key={c.label}
-            style={{
-              padding: 14,
-              border: `1px solid ${c.border}`,
-              borderRadius: 10,
-              background: c.bg,
-            }}
+            className="rpt-kpi"
+              style={{ "--rpt-bd": c.border, "--rpt-bg": c.bg }}
           >
-            <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
+            <div className="rpt-text-3">
               {c.icon} {c.label}
             </div>
-            <strong style={{ fontSize: 22, color: "#0f172a", display: "block", marginTop: 4 }}>
+            <strong className="rpt-text-4">
               {c.value}
             </strong>
           </div>
