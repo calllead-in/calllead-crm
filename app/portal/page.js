@@ -21,6 +21,7 @@ import {
 } from "@/lib/leadSampleHelpers";
 import PortalHeader from "@/app/components/PortalHeader";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
+import IncomingCallBanner from "@/app/components/IncomingCallBanner";
 import DialerSection from "@/app/components/DialerSection";
 import { registerCampaignStatuses } from "@/lib/dispositionConfig";
 import { registerDispositionResults } from "@/lib/callOutcome";
@@ -397,6 +398,7 @@ export default function HomePage() {
   const [resetNotice, setResetNotice] = useState("");
 
   const [activeTab, setActiveTab] = useState("");
+  const [mobileOnline, setMobileOnline] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [dialLeadRequest, setDialLeadRequest] = useState(null);
   const [followUpSingleLeadRequest, setFollowUpSingleLeadRequest] =
@@ -659,6 +661,34 @@ export default function HomePage() {
     () => canRoleSeeFollowUpAlerts(profile?.role),
     [profile?.role]
   );
+
+  // "Mobile Online" pill: ask the server every 30 s whether this agent's Android phone is active.
+  useEffect(() => {
+    if (!profile?.id || !userCanMakeCalls || isGlobalStaff) {
+      setMobileOnline(false);
+      return undefined;
+    }
+    let cancelled = false;
+    const check = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      try {
+        const res = await fetch("/api/device-actions", {
+          headers: { ...(await getAuthHeaders()) },
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled) setMobileOnline(Boolean(res.ok && data?.mobile_online));
+      } catch {
+        if (!cancelled) setMobileOnline(false);
+      }
+    };
+    check();
+    const timer = setInterval(check, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [profile?.id, userCanMakeCalls, isGlobalStaff]);
 
   const canInspectAllTenants =
     isSuperAdmin ||
@@ -1994,6 +2024,7 @@ export default function HomePage() {
         </div>
       )}
       <PortalHeader
+        mobileOnline={mobileOnline}
         profile={profile}
         tabs={baseAllowedTabs}
         disabledTabs={greyedOutTabs}
@@ -2256,6 +2287,15 @@ export default function HomePage() {
         >
           {statusMessage}
         </div>
+      )}
+
+      {profile?.id && !isGlobalStaff && !hasZeroLicenseForTenantAdmin && canRoleMakeCalls(profile.role) && (
+        <IncomingCallBanner
+          userId={profile.id}
+          leads={scopedLeads}
+          onOpenLead={handleOpenFollowUpLead}
+          onNotify={setStatusMessage}
+        />
       )}
 
       {!hasZeroLicenseForTenantAdmin &&
