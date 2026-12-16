@@ -64,7 +64,8 @@ export default function PortalHeader({
       // Must run while the login token still exists, so the server can close
       // this user's session record.
       await onBeforeSignOut?.()?.catch?.(() => {});
-      await supabase.auth.signOut().catch(() => {});
+      // scope "local": signing out on the phone must NOT revoke the laptop's login (and vice versa).
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
       await onSignedOut?.();
     } finally {
       setSigningOut(false);
