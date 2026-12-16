@@ -1,6 +1,7 @@
 "use client";
 
 import { resolveFollowUp, resolveLinkedStatus } from "@/lib/dispositionConfig";
+import CallSourceBadge from "@/app/components/CallSourceBadge";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { useCallTimer, formatCallClock } from "@/lib/useCallTimer";
@@ -153,6 +154,9 @@ function getInteractionHistory(lead) {
       comment: item?.comment || item?.remark || item?.notes || "—",
       duration: item?.duration || item?.call_duration || "—",
       details: item?.details || item?.phone_dialed || "",
+      source: item?.source || "",
+      direction: item?.direction || "",
+      call_outcome: item?.call_outcome || "",
     }));
   }
 
@@ -1443,6 +1447,7 @@ export default function ProspectCallWorkspace({
                       <span>
                         {formattedDate} · <strong>{item.disposition}</strong>
                         {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""}
+                        <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} />
                       </span>
                       <span>{isOpen ? "Hide details ▲" : "View details ▼"}</span>
                     </button>
