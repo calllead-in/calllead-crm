@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
-import ProspectFilterDrawer from "./ProspectFilterDrawer";
 import { guardDownload } from "@/lib/downloadGuard";
 import ProspectCallWorkspace from "./ProspectCallWorkspace";
 import ProspectEditForm from "./ProspectEditForm";
+import dynamic from "next/dynamic";
+
+const ProspectFilterDrawer = dynamic(() => import("./ProspectFilterDrawer"));
 
 const emptyFilters = {
   search: "",
