@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
-import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
+import { getServiceSupabase } from "@/lib/supabaseServer";
+import { getMobileCaller } from "@/lib/mobileAuth";
+import { resolveLeadScope, applyLeadScope, teamUserIds } from "@/lib/leadScope";
 import { recordingStorage } from "@/lib/recordingStorage";
 import {
   AUDIO_EXT,
@@ -13,6 +14,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const OWN_ONLY_ROLES = new Set(["agent", "telecaller", "caller"]);
+const MANAGER_ROLES = new Set(["supervisor", "sv", "team_leader", "team_lead", "tl"]);
 const GLOBAL_ROLES = new Set(["super_admin", "billing", "support", "noc", "provisioning", "platform_ops"]);
 const FAIL_STATES = new Set(["failed", "not_found"]);
 const MB = 1024 * 1024;
@@ -22,7 +24,7 @@ const role = (p) => String(p?.role || "").trim().toLowerCase();
 const mbText = (bytes) => `${Math.round((bytes / MB) * 10) / 10} MB`;
 
 async function authed(req, supabase) {
-  const c = await getCallerProfile(req, supabase);
+  const c = await getMobileCaller(req, supabase);
   if (c?.error || !c?.profile) {
     return { res: NextResponse.json({ error: c?.error || "Unauthorized" }, { status: c?.status || 401 }) };
   }
@@ -123,20 +125,21 @@ async function linkRecent(supabase, tenantId) {
 }
 
 // Totals + per-agent counts for the sync dashboard.
-async function summarize(supabase, tenantId, agentOnly) {
+async function summarize(supabase, tenantId, agentIds) {
+  const allowed = agentIds ? new Set(agentIds.map(String)) : null;
   let rows = [];
   try {
     const { data, error } = await supabase.rpc("tenant_recording_summary", {
       p_tenant: String(tenantId || ""),
-      p_agent: agentOnly || null,
+      p_agent: agentIds && agentIds.length === 1 ? String(agentIds[0]) : null,
     });
     if (!error && Array.isArray(data)) {
-      rows = data.map((r) => ({ agent_id: r.agent_id, state: r.state, calls: Number(r.calls) || 0, bytes: Number(r.bytes) || 0 }));
+      rows = data.filter((r) => !allowed || allowed.has(String(r.agent_id))).map((r) => ({ agent_id: r.agent_id, state: r.state, calls: Number(r.calls) || 0, bytes: Number(r.bytes) || 0 }));
     } else throw new Error("rpc unavailable");
   } catch {
     let q = supabase.from("device_calls").select("agent_id,recording_status,recording_size").limit(5000);
     if (tenantId) q = q.eq("tenant_id", String(tenantId));
-    if (agentOnly) q = q.eq("agent_id", agentOnly);
+    if (agentIds) q = q.in("agent_id", agentIds);
     const { data } = await q;
     const map = new Map();
     for (const r of data || []) {
@@ -355,10 +358,15 @@ export async function GET(req) {
     const requestedTenant = sp.get("tenant_id") || "";
     const tenantId = GLOBAL_ROLES.has(r) ? requestedTenant || profile.tenant_id : profile.tenant_id;
     const ownOnly = OWN_ONLY_ROLES.has(r);
+    // Agents see only their own recordings; supervisors / team leaders only their reporting team
+    // (themselves + everyone below them); admins see the whole company.
+    let agentIds = null;
+    if (ownOnly) agentIds = [user.id];
+    else if (MANAGER_ROLES.has(r)) agentIds = [user.id, ...(await teamUserIds(supabase, user.id, tenantId))];
 
     if (sp.get("summary") === "1") {
       const [sum, storageUse] = await Promise.all([
-        summarize(supabase, tenantId, ownOnly ? user.id : null),
+        summarize(supabase, tenantId, agentIds),
         storageInfo(supabase, tenantId),
       ]);
       return NextResponse.json({ ok: true, ...sum, storage: storageUse });
@@ -368,7 +376,7 @@ export async function GET(req) {
 
     let q = supabase.from("device_calls").select("*").order("started_at", { ascending: false }).limit(200);
     if (tenantId) q = q.eq("tenant_id", String(tenantId));
-    if (ownOnly) q = q.eq("agent_id", user.id);
+    if (agentIds) q = q.in("agent_id", agentIds);
     if (sp.get("lead_id")) q = q.eq("lead_id", String(sp.get("lead_id")));
     if (sp.get("call_log_id")) q = q.eq("call_log_id", String(sp.get("call_log_id")));
     if (sp.get("state")) q = q.eq("recording_status", String(sp.get("state")));
