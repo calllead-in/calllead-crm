@@ -90,8 +90,17 @@ export async function POST(req) {
       if (!to || !to.includes("@")) return json({ error: "No email address available for this action." }, 400);
       payload.to = to;
     } else {
-      // Lead given: the server's number always wins over anything the client sent.
-      const raw = lead ? lead.phone : body.phone;
+      // Lead given: the number comes from the lead. The client may only pick one of THAT lead's own
+      // numbers (e.g. a secondary phone); any other number it sends is ignored.
+      let raw = lead ? lead.phone : body.phone;
+      if (lead && body.phone) {
+        const want = String(body.phone).replace(/\D/g, "").slice(-10);
+        const own = new Set([
+          String(lead.phone || "").replace(/\D/g, "").slice(-10),
+          ...(Array.isArray(lead.phones_normalized) ? lead.phones_normalized.map((p) => String(p).replace(/\D/g, "").slice(-10)) : []),
+        ]);
+        if (want.length === 10 && own.has(want)) raw = body.phone;
+      }
       phone = String(raw || "").replace(/[^\d+]/g, "").slice(0, 20);
       if (phone.replace(/\D/g, "").length < 7) return json({ error: "A valid phone number is required." }, 400);
     }
