@@ -2,7 +2,7 @@ import { SITE } from "@/lib/siteConfig";
 
 export const metadata = {
   title: "Privacy policy",
-  description: "How S2C Telecalling CRM and its Android app collect, use and protect call logs, call recordings and lead data.",
+  description: "How S2C Telecalling CRM and its Android app collect, use and protect call logs and lead data.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -19,28 +19,24 @@ export default function Privacy() {
           <ul>
             <li><b>Account data:</b> name, email, company, role and login details.</li>
             <li><b>Lead and CRM data:</b> leads, notes, dispositions, follow-ups and messages sent that your team enters or imports.</li>
-            <li><b>Call log (Android app, with permission):</b> phone number, call time, duration and call type for calls made through the app.</li>
-            <li><b>Call recordings (Android app, with permission):</b> audio files saved by the phone&apos;s dialer for those calls.</li>
+            <li><b>Call log (Android app, with permission):</b> phone number, call time, duration and call type for calls with numbers that exist in your CRM.</li>
           </ul>
 
           <h2>How we use it</h2>
           <ul>
-            <li>To show call history and recordings against the right lead in your CRM.</li>
+            <li>To show call history against the right lead in your CRM.</li>
             <li>To produce reports and agent activity for your company.</li>
             <li>We do not sell this data and do not use it for advertising.</li>
           </ul>
 
           <h2>Permissions and control</h2>
-          <p>The app asks for call, call log and audio/file permissions only to provide the features above. You can withdraw any permission in your phone&apos;s Settings at any time; the related feature will stop. Only the calls made through the app are synced. Personal calls are not uploaded.</p>
-
-          <h2>Call recording consent</h2>
-          <p>Laws on recording calls differ by country and state. The account owner is responsible for informing callers and obtaining any consent required by law.</p>
+          <p>The app asks for call, call log and notification permissions only to provide the features above. You can withdraw any permission in your phone&apos;s Settings at any time; the related feature will stop. Only calls with numbers that exist in your CRM are synced. Personal calls and numbers that are not CRM leads are ignored and not stored.</p>
 
           <h2>Storage and security</h2>
           <p>Data is transmitted over HTTPS and stored with access limited by company and role. Each company&apos;s data is kept separate.</p>
 
           <h2>Retention and deletion</h2>
-          <p>Data is kept while your account is active. To request deletion of your data or recordings, contact us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+          <p>Data is kept while your account is active. To request deletion of your data, contact us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
 
           <h2>Contact</h2>
           <p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
