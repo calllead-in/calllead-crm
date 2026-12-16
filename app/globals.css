@@ -2248,3 +2248,13 @@ body:has(.s2c-shell) {
 .s2c-handoff-cancel { border: 0; background: transparent; color: #64748b; font-size: 13px; cursor: pointer; padding: 4px; }
 .s2c-handoff-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10002; max-width: min(460px, calc(100vw - 24px)); padding: 10px 16px; border-radius: 10px; background: #0f172a; color: #fff; font-size: 13.5px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.3); }
 .s2c-handoff-toast--err { background: #b91c1c; }
+
+/* ---- Actions sent from the laptop (shown only inside the Android app) ---- */
+.s2c-act-stack { position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 10003; display: grid; gap: 10px; }
+.s2c-act { display: grid; gap: 4px; padding: 14px; border-radius: 14px; background: #fff; border: 1px solid #93c5fd; border-left: 6px solid #2563eb; box-shadow: 0 12px 34px rgba(15, 23, 42, 0.3); }
+.s2c-act-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.03em; }
+.s2c-act-from { flex: 1 1 auto; }
+.s2c-act-x { border: 0; background: transparent; font-size: 16px; color: #64748b; padding: 2px 6px; }
+.s2c-act-name { font-size: 18px; font-weight: 700; color: #0f172a; }
+.s2c-act-meta { font-size: 13px; color: #475569; overflow-wrap: anywhere; }
+.s2c-act-go { margin-top: 6px; padding: 13px; border-radius: 10px; border: 0; background: #16a34a; color: #fff; font-size: 16px; font-weight: 700; }
