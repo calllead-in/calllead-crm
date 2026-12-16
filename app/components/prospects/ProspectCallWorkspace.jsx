@@ -8,6 +8,7 @@ import { callStatusFromDisposition } from "@/lib/callOutcome";
 import { MobilePhoneCallModal } from "@/lib/commChannelHelper";
 import { logChannelSend } from "@/lib/logChannelSend";
 import { openChannelApp } from "@/lib/openChannel";
+import { placeCallSmart } from "@/lib/deviceHandoff";
 
 function getCustomFields(lead) {
   return lead?.custom_fields && typeof lead.custom_fields === "object"
@@ -204,21 +205,11 @@ function applyTemplateMergeTokens(text, tokenMap = {}) {
   return out;
 }
 
-function triggerTelephoneDialer(rawPhone) {
+// Returns "mobile" (alert sent to the agent's Android phone), "laptop" (laptop dialer opened) or false.
+function triggerTelephoneDialer(rawPhone, opts) {
   const cleaned = String(rawPhone || "").replace(/[^+\d]/g, "");
   if (!cleaned || typeof window === "undefined") return false;
-  const telHref = `tel:${cleaned}`;
-  try {
-    const link = document.createElement("a");
-    link.href = telHref;
-    link.rel = "noopener noreferrer";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  } catch {
-    window.location.href = telHref;
-  }
-  return true;
+  return placeCallSmart(cleaned, opts);
 }
 
 function TemplateComposerPanel({
@@ -300,6 +291,8 @@ function TemplateComposerPanel({
         subject:
           emailSubject.trim() || `Update from ${mergeTokens.campaign_name || "CRM"}`,
         body: trimmedMsg,
+        leadId: mergeTokens?.lead_id,
+        projectId: mergeTokens?.campaign_id,
       });
       onNotify?.(msg || "Opened.");
       onClose?.();
@@ -925,12 +918,14 @@ export default function ProspectCallWorkspace({
     setCallTargetPhone(phoneToDial);
     setCallPlacedForLead(true);
     callTimer.start();
-    triggerTelephoneDialer(phoneToDial);
-    onNotify?.(
-      `Dialer ready for ${
-        hidePhoneNumbers ? maskPhone(phoneToDial) : phoneToDial
-      }.`
-    );
+    const via = triggerTelephoneDialer(phoneToDial, { leadId: lead?.id, projectId: lead?.project_id });
+    if (via !== "mobile") {
+      onNotify?.(
+        `Dialer ready for ${
+          hidePhoneNumbers ? maskPhone(phoneToDial) : phoneToDial
+        }.`
+      );
+    }
   }
 
   function handleAddSecondaryPhone(e) {
