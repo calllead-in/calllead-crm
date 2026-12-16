@@ -8,7 +8,6 @@ import { callStatusFromDisposition } from "@/lib/callOutcome";
 import { MobilePhoneCallModal } from "@/lib/commChannelHelper";
 import { logChannelSend } from "@/lib/logChannelSend";
 import { openChannelApp } from "@/lib/openChannel";
-import LeadRecordings from "@/app/components/LeadRecordings";
 
 function getCustomFields(lead) {
   return lead?.custom_fields && typeof lead.custom_fields === "object"
@@ -1490,8 +1489,6 @@ export default function ProspectCallWorkspace({
             </div>
           )}
         </div>
-
-        <LeadRecordings leadId={lead?.id} />
 
         <div className="cw-stack-8">
           <div
