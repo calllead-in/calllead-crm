@@ -36,7 +36,7 @@ import java.util.concurrent.Executors
 
 /**
  * Hosts the CRM web app in a WebView. The CRM is unchanged: when it opens a tel: link we place the
- * call natively and remember it. Syncing (call log + the dialer's recording) then runs in a background
+ * call natively and remember it. Syncing (the phone's call log) then runs in a background
  * WorkManager job, so it works even when this screen is closed.
  */
 class MainActivity : AppCompatActivity() {
@@ -141,8 +141,12 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl(BuildConfig.API_BASE_URL + "/portal")
 
-        // Permissions + recordings folder are required for sync: show setup until they are done.
-        if (savedInstanceState == null && !Store.setupComplete(this)) {
+        // The three phone permissions are required for sync.
+        // Show the setup screen at most once. After that the user can still open it from the app; we do not
+        // ask for permissions again on every launch.
+        val prefs = getSharedPreferences("s2c", MODE_PRIVATE)
+        if (savedInstanceState == null && !Store.setupComplete(this) && !prefs.getBoolean("setupShown", false)) {
+            prefs.edit().putBoolean("setupShown", true).apply()
             startActivity(Intent(this, SetupActivity::class.java))
         }
         SyncScheduler.ensurePeriodic(this)
@@ -228,7 +232,7 @@ class MainActivity : AppCompatActivity() {
         val bad = n[2] + n[3] + n[4]
         val prefs = getSharedPreferences("s2c", MODE_PRIVATE)
         if (bad > 0 && prefs.getInt("warnedCount", 0) != bad) {
-            toast("$bad recording${if (bad == 1) "" else "s"} not synced. Open S2C CRM > Recordings sync to retry.")
+            toast("$bad call${if (bad == 1) "" else "s"} not synced yet. Open Call sync to retry.")
         }
         prefs.edit().putInt("warnedCount", bad).apply()
     }
@@ -237,6 +241,14 @@ class MainActivity : AppCompatActivity() {
 
     /** Exposed to the CRM page as window.S2CApp (only our own site is ever loaded in this WebView). */
     inner class Bridge {
+        /** Opens the phone's dialer with the number filled in (no permission needed); the call is still remembered for sync. */
+        @JavascriptInterface
+        fun dial(raw: String) {
+            val number = raw.filter { it.isDigit() || it == '+' }
+            if (number.length < 4) return
+            runOnUiThread { placeCall(number, direct = false) }
+        }
+
         @JavascriptInterface
         fun openSync() {
             runOnUiThread { startActivity(Intent(this@MainActivity, SyncActivity::class.java)) }

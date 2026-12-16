@@ -17,14 +17,14 @@ object State {
     const val PENDING = "pending"       // waiting for the call log / the recording file / the network
     const val SYNCED = "synced"
     const val FAILED = "failed"
-    const val NOT_FOUND = "not_found"   // connected call, but no recording file was found in the chosen folder
+    const val NOT_FOUND = "not_found"   // unused since recordings were removed (kept so older saved data still loads)
     const val BLOCKED = "blocked"       // company storage is full
 }
 
 /**
  * Small persistent store. Two lists live here:
  *  - pending: calls this app placed that are not yet found in the phone's call log
- *  - ledger:  every call being synced, with its state (powers the Recordings Sync screen and the retries)
+ *  - ledger:  every call being synced, with its state (powers the Call sync screen and the retries)
  */
 object Store {
     private val lock = Any()
@@ -48,16 +48,15 @@ object Store {
 
     fun clearDevice(c: Context) = p(c).edit().remove("devTok").remove("devUser").apply()
 
-    // ---------- recordings folder ----------
-    fun recFolder(c: Context): String? = p(c).getString("recFolder", null)
-    fun setRecFolder(c: Context, uri: String?) = p(c).edit().putString("recFolder", uri).apply()
+    // ---------- call-log scan watermark (only calls newer than this are picked up) ----------
+    fun lastScan(c: Context): Long = p(c).getLong("lastScanMs", 0L)
+    fun setLastScan(c: Context, ms: Long) = p(c).edit().putLong("lastScanMs", ms).apply()
 
-    /** All three permissions granted and a recordings folder chosen. */
+    /** The three permissions are granted. (A recordings folder is no longer required: recording was removed.) */
     fun setupComplete(c: Context): Boolean =
         c.granted(Manifest.permission.CALL_PHONE) &&
             c.granted(Manifest.permission.READ_CALL_LOG) &&
-            c.granted(Manifest.permission.READ_PHONE_STATE) &&
-            recFolder(c) != null
+            c.granted(Manifest.permission.READ_PHONE_STATE)
 
     // ---------- calls placed from the app, not yet in the call log ----------
     fun pending(c: Context): JSONArray = synchronized(lock) {

@@ -14,9 +14,10 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-/** Background job: match calls, find recordings, upload. Android re-runs it with exponential backoff when it asks to retry. */
+/** Background job: read the call log and upload new calls. Android re-runs it with exponential backoff when it asks to retry. */
 class SyncWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val out = try {
@@ -52,18 +53,66 @@ object SyncScheduler {
 }
 
 /**
- * Fires when any call ends (needs READ_PHONE_STATE). A short delay lets the phone write its call-log entry and
- * finish saving the recording before the sync job looks for them.
+ * Phone-state receiver (needs READ_PHONE_STATE; the caller's number needs READ_CALL_LOG).
+ *  - incoming call rings / is answered / ends or is missed -> tells the CRM so the laptop shows its pop-up
+ *  - any call ends -> starts a background sync (a short delay lets the phone write its call-log entry first)
+ * Only the number is sent, and the server ignores numbers that are not CRM customers of this agent.
  */
 class CallStateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
-        val prefs = context.getSharedPreferences("s2c", Context.MODE_PRIVATE)
-        val last = prefs.getString("lastCallState", TelephonyManager.EXTRA_STATE_IDLE)
-        prefs.edit().putString("lastCallState", state).apply()
-        if (state == TelephonyManager.EXTRA_STATE_IDLE && last != TelephonyManager.EXTRA_STATE_IDLE) {
-            SyncScheduler.now(context.applicationContext, 20)
+        val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
+        val app = context.applicationContext
+        val prefs = app.getSharedPreferences("s2c", Context.MODE_PRIVATE)
+        val idle = TelephonyManager.EXTRA_STATE_IDLE
+        val ringing = TelephonyManager.EXTRA_STATE_RINGING
+        val offhook = TelephonyManager.EXTRA_STATE_OFFHOOK
+        val last = prefs.getString("lastCallState", idle) ?: idle
+
+        var ringId = prefs.getString("ringId", "") ?: ""
+        var ringNum = prefs.getString("ringNum", "") ?: ""
+        var posted = prefs.getBoolean("ringPosted", false)
+        var event: String? = null
+
+        if (state == ringing) {
+            if (last != ringing) { ringId = "ring-${System.currentTimeMillis()}"; ringNum = ""; posted = false }
+            if (!number.isNullOrBlank()) ringNum = number
+            if (ringNum.isNotEmpty() && !posted) { event = "ringing"; posted = true }
+        } else if (state == offhook) {
+            if (last == ringing && ringId.isNotEmpty()) event = "answered"
+        } else if (state == idle && last != idle) {
+            if (last == ringing && ringId.isNotEmpty()) event = "missed"
+            else if (last == offhook && ringId.isNotEmpty()) event = "ended"
         }
+
+        val reportId = ringId
+        val reportNum = ringNum
+        if (state == idle) { ringId = ""; ringNum = ""; posted = false }
+        prefs.edit()
+            .putString("lastCallState", state)
+            .putString("ringId", ringId).putString("ringNum", ringNum).putBoolean("ringPosted", posted)
+            .apply()
+
+        if (event != null && reportId.isNotEmpty() && reportNum.isNotEmpty()) {
+            val token = Store.deviceToken(app)
+            if (token != null) {
+                val ev = event
+                val pending = goAsync()
+                Thread {
+                    try {
+                        Api.post(
+                            token, "/api/mobile/incoming-call",
+                            JSONObject().put("android_call_id", reportId).put("phone", reportNum)
+                                .put("event_state", ev).put("direction", "inbound"),
+                            fast = true
+                        )
+                    } catch (e: Exception) { /* best effort: the call-log sync still records the call */ }
+                    finally { pending.finish() }
+                }.start()
+            }
+        }
+
+        if (state == idle && last != idle) SyncScheduler.now(app, 15)
     }
 }

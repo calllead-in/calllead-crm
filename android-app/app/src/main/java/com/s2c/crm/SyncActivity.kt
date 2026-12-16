@@ -19,7 +19,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** "Recordings sync": every call being synced, its status, and Retry buttons. Works offline (reads the local list). */
+/** "Call sync": every call being synced, its status, and Retry buttons. Works offline (reads the local list). */
 class SyncActivity : AppCompatActivity() {
     private lateinit var summary: TextView
     private lateinit var notice: TextView
@@ -52,19 +52,19 @@ class SyncActivity : AppCompatActivity() {
         notice = label("", 13f, color = 0xFFB45309.toInt())
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        col.addView(label("Recordings sync", 22f, true))
+        col.addView(label("Call sync", 22f, true))
         col.addView(summary)
         col.addView(notice)
         col.addView(button("Sync now") {
             SyncScheduler.now(this, 0)
             render()
         })
-        col.addView(button("Retry all failed / not found") {
+        col.addView(button("Retry all failed") {
             Store.requeue(this)
             SyncScheduler.now(this, 0)
             render()
         })
-        col.addView(button("Setup (permissions & recordings folder)") {
+        col.addView(button("Setup (permissions)") {
             startActivity(Intent(this, SetupActivity::class.java))
         })
         col.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
@@ -84,23 +84,22 @@ class SyncActivity : AppCompatActivity() {
 
     private fun stateText(e: JSONObject): Pair<String, Int> = when (e.optString("state")) {
         State.SYNCED ->
-            if (e.optLong("durSec") <= 0L) Pair("Not answered - nothing to sync", 0xFF64748B.toInt())
+            if (e.has("crm") && !e.optBoolean("crm")) Pair("Not a CRM customer - not saved", 0xFF64748B.toInt())
             else Pair("Synced ✓", 0xFF15803D.toInt())
         State.PENDING -> Pair("Waiting to sync...", 0xFF1D4ED8.toInt())
         State.FAILED -> Pair("Failed: " + e.optString("err").ifEmpty { "will retry" }, 0xFFB91C1C.toInt())
-        State.NOT_FOUND -> Pair("Recording not found in the chosen folder", 0xFFB45309.toInt())
-        State.BLOCKED -> Pair("Company storage is full - ask your admin", 0xFFB91C1C.toInt())
+        State.NOT_FOUND -> Pair("Waiting to sync...", 0xFF1D4ED8.toInt())
+        State.BLOCKED -> Pair("Could not sync - ask your admin", 0xFFB91C1C.toInt())
         else -> Pair("", Color.GRAY)
     }
 
     private fun render() {
         val n = Store.counts(this)
-        summary.text = "Synced ${n[0]}  ·  Waiting ${n[1]}  ·  Failed ${n[2]}  ·  Not found ${n[3]}" +
-            if (n[4] > 0) "  ·  Storage full ${n[4]}" else ""
+        summary.text = "Synced ${n[0]}  ·  Waiting ${n[1] + n[3]}  ·  Failed ${n[2] + n[4]}"
 
         notice.text = when {
             Store.deviceToken(this) == null -> "This phone is not linked to your account yet. Open the CRM and sign in; syncing starts automatically."
-            Store.recFolder(this) == null -> "Recordings folder not chosen. Open Setup and choose the folder where your phone saves call recordings."
+            !granted(android.Manifest.permission.READ_CALL_LOG) -> "Call log permission is off. Open Setup and tap Allow."
             else -> ""
         }
         notice.visibility = if (notice.text.isEmpty()) View.GONE else View.VISIBLE
@@ -108,7 +107,7 @@ class SyncActivity : AppCompatActivity() {
         list.removeAllViews()
         val rows = Store.ledger(this).sortedByDescending { it.optLong("dateMs") }.take(100)
         if (rows.isEmpty()) {
-            list.addView(label("No calls yet. Calls you place from the CRM appear here after they end.", 13f, color = 0xFF64748B.toInt()))
+            list.addView(label("No calls yet. Calls with CRM customers appear here after they end.", 13f, color = 0xFF64748B.toInt()))
             return
         }
         val fmt = SimpleDateFormat("d MMM, HH:mm", Locale.getDefault())
@@ -117,6 +116,7 @@ class SyncActivity : AppCompatActivity() {
             val digits = e.optString("number").filter { it.isDigit() }
             val shown = if (digits.length > 4) "••••" + digits.takeLast(4) else digits
             val dur = e.optLong("durSec")
+            val kind = when (e.optString("type")) { "in" -> "Incoming"; "missed" -> "Missed"; else -> "Outgoing" }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundColor(0xFFF8FAFC.toInt())
@@ -125,7 +125,7 @@ class SyncActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { setMargins(0, 0, 0, dp(8)) }
             }
-            card.addView(label("${fmt.format(Date(e.optLong("dateMs")))}  ·  $shown  ·  ${dur / 60}:${(dur % 60).toString().padStart(2, '0')}", 14f, true))
+            card.addView(label("${fmt.format(Date(e.optLong("dateMs")))}  ·  $shown  ·  ${dur / 60}:${(dur % 60).toString().padStart(2, '0')}  ·  $kind", 14f, true))
             card.addView(label(text, 13f, color = color))
             val s = e.optString("state")
             if (s == State.FAILED || s == State.NOT_FOUND || s == State.BLOCKED) {
