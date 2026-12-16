@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SITE, APP } from "@/lib/siteConfig";
 
 export const metadata = {
-  title: { absolute: `${SITE.name} | Lead management, calling and call recording app` },
+  title: { absolute: `${SITE.name} | Lead management, calling and call log sync app` },
   description: SITE.description,
   alternates: { canonical: "/" },
 };
@@ -17,10 +17,11 @@ const FEATURES = [
 ];
 
 const FAQ = [
-  ["Does the app record calls?", "On Android, the app collects the call recordings your phone's own dialer saves and attaches them to the call in your CRM, after you grant permission. Recording must be switched on in the phone's dialer settings. Android does not let any app record the call audio directly."],
-  ["What about iPhone?", "iOS does not allow any app to read the call log or access call recordings. iPhone users can still use the full CRM in the browser or install it to the home screen; for recorded calls on iPhone we recommend cloud telephony."],
-  ["Do I need to install anything to try it?", "No. Sign up, and the web CRM works on any phone or computer. The Android app adds call log and recording sync."],
-  ["Who can see my team's calls and recordings?", "Access follows your roles: agents see their own work, managers see their team, and each company's data is kept separate."],
+  ["What does the Android app do?", "After you grant permission, the app syncs the calls you make and receive from your CRM leads into the lead's call history, with direction and outcome (connected, not connected, missed). It also lets you start a call, SMS, WhatsApp or email from your laptop and finish it on your phone."],
+  ["What happens when a customer calls my phone?", "If the number belongs to one of your CRM leads, a pop-up appears on your laptop with the customer and campaign, and one click opens the lead. Numbers that are not in your CRM are ignored and never stored."],
+  ["What about iPhone?", "iOS does not allow any app to read the call log. iPhone users can still use the full CRM in the browser or install it to the home screen."],
+  ["Do I need to install anything to try it?", "No. Sign up, and the web CRM works on any phone or computer. The Android app adds call log sync and laptop-to-mobile actions."],
+  ["Who can see my team's calls?", "Access follows your roles: agents see their own work, managers see their team, and each company's data is kept separate."],
 ];
 
 const jsonLd = {
@@ -60,12 +61,12 @@ export default function Home() {
           <div>
             <span className="eyebrow">Telecalling CRM for sales teams</span>
             <h1>
-              Call leads from your phone. <span className="grad">Every call logged and recorded.</span>
+              Call leads from your phone. <span className="grad">Every call logged. Every action one click away.</span>
             </h1>
             <p className="lead">
               S2C CRM gives telecallers one screen to call, update the outcome and follow up by SMS,
-              WhatsApp or email. The Android app syncs call logs and recordings to the CRM
-              automatically.
+              WhatsApp or email. The Android app syncs call logs to the CRM automatically and
+              lets you start a call or message from your laptop and finish it on your phone.
             </p>
             <div className="row">
               <Link href="/signup" className="btn p">Start free - Sign up</Link>
@@ -85,7 +86,7 @@ export default function Home() {
                 <div className="card"><b>Rahul Sharma</b><span>+91 98•••• 4521 · Home loan</span><div className="pill-row"><span className="pill">Interested</span></div></div>
                 <div className="card"><b>Priya Nair</b><span>+91 99•••• 1180 · Callback 4:30 PM</span><div className="pill-row"><span className="pill b">Follow-up</span></div></div>
                 <div className="acts"><em>📞 Call</em><em>💬 WhatsApp</em><em>✉️ Email</em></div>
-                <div className="card"><b>Last call · 02:41</b><span>🎙 Recording attached</span></div>
+                <div className="card"><b>Last call · 02:41</b><span>📱 Synced from Android app · Outgoing Connected</span></div>
               </div>
             </div>
           </div>
@@ -117,7 +118,7 @@ export default function Home() {
           <div className="grid g3 steps tl">
             <div className="card"><h3>Sign up &amp; add your team</h3><p>Create your company account, add agents and managers, and set the dispositions you need.</p></div>
             <div className="card"><h3>Import leads &amp; assign</h3><p>Upload a CSV or connect your lead sources, then allocate leads to agents in a campaign.</p></div>
-            <div className="card"><h3>Call with the app</h3><p>Agents sign in on the Android app and call. Call logs and recordings sync to each lead.</p></div>
+            <div className="card"><h3>Call with the app</h3><p>Agents sign in on the Android app and call. Call logs sync to each lead, and calls from your laptop open on your phone.</p></div>
           </div>
         </div>
       </section>
@@ -126,12 +127,12 @@ export default function Home() {
         <div className="wrap split">
           <div>
             <span className="eyebrow">Mobile app</span>
-            <h2>Call logs and recordings, without the manual work</h2>
-            <p>The browser alone cannot see a phone&apos;s call history or recordings. The S2C Android app can, with your permission, so managers get proof of every conversation.</p>
+            <h2>Call log sync and laptop-to-mobile handoff</h2>
+            <p>The browser alone cannot see a phone&apos;s call history. The S2C Android app can, with your permission, so every call lands on the right lead. Click Call, SMS, WhatsApp or Email on your laptop and get an alert on your phone to finish it.</p>
             <ul className="list">
               <li>Same CRM, same login - opens inside the app</li>
               <li>Call history captured after each call</li>
-              <li>Recordings attached to the right lead and call</li>
+              <li>Live pop-up on your laptop when a CRM customer calls your phone</li>
               <li>You choose which permissions to grant</li>
             </ul>
             <div className="row mt20">
@@ -141,11 +142,11 @@ export default function Home() {
           <div className="card">
             <h3>Platform support</h3>
             <div className="tscroll"><table className="table">
-              <thead><tr><th>Platform</th><th>CRM</th><th>Call log + recording</th></tr></thead>
+              <thead><tr><th>Platform</th><th>CRM</th><th>Call log sync + laptop-to-mobile</th></tr></thead>
               <tbody>
-                <tr><td>Android app</td><td>Yes</td><td>Yes (dialer recordings)</td></tr>
+                <tr><td>Android app</td><td>Yes</td><td>Yes</td></tr>
                 <tr><td>iPhone / iPad</td><td>Yes (web / home screen)</td><td>Not allowed by iOS</td></tr>
-                <tr><td>Desktop browser</td><td>Yes</td><td>View recordings</td></tr>
+                <tr><td>Desktop browser</td><td>Yes</td><td>View synced call history</td></tr>
               </tbody>
             </table></div>
           </div>

@@ -40,7 +40,7 @@ export default function SiteLayout({ children }) {
                 <i>S2C</i> {SITE.name}
               </div>
               <p>
-                Lead management, mobile calling and call-recording sync for telecalling and sales
+                Lead management, mobile calling, call log sync and laptop-to-mobile actions for telecalling and sales
                 teams.
               </p>
             </div>
