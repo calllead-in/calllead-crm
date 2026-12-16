@@ -57,12 +57,12 @@ export default function Features() {
 
       <section className="sec">
         <div className="wrap">
-          <div className="grid g3" style={{ marginTop: 0 }}>
+          <div className="grid g3 flush">
             {GROUPS.map(([t, i, items]) => (
               <article className="card" key={t}>
                 <div className="ico">{i}</div>
                 <h3>{t}</h3>
-                <ul className="list" style={{ marginTop: 10 }}>
+                <ul className="list mt12">
                   {items.map((x) => <li key={x}>{x}</li>)}
                 </ul>
               </article>
@@ -82,7 +82,7 @@ export default function Features() {
               <li>Works on most Android phones with built-in call recording</li>
               <li>Uploads on Wi-Fi or mobile data, retries if offline</li>
             </ul>
-            <div className="row" style={{ marginTop: 18 }}><Link className="btn p" href="/download">Download the app</Link></div>
+            <div className="row mt18"><Link className="btn p" href="/download">Download the app</Link></div>
           </div>
           <div className="note">
             <p><strong>Good to know:</strong> Android and iOS do not let apps record the live call audio themselves. The app uses the recording your phone&apos;s dialer already makes, so call recording must be turned on in the phone&apos;s dialer settings. On iPhone, the CRM works in the browser but call log and recording access is not permitted by Apple.</p>
