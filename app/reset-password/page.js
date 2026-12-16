@@ -46,31 +46,34 @@ export default function ResetPasswordPage() {
     }
   }
 
-  const box = { maxWidth: 380, margin: "60px auto", padding: 24, border: "1px solid #e2e8f0", borderRadius: 10, fontFamily: "system-ui, sans-serif" };
-  const input = { padding: "9px 10px", borderRadius: 6, border: "1px solid #cbd5e1" };
   return (
-    <div style={box}>
-      <h2 style={{ marginTop: 0 }}>Reset password</h2>
-      {done ? (
-        <>
-          <p style={{ color: "#166534" }}>{msg}</p>
-          <a href="/portal" style={{ color: "#2563eb", fontWeight: 700 }}>Go to Sign In</a>
-        </>
-      ) : !ready ? (
-        <p style={{ color: "#64748b", fontSize: 13 }}>
-          Verifying your reset link... If nothing happens, the link may have expired —
-          go back to <a href="/portal">Sign In</a> and use “Forgot password?” again.
-        </p>
-      ) : (
-        <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-          <input type="password" placeholder="New password (min 6 chars)" value={pw} onChange={(e) => setPw(e.target.value)} style={input} />
-          <input type="password" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} style={input} />
-          <button type="submit" disabled={busy} style={{ padding: "9px 14px", borderRadius: 6, border: "1px solid #1d4ed8", background: "#2563eb", color: "#fff", fontWeight: 700 }}>
-            {busy ? "Saving..." : "Set new password"}
-          </button>
-          {err && <span style={{ color: "#b91c1c", fontSize: 13 }}>{err}</span>}
-        </form>
-      )}
+    <div className="au-page">
+      <div className="au-card au-card--narrow">
+        <h2 className="au-title">Reset password</h2>
+        {done ? (
+          <div className="au-stack">
+            <p className="au-ok-line" role="status">{msg}</p>
+            <a href="/portal" className="au-btn au-btn--blue">Go to Sign In</a>
+          </div>
+        ) : !ready ? (
+          <p className="au-muted au-stack" role="status">
+            <span>
+              <span className="au-spin" aria-hidden="true" />
+              Verifying your reset link... If nothing happens, the link may have expired —
+              go back to <a href="/portal" className="au-link">Sign In</a> and use “Forgot password?” again.
+            </span>
+          </p>
+        ) : (
+          <form onSubmit={submit} className="au-form au-stack" aria-busy={busy}>
+            <input type="password" className="au-input" placeholder="New password (min 6 chars)" value={pw} onChange={(e) => setPw(e.target.value)} disabled={busy} autoComplete="new-password" />
+            <input type="password" className="au-input" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} disabled={busy} autoComplete="new-password" />
+            <button type="submit" disabled={busy} className={`au-btn au-btn--blue${busy ? " au-btn--busy" : ""}`}>
+              {busy ? "Saving..." : "Set new password"}
+            </button>
+            {err && <span className="au-msg au-msg--err au-msg--flush" role="alert">{err}</span>}
+          </form>
+        )}
+      </div>
     </div>
   );
 }
