@@ -105,8 +105,27 @@ export async function POST(req) {
 
     // 1. REGISTER (login)
     if (action === "register") {
-      const newToken = crypto.randomUUID();
       const prevToken = expectedToken(profile, deviceType);
+
+      // Same phone opening the app again (app restart, coming back from WhatsApp / the dialer, a second
+      // WebView instance): reuse its live session instead of superseding it. Otherwise the older instance
+      // finds a "newer mobile login" and signs itself out, even though there is only one phone.
+      if (restricted && deviceType === "mobile" && deviceId) {
+        const { data: same } = await supabase.from("user_session_logs").select("id,session_token")
+          .eq("user_id", userId).eq("device_type", "mobile").eq("status", "active").eq("device_id", deviceId)
+          .order("logged_in_at", { ascending: false }).limit(1);
+        const reuse = same?.[0]?.session_token;
+        if (reuse) {
+          if (prevToken !== reuse) await supabase.from("profiles").update({ [TOKEN_COL.mobile]: reuse }).eq("id", userId);
+          await supabase.from("user_session_logs").update({ last_seen_at: nowIso }).eq("id", same[0].id);
+          return NextResponse.json({
+            ok: true, session_token: reuse, device_type: deviceType, single_session_enforced: true,
+            previous_session_terminated: false, message: "Session resumed.",
+          });
+        }
+      }
+
+      const newToken = crypto.randomUUID();
 
       if (restricted) {
         // Supersede only this device type; the other device stays signed in.
