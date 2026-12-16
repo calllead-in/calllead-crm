@@ -293,341 +293,183 @@ export default function SignupPage() {
   }
 
   return (
-    <div
-      style={{
-        maxWidth: 480,
-        margin: "48px auto",
-        padding: 24,
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        background: "#ffffff",
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        color: "#0f172a",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
-        <h2 style={{ margin: 0, fontSize: 20 }}>Start 15-Day Free Trial</h2>
-        <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: 999,
-            fontSize: 12,
-            fontWeight: 700,
-            background: "#eff6ff",
-            color: "#1d4ed8",
-            border: "1px solid #bfdbfe",
-          }}
-        >
-          5 Seats • Trial • 15 Days
-        </span>
-      </div>
-
-      {completedSignup ? (
-        <div style={{ marginTop: 16, display: "grid", gap: 14 }}>
-          <div
-            style={{
-              padding: 16,
-              borderRadius: 10,
-              background: "#f0fdf4",
-              border: "1px solid #86efac",
-              color: "#14532d",
-              fontSize: 14,
-              lineHeight: 1.6,
-            }}
-          >
-            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 6 }}>
-              Thank You — Verification Completed!
-            </div>
-            <div>{completedSignup.message}</div>
-          </div>
-
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              background: "#f8fafc",
-              border: "1px solid #cbd5e1",
-              fontSize: 13,
-              lineHeight: 1.6,
-            }}
-          >
-            <div>
-              Company: <strong>{completedSignup.company_name}</strong>
-            </div>
-            <div>
-              Username (Email): <strong>{completedSignup.username}</strong>
-            </div>
-            <div>
-              Login URL: <strong>{completedSignup.login_url}</strong>
-            </div>
-            {completedSignup.credentials_email_sent ? (
-              <div style={{ marginTop: 6, color: "#15803d" }}>
-                Your login details (URL and username) and Platform
-                User Guide have been sent to your email.
-              </div>
-            ) : (
-              <div style={{ marginTop: 6, color: "#b45309" }}>
-                Workspace is ready, but the welcome email was not confirmed
-                sent
-                {completedSignup.email_reason
-                  ? `: ${completedSignup.email_reason}`
-                  : "."}
-              </div>
-            )}
-          </div>
-
-          <Link
-            href="/portal"
-            style={{
-              display: "inline-block",
-              textAlign: "center",
-              padding: "10px 14px",
-              borderRadius: 7,
-              border: "1px solid #15803d",
-              background: "#16a34a",
-              color: "#ffffff",
-              fontWeight: 700,
-              textDecoration: "none",
-            }}
-          >
-            Proceed to Sign In
-          </Link>
+    <div className="au-page">
+      <div className="au-card">
+        <div className="au-head">
+          <h2 className="au-title">Start 15-Day Free Trial</h2>
+          <span className="au-badge">5 Seats • Trial • 15 Days</span>
         </div>
-      ) : (
-        <>
-          <p style={{ margin: "8px 0 18px", fontSize: 13, color: "#475569" }}>
-            Verify your <strong>email address</strong> (work email or Gmail / any personal email) first. Your tenant
-            workspace, trial license block, and admin profile are created only
-            after email validation succeeds.
-          </p>
 
-          {!pendingSignup ? (
-            <form
-              onSubmit={handleSendVerification}
-              style={{ display: "grid", gap: 12 }}
-            >
-              <label
-                style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}
-              >
-                Company / Tenant Name
-                <input
-                  type="text"
-                  placeholder="e.g. Acme Telecalling Pvt Ltd"
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  required
-                  style={{
-                    padding: "9px 11px",
-                    borderRadius: 7,
-                    border: "1px solid #cbd5e1",
-                  }}
-                />
-              </label>
+        {completedSignup ? (
+          <div className="au-stack">
+            <div className="au-box au-box--ok">
+              <div className="au-box-title">Thank You — Verification Completed!</div>
+              <div>{completedSignup.message}</div>
+            </div>
 
-              <label
-                style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}
-              >
-                Admin Full Name
-                <input
-                  type="text"
-                  placeholder="Your full name"
-                  value={adminName}
-                  onChange={(e) => setAdminName(e.target.value)}
-                  required
-                  style={{
-                    padding: "9px 11px",
-                    borderRadius: 7,
-                    border: "1px solid #cbd5e1",
-                  }}
-                />
-              </label>
-
-              <label
-                style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}
-              >
-                Admin Email (Work or Gmail / personal)
-                <input
-                  type="email"
-                  placeholder="name@yourcompany.com or name@gmail.com"
-                  value={adminEmail}
-                  onChange={(e) => setAdminEmail(e.target.value)}
-                  required
-                  style={{
-                    padding: "9px 11px",
-                    borderRadius: 7,
-                    border: "1px solid #cbd5e1",
-                  }}
-                />
-              </label>
-
-              <label
-                style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}
-              >
-                Password
-                <input
-                  type="password"
-                  placeholder="Minimum 6 characters"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  minLength={6}
-                  required
-                  style={{
-                    padding: "9px 11px",
-                    borderRadius: 7,
-                    border: "1px solid #cbd5e1",
-                  }}
-                />
-              </label>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                style={{
-                  marginTop: 4,
-                  padding: "10px 14px",
-                  borderRadius: 7,
-                  border: "1px solid #1d4ed8",
-                  background: "#2563eb",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                {submitting
-                  ? "Sending Verification Email..."
-                  : "Send Verification Email"}
-              </button>
-            </form>
-          ) : (
-            <div style={{ display: "grid", gap: 12 }}>
-              <div
-                style={{
-                  padding: 12,
-                  borderRadius: 8,
-                  background: "#f8fafc",
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                  lineHeight: 1.5,
-                }}
-              >
-                Company: <strong>{pendingSignup.company_name}</strong>
-                <br />
-                Pending Email: <strong>{pendingSignup.admin_email}</strong>
-                <br />
-                Status: <strong>Awaiting Email Verification</strong> (Tenant not
-                created yet)
+            <div className="au-box">
+              <div>
+                Company: <strong>{completedSignup.company_name}</strong>
               </div>
-
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  disabled={checkingVerify}
-                  onClick={handleConfirmVerified}
-                  style={{
-                    padding: "9px 14px",
-                    borderRadius: 7,
-                    border: "1px solid #15803d",
-                    background: "#16a34a",
-                    color: "#ffffff",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  {checkingVerify
-                    ? "Verifying & Creating Tenant..."
-                    : "I Have Verified My Email"}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={resending || resendCooldown > 0}
-                  onClick={handleResendVerification}
-                  style={{
-                    padding: "9px 14px",
-                    borderRadius: 7,
-                    border: "1px solid #cbd5e1",
-                    background: resendCooldown > 0 ? "#e2e8f0" : "#f8fafc",
-                    color: resendCooldown > 0 ? "#64748b" : "#0f172a",
-                    fontWeight: 600,
-                    cursor:
-                      resending || resendCooldown > 0
-                        ? "not-allowed"
-                        : "pointer",
-                  }}
-                >
-                  {resending
-                    ? "Resending..."
-                    : resendCooldown > 0
-                    ? `Resend in ${resendCooldown}s`
-                    : "Resend Verification Email"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleChangeEmailBeforeVerify}
-                  style={{
-                    padding: "9px 14px",
-                    borderRadius: 7,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#334155",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Change Email
-                </button>
+              <div>
+                Username (Email): <strong>{completedSignup.username}</strong>
               </div>
+              <div>
+                Login URL: <strong>{completedSignup.login_url}</strong>
+              </div>
+              {completedSignup.credentials_email_sent ? (
+                <div className="au-ok-text">
+                  Your login details (URL and username) and Platform
+                  User Guide have been sent to your email.
+                </div>
+              ) : (
+                <div className="au-warn-text">
+                  Workspace is ready, but the welcome email was not confirmed
+                  sent
+                  {completedSignup.email_reason
+                    ? `: ${completedSignup.email_reason}`
+                    : "."}
+                </div>
+              )}
             </div>
-          )}
 
-          {infoMsg && (
-            <div
-              style={{
-                marginTop: 14,
-                padding: 10,
-                borderRadius: 7,
-                background: "#f0fdf4",
-                border: "1px solid #bbf7d0",
-                color: "#166534",
-                fontSize: 13,
-              }}
-            >
-              {infoMsg}
-            </div>
-          )}
-
-          {errorMsg && (
-            <div
-              style={{
-                marginTop: 14,
-                padding: 10,
-                borderRadius: 7,
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                color: "#b91c1c",
-                fontSize: 13,
-              }}
-            >
-              {errorMsg}
-            </div>
-          )}
-
-          <div style={{ marginTop: 18, fontSize: 13 }}>
-            Already have an account?{" "}
-            <Link href="/portal" style={{ color: "#2563eb", fontWeight: 600 }}>
-              Sign In
+            <Link href="/portal" className="au-btn au-btn--green">
+              Proceed to Sign In
             </Link>
           </div>
-        </>
-      )}
+        ) : (
+          <>
+            <p className="au-intro">
+              Verify your <strong>email address</strong> (work email or Gmail / any personal email) first. Your tenant
+              workspace, trial license block, and admin profile are created only
+              after email validation succeeds.
+            </p>
+
+            {!pendingSignup ? (
+              <form onSubmit={handleSendVerification} className="au-form" aria-busy={submitting}>
+                <label className="au-label">
+                  Company / Tenant Name
+                  <input
+                    type="text"
+                    className="au-input"
+                    placeholder="e.g. Acme Telecalling Pvt Ltd"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    required
+                    disabled={submitting}
+                  />
+                </label>
+
+                <label className="au-label">
+                  Admin Full Name
+                  <input
+                    type="text"
+                    className="au-input"
+                    placeholder="Your full name"
+                    value={adminName}
+                    onChange={(e) => setAdminName(e.target.value)}
+                    required
+                    disabled={submitting}
+                  />
+                </label>
+
+                <label className="au-label">
+                  Admin Email (Work or Gmail / personal)
+                  <input
+                    type="email"
+                    className="au-input"
+                    placeholder="name@yourcompany.com or name@gmail.com"
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    required
+                    disabled={submitting}
+                  />
+                </label>
+
+                <label className="au-label">
+                  Password
+                  <input
+                    type="password"
+                    className="au-input"
+                    placeholder="Minimum 6 characters"
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    minLength={6}
+                    required
+                    disabled={submitting}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className={`au-btn au-btn--blue${submitting ? " au-btn--busy" : ""}`}
+                >
+                  {submitting
+                    ? "Sending Verification Email..."
+                    : "Send Verification Email"}
+                </button>
+              </form>
+            ) : (
+              <div className="au-stack au-stack--flush">
+                <div className="au-box">
+                  Company: <strong>{pendingSignup.company_name}</strong>
+                  <br />
+                  Pending Email: <strong>{pendingSignup.admin_email}</strong>
+                  <br />
+                  Status: <strong>Awaiting Email Verification</strong> (Tenant not
+                  created yet)
+                </div>
+
+                <div className="au-actions">
+                  <button
+                    type="button"
+                    disabled={checkingVerify}
+                    onClick={handleConfirmVerified}
+                    className={`au-btn au-btn--green${checkingVerify ? " au-btn--busy" : ""}`}
+                  >
+                    {checkingVerify
+                      ? "Verifying & Creating Tenant..."
+                      : "I Have Verified My Email"}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={resending || resendCooldown > 0}
+                    onClick={handleResendVerification}
+                    className={`au-btn${resendCooldown > 0 ? " au-btn--wait" : ""}${resending ? " au-btn--busy" : ""}`}
+                  >
+                    {resending
+                      ? "Resending..."
+                      : resendCooldown > 0
+                      ? `Resend in ${resendCooldown}s`
+                      : "Resend Verification Email"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleChangeEmailBeforeVerify}
+                    className="au-btn au-btn--ghost"
+                  >
+                    Change Email
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {infoMsg && <div className="au-msg au-msg--info" role="status">{infoMsg}</div>}
+
+            {errorMsg && <div className="au-msg au-msg--err" role="alert">{errorMsg}</div>}
+
+            <div className="au-foot">
+              Already have an account?{" "}
+              <Link href="/portal" className="au-link">
+                Sign In
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
