@@ -50,6 +50,22 @@ async function registerDeviceSession(supabase, a) {
   return upErr || null;
 }
 
+// True when the user's OTHER device type (laptop for the phone, phone for the laptop) has a live session
+// that checked in recently. The phone uses this to stay signed in while the agent is working on the laptop,
+// so alerts sent from the laptop can still be received.
+async function peerIsActive(supabase, userId, deviceType) {
+  try {
+    const other = deviceType === "mobile" ? "web" : "mobile";
+    const cutoff = new Date(Date.now() - 5 * 60_000).toISOString();
+    const { data } = await supabase.from("user_session_logs").select("id")
+      .eq("user_id", userId).eq("device_type", other).eq("status", "active")
+      .gte("last_seen_at", cutoff).limit(1);
+    return Boolean(data?.length);
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req) {
   try {
     const supabase = getServiceSupabase();
@@ -146,7 +162,7 @@ export async function POST(req) {
       await supabase.from("user_session_logs")
         .update({ last_seen_at: nowIso })
         .eq("user_id", userId).eq("session_token", sessionToken).eq("status", "active");
-      return NextResponse.json({ ok: true, valid: true, device_type: deviceType, single_session_enforced: restricted });
+      return NextResponse.json({ ok: true, valid: true, device_type: deviceType, single_session_enforced: restricted, peer_active: await peerIsActive(supabase, userId, deviceType) });
     }
 
     // 3. HEARTBEAT
@@ -155,7 +171,7 @@ export async function POST(req) {
         .eq("user_id", userId).eq("status", "active").eq("device_type", deviceType);
       if (sessionToken) q = q.eq("session_token", sessionToken);
       await q;
-      return NextResponse.json({ ok: true, device_type: deviceType, last_seen_at: nowIso });
+      return NextResponse.json({ ok: true, device_type: deviceType, last_seen_at: nowIso, peer_active: await peerIsActive(supabase, userId, deviceType) });
     }
 
     // 4. LOGOUT: only ends this device type's session
