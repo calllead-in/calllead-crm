@@ -1268,3 +1268,21 @@ body:has(.s2c-shell) {
   .pe-actions .cp-btn { flex: 1 1 0; }
   .pe-head .cp-btn { width: 100%; }
 }
+
+/* ---------- Campaign Members tab (mb-*) ---------- */
+.mb-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.mb-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--s2c-ink); }
+.mb-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mb-tools .cp-input { min-width: 240px; }
+.mb-self { margin-left: 6px; font-size: 11px; font-weight: 600; color: #047857; }
+.mb-muted { font-size: 12px; color: var(--s2c-muted); }
+.ss-table tr.mb-on { background: #f0fdf4; }
+.mb-leads { font-weight: 700; }
+@media (max-width: 767px) {
+  .mb-head > div:first-child { width: 100%; }
+  .mb-tools { width: 100%; }
+  .mb-tools .cp-input { flex: 1 1 100%; min-width: 0; }
+  .mb-tools .cp-btn { flex: 1 1 100%; min-height: 42px; }
+  .ss-table tr.mb-on { border-color: #86efac; }
+  .ss-table td .cp-btn.mb-act { min-height: 42px; width: 100%; }
+}
