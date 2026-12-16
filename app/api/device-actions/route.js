@@ -9,6 +9,37 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const s = (v, max) => String(v ?? "").slice(0, max);
 
+// GET /api/device-actions  -> { mobile_online, last_seen_at }
+// "Mobile Online" = this agent has a mobile session or linked phone that was active in the last few minutes.
+// Returns no phone numbers or device identifiers.
+export async function GET(req) {
+  try {
+    const supabase = getServiceSupabase();
+    if (!supabase) return json({ error: "Server not configured." }, 500);
+    const caller = await getCallerProfile(req, supabase);
+    if (caller?.error || !caller?.profile) return json({ error: caller?.error || "Unauthorized" }, caller?.status || 401);
+    const uid = String(caller.user.id);
+    const sessionCutoff = new Date(Date.now() - 3 * 60_000).toISOString();
+    const deviceCutoff = new Date(Date.now() - 10 * 60_000).toISOString();
+
+    const [sess, devs] = await Promise.all([
+      supabase.from("user_sessions").select("last_seen_at")
+        .eq("user_id", uid).eq("device_type", "mobile").is("revoked_at", null)
+        .gte("last_seen_at", sessionCutoff).order("last_seen_at", { ascending: false }).limit(1),
+      supabase.from("mobile_devices").select("last_used_at,last_seen_at")
+        .eq("user_id", uid).is("revoked_at", null)
+        .or(`last_seen_at.gte.${deviceCutoff},last_used_at.gte.${deviceCutoff}`).limit(1),
+    ]);
+    const lastSession = sess?.data?.[0]?.last_seen_at || null;
+    const d = devs?.data?.[0];
+    const lastDevice = d?.last_seen_at || d?.last_used_at || null;
+    const last = [lastSession, lastDevice].filter(Boolean).sort().pop() || null;
+    return json({ ok: true, mobile_online: Boolean(lastSession || lastDevice), last_seen_at: last });
+  } catch (err) {
+    return json({ ok: false, mobile_online: false, error: err?.message || "Status unavailable." }, 200);
+  }
+}
+
 // POST /api/device-actions  { action_type, lead_id?, project_id?, phone?, payload? }
 // Laptop -> the agent's own linked Android phone. For leads the phone number (and email) is resolved
 // SERVER-SIDE from the lead, so a laptop never needs to know it when hide_phone_numbers is on.
