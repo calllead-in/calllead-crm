@@ -418,24 +418,11 @@ export default function TransactionSection({
   }
 
   return (
-    <section style={{ display: "grid", gap: 16 }}>
+    <section className="s8-section">
       {/* Zero License Notice for Tenant Admin */}
       {hasZeroLicense && (
         <div
-          style={{
-            padding: "12px 16px",
-            borderRadius: 10,
-            background: "#fffbeb",
-            border: "1px solid #f59e0b",
-            color: "#92400e",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            fontSize: 13,
-            fontWeight: 600,
-          }}
+          className="s8-bar-7"
         >
           <span>
             You currently have <strong>0 licenses</strong> (Tenant Admin access is free). Add at least <strong>1 license</strong> below and submit payment to unlock team users and workspace tabs.
@@ -443,16 +430,7 @@ export default function TransactionSection({
           <button
             type="button"
             onClick={() => setUsersCount("1")}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 6,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="s8-btn-24"
           >
             Select 1 License
           </button>
@@ -462,22 +440,15 @@ export default function TransactionSection({
       {/* Structured Pending Verification Panel for Super Admin & Global Billing */}
       {canApprove && pendingTransactions.length > 0 && (
         <div
-          style={{
-            padding: 16,
-            borderRadius: 10,
-            background: "#fffbeb",
-            border: "2px solid #f59e0b",
-            display: "grid",
-            gap: 10,
-          }}
+          className="s8-card-21"
         >
-          <strong style={{ color: "#92400e", fontSize: 15 }}>
+          <strong className="s8-text-17">
             🔔 Pending Payment Verification ({pendingTransactions.length} awaiting
             approval) — review tenant, receipt/tracking ID, UTR, and attachment
             before adding licenses.
           </strong>
 
-          <div style={{ display: "grid", gap: 8 }}>
+          <div className="s8-form-2">
             {pendingTransactions.map((pt) => {
               const proofUrl = pt.proof_url || pt.metadata?.proof_url || "";
               const proofName = pt.proof_name || pt.metadata?.proof_name || "";
@@ -485,29 +456,18 @@ export default function TransactionSection({
               return (
                 <div
                   key={pt.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 10,
-                    padding: "10px 12px",
-                    borderRadius: 8,
-                    background: "#ffffff",
-                    border: "1px solid #fde68a",
-                    fontSize: 13,
-                  }}
+                  className="s8-bar-8"
                 >
-                  <div style={{ display: "grid", gap: 2 }}>
+                  <div className="s8-div-5">
                     <div>
-                      <strong style={{ color: "#0f172a" }}>
+                      <strong className="s8-text-18">
                         Tenant: {getTenantLabel(pt, tenants)}
                       </strong>{" "}
                       · ID: <code>{trackingId}</code> · +{pt.seats_added} users (
                       {pt.duration_days}d) ·{" "}
                       <strong>{formatINR(Number(pt.amount || 0) / 100)}</strong>
                     </div>
-                    <div style={{ fontSize: 12, color: "#475569" }}>
+                    <div className="s8-text-19">
                       Mode: <code>{pt.gateway}</code> · UTR:{" "}
                       <code>
                         {pt.metadata?.reference_note || pt.gateway_payment_id || "—"}
@@ -521,21 +481,12 @@ export default function TransactionSection({
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <div className="s8-row-12">
                     {(proofUrl || proofName) && (
                       <button
                         type="button"
                         onClick={() => setPreviewProofTx(pt)}
-                        style={{
-                          padding: "5px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #0284c7",
-                          background: "#f0f9ff",
-                          color: "#0369a1",
-                          fontWeight: 700,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
+                        className="s8-btn-25"
                       >
                         View Proof
                       </button>
@@ -544,16 +495,7 @@ export default function TransactionSection({
                       type="button"
                       disabled={actionId === pt.id}
                       onClick={() => handleApprovalAction(pt.id, "approve")}
-                      style={{
-                        padding: "5px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #15803d",
-                        background: "#16a34a",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
+                      className="s8-btn-26"
                     >
                       {actionId === pt.id ? "Approving..." : "Approve & Add Seats"}
                     </button>
@@ -561,16 +503,7 @@ export default function TransactionSection({
                       type="button"
                       disabled={actionId === pt.id}
                       onClick={() => handleApprovalAction(pt.id, "reject")}
-                      style={{
-                        padding: "5px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #dc2626",
-                        background: "#ffffff",
-                        color: "#dc2626",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
+                      className="s8-btn-27"
                     >
                       Reject
                     </button>
@@ -585,28 +518,12 @@ export default function TransactionSection({
       {/* NEFT & UPI Payment Details Card (Hidden for Global Approvers) */}
       {!hasGlobalView && (
         <div
-          style={{
-            padding: 16,
-            border: "1px solid #cbd5e1",
-            borderRadius: 10,
-            background: "#f8fafc",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 14,
-            fontSize: 13,
-          }}
+          className="s8-grid-4"
         >
           <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              display: "grid",
-              gap: 4,
-            }}
+            className="s8-card-22"
           >
-            <strong style={{ fontSize: 14, color: "#0f172a" }}>
+            <strong className="s8-text-20">
               🏦 NEFT / Bank Transfer Details
             </strong>
             <div>
@@ -632,16 +549,9 @@ export default function TransactionSection({
           </div>
 
           <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              display: "grid",
-              gap: 4,
-            }}
+            className="s8-card-22"
           >
-            <strong style={{ fontSize: 14, color: "#0f172a" }}>
+            <strong className="s8-text-20">
               📱 UPI Payment Details
             </strong>
             <div>
@@ -654,7 +564,7 @@ export default function TransactionSection({
               <strong>UPI Number:</strong>{" "}
               <code>{PAYMENT_DESTINATIONS.upi.upiNumber}</code>
             </div>
-            <div style={{ color: "#64748b", fontSize: 12 }}>
+            <div className="s8-text-21">
               After paying, enter UTR / transaction ID and upload screenshot or NEFT PDF below.
             </div>
           </div>
@@ -664,80 +574,43 @@ export default function TransactionSection({
       {/* License Calculator & Payment Submission Form (Hidden for Global Approvers) */}
       {!hasGlobalView && (
         <div
-          style={{
-            padding: 20,
-            border: "1px solid #cbd5e1",
-            borderRadius: 10,
-            background: "#ffffff",
-            display: "grid",
-            gap: 16,
-          }}
+          className="s8-card-23"
         >
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 12,
-            }}
+            className="s8-bar-2"
           >
             <div>
-              <h3 style={{ margin: 0, fontSize: 17 }}>
+              <h3 className="s8-heading-4">
                 License Calculator &amp; Payment Submission
               </h3>
-              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>
+              <p className="s8-text-22">
                 Licenses are NOT added automatically on submission — seats and receipt are granted only after approval.
               </p>
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+            <div className="s8-row-3">
               <span
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  background: "#f1f5f9",
-                  border: "1px solid #cbd5e1",
-                  fontWeight: 700,
-                }}
+                className="s8-card-3"
               >
                 Total Seats: {licenseSummary.total_seats ?? 0}
               </span>
               <span
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  background: "#eff6ff",
-                  border: "1px solid #bfdbfe",
-                  color: "#1d4ed8",
-                  fontWeight: 700,
-                }}
+                className="s8-card-4"
               >
                 Used: {licenseSummary.used_seats ?? 0}
               </span>
               <span
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  background: "#f0fdf4",
-                  border: "1px solid #bbf7d0",
-                  color: "#15803d",
-                  fontWeight: 700,
-                }}
+                className="s8-card-5"
               >
                 Available: {licenseSummary.available_seats ?? 0}
               </span>
             </div>
           </div>
 
-          <form onSubmit={handleSubmitRequest} style={{ display: "grid", gap: 14 }}>
+          <form onSubmit={handleSubmitRequest} className="s8-form-3">
             <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                gap: 12,
-              }}
+              className="s8-grid-5"
             >
-              <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="s8-label-3">
                 Users (Seats)
                 <input
                   type="number"
@@ -746,24 +619,16 @@ export default function TransactionSection({
                   value={usersCount}
                   onChange={(e) => setUsersCount(e.target.value)}
                   required
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-19"
                 />
               </label>
 
-              <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="s8-label-3">
                 Duration
                 <select
                   value={durationMonths}
                   onChange={(e) => setDurationMonths(Number(e.target.value))}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-19"
                 >
                   {DURATION_OPTIONS.map((opt) => (
                     <option key={opt.months} value={opt.months}>
@@ -773,23 +638,19 @@ export default function TransactionSection({
                 </select>
               </label>
 
-              <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="s8-label-3">
                 Payment Mode
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-19"
                 >
                   <option value="bank_transfer">NEFT / Bank Transfer</option>
                   <option value="upi_manual">UPI ID / UPI Number</option>
                 </select>
               </label>
 
-              <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="s8-label-3">
                 UTR / Payment Reference *
                 <input
                   type="text"
@@ -798,15 +659,11 @@ export default function TransactionSection({
                   value={referenceNote}
                   onChange={(e) => setReferenceNote(e.target.value)}
                   required
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-19"
                 />
               </label>
 
-              <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="s8-label-3">
                 PAN (Optional)
                 <input
                   type="text"
@@ -814,15 +671,11 @@ export default function TransactionSection({
                   placeholder="e.g. ABCDE1234F"
                   value={panNumber}
                   onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-19"
                 />
               </label>
 
-              <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="s8-label-3">
                 GSTIN (Optional)
                 <input
                   type="text"
@@ -830,39 +683,30 @@ export default function TransactionSection({
                   placeholder="e.g. 27ABCDE1234F1Z5"
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-19"
                 />
               </label>
 
-              <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="s8-label-3">
                 Payment Screenshot or NEFT PDF
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
                   onChange={handleProofFileChange}
-                  style={{
-                    padding: "6px 8px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 12,
-                  }}
+                  className="s8-control-20"
                 />
                 {uploadingProof && (
-                  <span style={{ fontSize: 11, color: "#1d4ed8" }}>
+                  <span className="s8-text-23">
                     Uploading proof...
                   </span>
                 )}
                 {uploadedProof && (
-                  <span style={{ fontSize: 11, color: "#15803d" }}>
+                  <span className="s8-text-24">
                     Uploaded: {uploadedProof.proof_name}
                   </span>
                 )}
                 {!uploadingProof && !uploadedProof && proofFile && (
-                  <span style={{ fontSize: 11, color: "#b91c1c" }}>
+                  <span className="s8-text-25">
                     Upload failed for {proofFile.name} — see error below.
                   </span>
                 )}
@@ -870,27 +714,17 @@ export default function TransactionSection({
             </div>
 
             <div
-              style={{
-                padding: 14,
-                borderRadius: 8,
-                background: "#f8fafc",
-                border: "1px solid #cbd5e1",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 12,
-              }}
+              className="s8-bar-9"
             >
-              <div style={{ display: "grid", gap: 4, fontSize: 13 }}>
+              <div className="s8-div-6">
                 <div>
                   <strong>Slab:</strong> {quote.slabLabel} ·{" "}
                   <strong>Rate:</strong> {formatINR(quote.ratePerMonth)} / user / month
                   ({formatINR(quote.perUserTotal)} / user for {quote.months} mo)
                 </div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+                <div className="s8-text-26">
                   Calculated Amount: {formatINR(quote.totalAmount)}{" "}
-                  <span style={{ fontSize: 12, fontWeight: 500, color: "#475569" }}>
+                  <span className="s8-text-27">
                     (No GST collected currently)
                   </span>
                 </div>
@@ -899,30 +733,14 @@ export default function TransactionSection({
               <button
                 type="submit"
                 disabled={submitting || uploadingProof}
-                style={{
-                  padding: "9px 16px",
-                  borderRadius: 7,
-                  border: "1px solid #1d4ed8",
-                  background: "#2563eb",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
+                className="s8-btn-28"
               >
                 {submitting ? "Submitting..." : "Submit Payment for Approval"}
               </button>
             </div>
 
             <div
-              style={{
-                padding: "10px 12px",
-                borderRadius: 7,
-                background: "#fffbeb",
-                border: "1px solid #fde68a",
-                color: "#92400e",
-                fontSize: 12,
-                lineHeight: 1.45,
-              }}
+              className="s8-card-24"
             >
               <strong>GST Disclaimer:</strong> GST is additional on this pricing. Currently we are not collecting GST, so a GST invoice is not provided yet (only a standard receipt/invoice is generated once approved). Once GST billing starts, an additional <strong>18% GST</strong> will apply and a GST invoice will be issued.
             </div>
@@ -930,14 +748,7 @@ export default function TransactionSection({
 
           {errorMsg && (
             <div
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                color: "#b91c1c",
-                fontSize: 13,
-              }}
+              className="s8-card-25"
             >
               {errorMsg}
             </div>
@@ -947,38 +758,20 @@ export default function TransactionSection({
 
       {/* Structured Transactions Queue */}
       <div
-        style={{
-          padding: 20,
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-          display: "grid",
-          gap: 12,
-        }}
+        className="s8-card-26"
       >
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
+          className="s8-bar-4"
         >
-          <h4 style={{ margin: 0, fontSize: 15 }}>
+          <h4 className="s8-heading-5">
             Transactions &amp; Verification Queue ({filteredTransactions.length})
           </h4>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="s8-row-5">
             {hasGlobalView && tenantOptions.length > 0 && (
               <select
                 value={tenantFilter}
                 onChange={(e) => setTenantFilter(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 12,
-                }}
+                className="s8-control-21"
               >
                 <option value="all">All Tenants ({tenantOptions.length})</option>
                 {tenantOptions.map((t) => (
@@ -994,23 +787,12 @@ export default function TransactionSection({
               placeholder="Search receipt ID, tenant, UTR..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                fontSize: 12,
-                minWidth: 210,
-              }}
+              className="s8-control-22"
             />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                fontSize: 12,
-              }}
+              className="s8-control-21"
             >
               <option value="all">All Statuses ({transactions.length})</option>
               <option value="pending">Pending Approval ({pendingTransactions.length})</option>
@@ -1021,42 +803,34 @@ export default function TransactionSection({
               type="button"
               onClick={loadTransactions}
               disabled={loading}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="s8-btn-29"
             >
               {loading ? "Refreshing..." : "Refresh"}
             </button>
           </div>
         </div>
 
-        <div style={{ overflowX: "auto" }}>
+        <div className="s8-scroll">
           <table
-            style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
+            className="s8-table-2"
           >
             <thead>
-              <tr style={{ borderBottom: "1px solid #e2e8f0", textAlign: "left" }}>
-                <th style={{ padding: "8px 10px" }}>Tenant</th>
-                <th style={{ padding: "8px 10px" }}>Tracking / Receipt ID</th>
-                <th style={{ padding: "8px 10px" }}>Users / Duration</th>
-                <th style={{ padding: "8px 10px" }}>Amount</th>
-                <th style={{ padding: "8px 10px" }}>Mode / UTR</th>
-                <th style={{ padding: "8px 10px" }}>PAN / GSTIN</th>
-                <th style={{ padding: "8px 10px" }}>Attachment</th>
-                <th style={{ padding: "8px 10px" }}>Status</th>
-                <th style={{ padding: "8px 10px" }}>Action / Receipt</th>
+              <tr className="s8-thead-2">
+                <th className="s8-cell-7">Tenant</th>
+                <th className="s8-cell-7">Tracking / Receipt ID</th>
+                <th className="s8-cell-7">Users / Duration</th>
+                <th className="s8-cell-7">Amount</th>
+                <th className="s8-cell-7">Mode / UTR</th>
+                <th className="s8-cell-7">PAN / GSTIN</th>
+                <th className="s8-cell-7">Attachment</th>
+                <th className="s8-cell-7">Status</th>
+                <th className="s8-cell-7">Action / Receipt</th>
               </tr>
             </thead>
             <tbody>
               {filteredTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: 14, color: "#64748b" }}>
+                  <td colSpan={9} className="s8-cell-8">
                     No matching license transactions found.
                   </td>
                 </tr>
@@ -1072,20 +846,20 @@ export default function TransactionSection({
                   const trackingId = getTrackingId(tx);
 
                   return (
-                    <tr key={tx.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "8px 10px", fontWeight: 600 }}>
+                    <tr key={tx.id} className="s8-thead-5">
+                      <td className="s8-cell-10">
                         {getTenantLabel(tx, tenants)}
                       </td>
-                      <td style={{ padding: "8px 10px", fontFamily: "monospace", fontSize: 12 }}>
+                      <td className="s8-cell-9">
                         {trackingId}
                       </td>
-                      <td style={{ padding: "8px 10px" }}>
+                      <td className="s8-cell-7">
                         +{tx.seats_added} users · {tx.duration_days}d
                       </td>
-                      <td style={{ padding: "8px 10px", fontWeight: 600 }}>
+                      <td className="s8-cell-10">
                         {formatINR(amountRupees)}
                       </td>
-                      <td style={{ padding: "8px 10px", fontSize: 12, color: "#475569" }}>
+                      <td className="s8-cell-13">
                         <div>{tx.gateway}</div>
                         <div>
                           UTR:{" "}
@@ -1094,7 +868,7 @@ export default function TransactionSection({
                           </code>
                         </div>
                       </td>
-                      <td style={{ padding: "8px 10px", fontSize: 12, color: "#475569" }}>
+                      <td className="s8-cell-13">
                         {txPan || txGstin ? (
                           <div>
                             {txPan && <div>PAN: {txPan}</div>}
@@ -1104,18 +878,11 @@ export default function TransactionSection({
                           "—"
                         )}
                       </td>
-                      <td style={{ padding: "8px 10px", fontSize: 12 }}>
+                      <td className="s8-cell-11">
                         {proofUrl || proofName ? (
-                          <div style={{ display: "grid", gap: 4 }}>
+                          <div className="s8-div-3">
                             <span
-                              style={{
-                                maxWidth: 160,
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                                color: "#0f172a",
-                                fontWeight: 600,
-                              }}
+                              className="s8-text-28"
                               title={proofName || "Attached Proof"}
                             >
                               {proofName || "Attached Proof"}
@@ -1124,70 +891,36 @@ export default function TransactionSection({
                               <button
                                 type="button"
                                 onClick={() => setPreviewProofTx(tx)}
-                                style={{
-                                  padding: "3px 8px",
-                                  borderRadius: 5,
-                                  border: "1px solid #0284c7",
-                                  background: "#f0f9ff",
-                                  color: "#0369a1",
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  cursor: "pointer",
-                                  width: "fit-content",
-                                }}
+                                className="s8-btn-30"
                               >
                                 View Proof
                               </button>
                             ) : (
-                              <span style={{ fontSize: 11, color: "#64748b" }}>
+                              <span className="s8-text-14">
                                 Stored
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span style={{ color: "#94a3b8" }}>No file</span>
+                          <span className="s8-text-29">No file</span>
                         )}
                       </td>
-                      <td style={{ padding: "8px 10px" }}>
+                      <td className="s8-cell-7">
                         <span
-                          style={{
-                            padding: "2px 8px",
-                            borderRadius: 999,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: isPaid
-                              ? "#dcfce7"
-                              : isPending
-                              ? "#fef9c3"
-                              : "#fee2e2",
-                            color: isPaid
-                              ? "#166534"
-                              : isPending
-                              ? "#854d0e"
-                              : "#991b1b",
-                          }}
+                          className="s8-text-13" style={{ "--s8-background": isPaid ? "#dcfce7" : isPending ? "#fef9c3" : "#fee2e2", "--s8-color": isPaid ? "#166534" : isPending ? "#854d0e" : "#991b1b" }}
                         >
                           {isPending ? "pending approval" : tx.status}
                         </span>
                       </td>
-                      <td style={{ padding: "8px 10px" }}>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <td className="s8-cell-7">
+                        <div className="s8-row-12">
                           {isPending && canApprove && (
                             <>
                               <button
                                 type="button"
                                 disabled={actionId === tx.id}
                                 onClick={() => handleApprovalAction(tx.id, "approve")}
-                                style={{
-                                  padding: "4px 10px",
-                                  borderRadius: 5,
-                                  border: "1px solid #15803d",
-                                  background: "#16a34a",
-                                  color: "#ffffff",
-                                  fontWeight: 700,
-                                  fontSize: 12,
-                                  cursor: "pointer",
-                                }}
+                                className="s8-btn-31"
                               >
                                 {actionId === tx.id ? "Approving..." : "Approve"}
                               </button>
@@ -1195,23 +928,14 @@ export default function TransactionSection({
                                 type="button"
                                 disabled={actionId === tx.id}
                                 onClick={() => handleApprovalAction(tx.id, "reject")}
-                                style={{
-                                  padding: "4px 10px",
-                                  borderRadius: 5,
-                                  border: "1px solid #dc2626",
-                                  background: "#ffffff",
-                                  color: "#dc2626",
-                                  fontWeight: 700,
-                                  fontSize: 12,
-                                  cursor: "pointer",
-                                }}
+                                className="s8-btn-32"
                               >
                                 Reject
                               </button>
                             </>
                           )}
                           {isPending && !canApprove && (
-                            <span style={{ fontSize: 12, color: "#854d0e" }}>
+                            <span className="s8-text-30">
                               Waiting for Approval
                             </span>
                           )}
@@ -1219,22 +943,13 @@ export default function TransactionSection({
                             <button
                               type="button"
                               onClick={() => setActiveInvoiceTx(tx)}
-                              style={{
-                                padding: "4px 10px",
-                                borderRadius: 5,
-                                border: "1px solid #2563eb",
-                                background: "#eff6ff",
-                                color: "#1d4ed8",
-                                fontWeight: 700,
-                                fontSize: 12,
-                                cursor: "pointer",
-                              }}
+                              className="s8-btn-33"
                             >
                               View Receipt
                             </button>
                           )}
                           {!isPending && !isPaid && (
-                            <span style={{ fontSize: 12, color: "#64748b" }}>—</span>
+                            <span className="s8-text-31">—</span>
                           )}
                         </div>
                       </td>
@@ -1247,7 +962,7 @@ export default function TransactionSection({
         </div>
 
         {Array.isArray(licenseHistory) && licenseHistory.length > 0 && (
-          <div style={{ marginTop: 8, fontSize: 12, color: "#475569" }}>
+          <div className="s8-text-32">
             <strong>Active License Periods:</strong> {licenseHistory.length} period(s) on file.
           </div>
         )}
@@ -1256,53 +971,31 @@ export default function TransactionSection({
       {/* Proof Preview Modal / Card (Image or PDF) */}
       {previewProofTx && (
         <div
-          style={{
-            padding: 18,
-            border: "2px solid #0284c7",
-            borderRadius: 10,
-            background: "#f8fafc",
-            display: "grid",
-            gap: 12,
-          }}
+          className="s8-card-27"
         >
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
+            className="s8-bar-3"
           >
             <div>
-              <h4 style={{ margin: 0, fontSize: 15 }}>
+              <h4 className="s8-heading-5">
                 Payment Proof —{" "}
                 {previewProofTx.proof_name ||
                   previewProofTx.metadata?.proof_name ||
                   "Attachment"}
               </h4>
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
+              <p className="s8-text-33">
                 Tenant: <strong>{getTenantLabel(previewProofTx, tenants)}</strong> · ID:{" "}
                 <code>{getTrackingId(previewProofTx)}</code> · UTR:{" "}
                 {previewProofTx.metadata?.reference_note || "—"}
               </p>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="s8-row-8">
               {(previewProofTx.proof_url || previewProofTx.metadata?.proof_url) && (
                 <a
                   href={previewProofTx.proof_url || previewProofTx.metadata?.proof_url}
                   target="_blank"
                   rel="noreferrer"
-                  style={{
-                    padding: "6px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #0284c7",
-                    background: "#ffffff",
-                    color: "#0369a1",
-                    fontWeight: 700,
-                    fontSize: 12,
-                    textDecoration: "none",
-                  }}
+                  className="s8-card-28"
                 >
                   Open in New Tab
                 </a>
@@ -1310,15 +1003,7 @@ export default function TransactionSection({
               <button
                 type="button"
                 onClick={() => setPreviewProofTx(null)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
+                className="s8-btn-34"
               >
                 Close
               </button>
@@ -1326,7 +1011,7 @@ export default function TransactionSection({
           </div>
 
           {!(previewProofTx.proof_url || previewProofTx.metadata?.proof_url) ? (
-            <div style={{ padding: 16, fontSize: 13, color: "#64748b" }}>
+            <div className="s8-text-34">
               Attachment file URL is unavailable or no file was stored for this request.
             </div>
           ) : String(
@@ -1335,26 +1020,13 @@ export default function TransactionSection({
             <iframe
               src={previewProofTx.proof_url || previewProofTx.metadata?.proof_url}
               title="Payment Proof PDF"
-              style={{
-                width: "100%",
-                height: 460,
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                background: "#ffffff",
-              }}
+              className="s8-iframe"
             />
           ) : (
             <img
               src={previewProofTx.proof_url || previewProofTx.metadata?.proof_url}
               alt="Payment Proof Screenshot"
-              style={{
-                maxWidth: "100%",
-                maxHeight: 460,
-                objectFit: "contain",
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                background: "#ffffff",
-              }}
+              className="s8-img"
             />
           )}
         </div>
@@ -1363,61 +1035,31 @@ export default function TransactionSection({
       {/* Approved Payment Receipt / Invoice Card */}
       {activeInvoiceTx && (
         <div
-          style={{
-            padding: 20,
-            border: "2px solid #2563eb",
-            borderRadius: 10,
-            background: "#f8fafc",
-            display: "grid",
-            gap: 10,
-          }}
+          className="s8-card-29"
         >
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
+            className="s8-bar-3"
           >
             <div>
-              <h4 style={{ margin: 0, fontSize: 16 }}>
+              <h4 className="s8-heading-8">
                 Payment Receipt — {getTrackingId(activeInvoiceTx)}
               </h4>
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
+              <p className="s8-text-33">
                 Tenant: <strong>{getTenantLabel(activeInvoiceTx, tenants)}</strong> · Standard Non-GST Receipt
               </p>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="s8-row-8">
               <button
                 type="button"
                 onClick={() => window.print()}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #1d4ed8",
-                  background: "#2563eb",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
+                className="s8-btn-24"
               >
                 Print / Save PDF
               </button>
               <button
                 type="button"
                 onClick={() => setActiveInvoiceTx(null)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
+                className="s8-btn-34"
               >
                 Close
               </button>
@@ -1425,16 +1067,7 @@ export default function TransactionSection({
           </div>
 
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: 10,
-              fontSize: 13,
-              background: "#ffffff",
-              padding: 14,
-              borderRadius: 8,
-              border: "1px solid #e2e8f0",
-            }}
+            className="s8-grid-6"
           >
             <div>
               <strong>Tenant:</strong> {getTenantLabel(activeInvoiceTx, tenants)}
@@ -1477,7 +1110,7 @@ export default function TransactionSection({
             </div>
           </div>
 
-          <p style={{ margin: 0, fontSize: 12, color: "#92400e" }}>
+          <p className="s8-text-35">
             GST Note: GST is additional on pricing. Currently GST is not collected so no GST invoice is issued; once GST starts, 18% GST will apply with a GST invoice.
           </p>
         </div>
