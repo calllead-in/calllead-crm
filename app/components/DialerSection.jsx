@@ -1267,280 +1267,113 @@ export default function DialerSection({
     );
   }
 
-  return (
-    <section style={{ display: "grid", gap: 14 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <h3
-          style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#0f172a" }}
-        >
-          📞 {isAgent ? "My Calling Desk" : "SmartCall Dialer Console"} (
-          {computedQueueLeads.length} pending)
-        </h3>
+  const filterInput = (key) => (e) => setFilter((f) => ({ ...f, [key]: e.target.value }));
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <span
-            style={{
-              padding: "5px 10px",
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 700,
-              background: "#eff6ff",
-              color: "#1d4ed8",
-              border: "1px solid #bfdbfe",
-            }}
-          >
-            📊 Calls Today: {todayStats.callsToday}
-          </span>
-          <span
-            style={{
-              padding: "5px 10px",
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 700,
-              background: "#f0fdf4",
-              color: "#15803d",
-              border: "1px solid #bbf7d0",
-            }}
-          >
-            ✅ Connected: {todayStats.connectedToday}
-          </span>
-          <span
-            style={{
-              padding: "5px 10px",
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 700,
-              background: "#fefce8",
-              color: "#a16207",
-              border: "1px solid #fef08a",
-            }}
-          >
-            📋 Queue Ready: {todayStats.queueRemaining}
-          </span>
+  return (
+    <section className="dl-console">
+      <div className="dl-head">
+        <h3 className="dl-title">
+          📞 {isAgent ? "My Calling Desk" : "SmartCall Dialer Console"} ({computedQueueLeads.length}{" "}
+          pending)
+        </h3>
+        <div className="dl-stats">
+          <span className="dl-stat dl-stat--calls">📊 Calls Today: {todayStats.callsToday}</span>
+          <span className="dl-stat dl-stat--conn">✅ Connected: {todayStats.connectedToday}</span>
+          <span className="dl-stat dl-stat--queue">📋 Queue Ready: {todayStats.queueRemaining}</span>
         </div>
       </div>
 
-      <form
-        onSubmit={handleStartQueue}
-        style={{
-          padding: 14,
-          border: "1px solid #e2e8f0",
-          borderRadius: 10,
-          background: "#ffffff",
-          display: "grid",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "grid", gap: 6 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
-          >
-            <strong style={{ fontSize: 12.5, color: "#0f172a" }}>
-              Campaigns ({orderedCampaignIds.length} selected ·{" "}
-              {computedQueueLeads.length} pending calls)
+      <form className="dl-filters" onSubmit={handleStartQueue}>
+        <div className="dl-sec">
+          <div className="dl-camps-head">
+            <strong className="dl-sec-title">
+              Campaigns ({orderedCampaignIds.length} selected · {computedQueueLeads.length} pending
+              calls)
             </strong>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button
-                type="button"
-                onClick={selectAllCampaigns}
-                style={{
-                  padding: "3px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
+            <div className="ss-actions">
+              <button type="button" className="cp-btn ss-btn-sm" onClick={selectAllCampaigns}>
                 Select All
               </button>
-              <button
-                type="button"
-                onClick={clearCampaignSelection}
-                style={{
-                  padding: "3px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
+              <button type="button" className="cp-btn ss-btn-sm" onClick={clearCampaignSelection}>
                 Clear
               </button>
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {(activeProjects || []).map((proj) => {
-              const checked = (filter.campaignIds || []).includes(proj.id);
-              return (
-                <label
-                  key={proj.id}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "5px 10px",
-                    borderRadius: 7,
-                    border: checked
-                      ? "1px solid #059669"
-                      : "1px solid #cbd5e1",
-                    background: checked ? "#ecfdf5" : "#ffffff",
-                    color: checked ? "#047857" : "#334155",
-                    fontSize: 12,
-                    fontWeight: checked ? 700 : 500,
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleCampaignSelection(proj.id)}
-                  />
-                  <span>{proj.name}</span>
-                </label>
-              );
-            })}
-          </div>
+          {(activeProjects || []).length === 0 ? (
+            <div className="ss-note ss-note--empty">No active campaigns available.</div>
+          ) : (
+            <div className="dl-camps">
+              {(activeProjects || []).map((proj) => {
+                const checked = (filter.campaignIds || []).includes(proj.id);
+                return (
+                  <label key={proj.id} className={`dl-camp${checked ? " dl-camp--on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleCampaignSelection(proj.id)}
+                    />
+                    <span>{proj.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            alignItems: "center",
-            paddingTop: 8,
-            borderTop: "1px solid #f1f5f9",
-          }}
-        >
+        <div className="dl-filter-grid">
           <input
+            className="cp-input"
             placeholder="Customer name..."
+            aria-label="Customer name"
             value={filter.customerName}
-            onChange={(e) =>
-              setFilter((f) => ({ ...f, customerName: e.target.value }))
-            }
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              fontSize: 12.5,
-              minWidth: 165,
-            }}
+            onChange={filterInput("customerName")}
           />
-
           <input
+            className="cp-input"
             placeholder="Phone number..."
+            aria-label="Phone number"
+            inputMode="tel"
             value={filter.phoneQuery}
-            onChange={(e) =>
-              setFilter((f) => ({ ...f, phoneQuery: e.target.value }))
-            }
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              fontSize: 12.5,
-              minWidth: 150,
-            }}
+            onChange={filterInput("phoneQuery")}
           />
-
-          <label
-            style={{
-              fontSize: 12,
-              color: "#334155",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-            }}
-          >
+          <label className="dl-label">
             <span>Created:</span>
             <input
+              className="cp-input"
               type="date"
               value={filter.createdDate}
-              onChange={(e) =>
-                setFilter((f) => ({ ...f, createdDate: e.target.value }))
-              }
-              style={{
-                padding: "5px 8px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                fontSize: 12,
-              }}
+              onChange={filterInput("createdDate")}
             />
           </label>
-
           <select
+            className="cp-select"
+            aria-label="Call type"
             value={filter.callKind}
-            onChange={(e) =>
-              setFilter((f) => ({ ...f, callKind: e.target.value }))
-            }
-            style={{
-              padding: "6px 8px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              fontSize: 12.5,
-            }}
+            onChange={filterInput("callKind")}
           >
             <option value="all">Fresh &amp; Follow-Up</option>
             <option value="fresh">Only Fresh Call</option>
             <option value="followup">Only Follow-Up Call</option>
             <option value="fresh_and_followup">Fresh + Follow-Up Queue</option>
           </select>
-
           <select
+            className="cp-select"
+            aria-label="Status"
             value={filter.status}
-            onChange={(e) =>
-              setFilter((f) => ({ ...f, status: e.target.value }))
-            }
-            style={{
-              padding: "6px 8px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              fontSize: 12.5,
-            }}
+            onChange={filterInput("status")}
           >
             <option value="all">All Statuses</option>
             <option value="new">new</option>
             <option value="contacted">contacted</option>
             <option value="follow_up">follow_up</option>
           </select>
-
-          <label
-            style={{
-              fontSize: 12,
-              color: "#334155",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-            }}
-          >
+          <label className="dl-label">
             <span>Per page:</span>
             <select
+              className="cp-select"
               value={effectivePageSize}
               onChange={(e) => setPageSize(sanitizePageSize(e.target.value))}
-              style={{
-                padding: "6px 8px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                fontSize: 12.5,
-              }}
             >
               {PAGE_SIZE_OPTIONS.map((sz) => (
                 <option key={sz} value={sz}>
@@ -1550,39 +1383,17 @@ export default function DialerSection({
             </select>
           </label>
 
-          <button
-            type="button"
-            onClick={clearFilters}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              color: "#334155",
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Reset Filters
-          </button>
-
-          <button
-            type="submit"
-            style={{
-              marginLeft: "auto",
-              fontWeight: 700,
-              padding: "7px 14px",
-              borderRadius: 7,
-              border: "1px solid #15803d",
-              background: "#16a34a",
-              color: "#ffffff",
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
-          >
-            ▶ Start Calling ({paginatedQueueLeads.length})
-          </button>
+          <div className="dl-filter-actions">
+            <button type="button" className="cp-btn" onClick={clearFilters}>
+              Reset Filters
+            </button>
+            <button
+              type="submit"
+              className="cp-btn dl-start"
+            >
+              ▶ Start Calling ({paginatedQueueLeads.length})
+            </button>
+          </div>
         </div>
       </form>
 
@@ -1606,58 +1417,29 @@ export default function DialerSection({
       />
 
       {computedQueueLeads.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            fontSize: 13,
-            color: "#334155",
-          }}
-        >
+        <div className="dl-pager">
           <span>
             Showing {(safeQueuePage - 1) * effectivePageSize + 1}–
-            {Math.min(
-              safeQueuePage * effectivePageSize,
-              computedQueueLeads.length
-            )}{" "}
-            of {computedQueueLeads.length} (max {MAX_PAGE_SIZE} per page)
+            {Math.min(safeQueuePage * effectivePageSize, computedQueueLeads.length)} of{" "}
+            {computedQueueLeads.length} (max {MAX_PAGE_SIZE} per page)
           </span>
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <div className="dl-pager-nav">
             <button
               type="button"
+              className="cp-btn"
               disabled={safeQueuePage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                cursor: safeQueuePage <= 1 ? "not-allowed" : "pointer",
-              }}
             >
               ← Prev
             </button>
-            <span style={{ padding: "0 6px" }}>
-              Page <strong>{safeQueuePage}</strong> of{" "}
-              <strong>{totalQueuePages}</strong>
+            <span>
+              Page <strong>{safeQueuePage}</strong> of <strong>{totalQueuePages}</strong>
             </span>
             <button
               type="button"
+              className="cp-btn"
               disabled={safeQueuePage >= totalQueuePages}
-              onClick={() =>
-                setCurrentPage((p) => Math.min(totalQueuePages, p + 1))
-              }
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                cursor:
-                  safeQueuePage >= totalQueuePages ? "not-allowed" : "pointer",
-              }}
+              onClick={() => setCurrentPage((p) => Math.min(totalQueuePages, p + 1))}
             >
               Next →
             </button>
