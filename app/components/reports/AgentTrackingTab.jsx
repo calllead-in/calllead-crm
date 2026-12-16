@@ -10,27 +10,10 @@ import {
 function StatusIndicator({ active, activeLabel = "Active", inactiveLabel = "Inactive" }) {
   return (
     <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        padding: "3px 9px",
-        borderRadius: 999,
-        fontSize: 11.5,
-        fontWeight: 700,
-        background: active ? "#dcfce7" : "#fee2e2",
-        color: active ? "#166534" : "#991b1b",
-        border: `1px solid ${active ? "#86efac" : "#fca5a5"}`,
-      }}
+      className={`rpt-status${active ? " is-on" : ""}`}
     >
       <span
-        style={{
-          width: 9,
-          height: 9,
-          borderRadius: "50%",
-          background: active ? "#16a34a" : "#dc2626",
-          display: "inline-block",
-        }}
+        className={`rpt-status-dot${active ? " is-on" : ""}`}
       />
       {active ? activeLabel : inactiveLabel}
     </span>
@@ -52,17 +35,8 @@ function SessionStatusBadge({ status }) {
 
   return (
     <span
-      style={{
-        display: "inline-block",
-        padding: "2px 8px",
-        borderRadius: 999,
-        fontSize: 11.5,
-        fontWeight: 700,
-        background: bg,
-        color,
-        border: `1px solid ${border}`,
-        textTransform: "capitalize",
-      }}
+      className="rpt-pill"
+      style={{ "--rpt-bg": bg, "--rpt-c": color, "--rpt-bd": border }}
     >
       {status || "Logged Out"}
     </span>
@@ -94,40 +68,27 @@ export default function AgentTrackingTab({
   const trackingMax = Math.max(1, agentTrackingReport.totalCount);
 
   return (
-    <div style={{ marginBottom: 22 }}>
+    <div className="rpt-block-2">
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-          marginBottom: 12,
-        }}
+        className="rpt-bar-2"
       >
         <div>
-          <h4 style={{ margin: 0 }}>
+          <h4 className="rpt-heading">
             📊 Graphical Agent Tracking &amp; Daily Calling Activity Report (12-Hour AM/PM)
           </h4>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+          <div className="rpt-text">
             Agents logged in today: <strong>{agentTrackingReport.loggedInCount}</strong> of{" "}
             <strong>{agentTrackingReport.totalCount}</strong> · Green = active within window · Red = inactive / not active
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="rpt-row">
           <input
             type="text"
             placeholder="Search agent name or email..."
             value={trackingSearch}
             onChange={(e) => setTrackingSearch(e.target.value)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              fontSize: 12,
-              minWidth: 190,
-            }}
+            className="rpt-control-6"
           />
           <button
             type="button"
@@ -164,23 +125,14 @@ export default function AgentTrackingTab({
                 ])
               )
             }
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #0f766e",
-              background: "#0d9488",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="rpt-btn-teal-2"
           >
             ⬇️ Export Tracking CSV
           </button>
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+      <div className="rpt-row-11">
         {[
           { id: "all", label: `Displaying all ${agentTrackingReport.totalCount} users` },
           { id: "logged_in", label: `Logged In Today (${agentTrackingReport.loggedInCount})` },
@@ -193,16 +145,7 @@ export default function AgentTrackingTab({
             key={chip.id}
             type="button"
             onClick={() => setTrackingFilter(chip.id)}
-            style={{
-              padding: "5px 10px",
-              borderRadius: 7,
-              border: trackingFilter === chip.id ? "1px solid #1d4ed8" : "1px solid #cbd5e1",
-              background: trackingFilter === chip.id ? "#2563eb" : "#ffffff",
-              color: trackingFilter === chip.id ? "#ffffff" : "#334155",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className={`rpt-toggle${trackingFilter === chip.id ? " is-on" : ""}`}
           >
             {chip.label}
           </button>
@@ -210,15 +153,9 @@ export default function AgentTrackingTab({
       </div>
 
       <div
-        style={{
-          padding: 14,
-          borderRadius: 10,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-          marginBottom: 16,
-        }}
+        className="rpt-card-7"
       >
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>
+        <div className="rpt-text-16">
           Agent Login &amp; Activity Summary Graph ({agentTrackingReport.loggedInCount} /{" "}
           {agentTrackingReport.totalCount} Logged In Today)
         </div>
@@ -226,7 +163,7 @@ export default function AgentTrackingTab({
           viewBox="0 0 620 210"
           role="img"
           aria-label="Graphical agent login and activity report"
-          style={{ width: "100%", maxWidth: 720, height: "auto", display: "block" }}
+          className="rpt-svg-3"
         >
           <line x1="145" y1="14" x2="145" y2="188" stroke="#cbd5e1" strokeWidth="1.5" />
           <line x1="145" y1="188" x2="590" y2="188" stroke="#cbd5e1" strokeWidth="1.5" />
@@ -261,14 +198,14 @@ export default function AgentTrackingTab({
         </svg>
       </div>
 
-      <div style={{ overflowX: "auto", marginBottom: 24 }}>
+      <div className="rpt-scroll-2">
         <table
           border="1"
           cellPadding="8"
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
+          className="rpt-table"
         >
           <thead>
-            <tr style={{ background: "#f1f5f9" }}>
+            <tr className="rpt-thead">
               <th>User / Email</th>
               <th>Role</th>
               <th>Today Login</th>
@@ -288,7 +225,7 @@ export default function AgentTrackingTab({
                   <div>
                     <strong>{row.name}</strong>
                   </div>
-                  <div style={{ fontSize: 11.5, color: "#64748b" }}>{row.email}</div>
+                  <div className="rpt-text-17">{row.email}</div>
                 </td>
                 <td>{row.role}</td>
                 <td>
@@ -330,58 +267,34 @@ export default function AgentTrackingTab({
 
       {/* Dedicated Agent Login / Logout Session Report */}
       <div
-        style={{
-          padding: 14,
-          borderRadius: 10,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-        }}
+        className="rpt-card-6"
       >
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            marginBottom: 10,
-          }}
+          className="rpt-bar-6"
         >
           <div>
-            <h4 style={{ margin: 0 }}>
+            <h4 className="rpt-heading">
               🔐 Agent Login &amp; Logout Session Report ({sessionRows.length})
             </h4>
-            <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+            <div className="rpt-text">
               Tracks when each agent logged in and logged out on the portal for the selected date.
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="rpt-row">
             <input
               type="date"
               max={maxDateYmd || undefined}
               value={sessionDateYmd}
               onChange={(e) => setSessionDateYmd(e.target.value)}
-              style={{
-                padding: "5px 8px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12,
-              }}
+              className="rpt-control-7"
             />
             <input
               type="text"
               placeholder="Filter agent, status, device..."
               value={sessionSearch}
               onChange={(e) => setSessionSearch(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                fontSize: 12,
-                minWidth: 190,
-              }}
+              className="rpt-control-6"
             />
             <button
               type="button"
@@ -412,30 +325,21 @@ export default function AgentTrackingTab({
                   ])
                 )
               }
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #0f766e",
-                background: "#0d9488",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="rpt-btn-teal-2"
             >
               ⬇️ Download Session CSV
             </button>
           </div>
         </div>
 
-        <div style={{ overflowX: "auto" }}>
+        <div className="rpt-scroll">
           <table
             border="1"
             cellPadding="8"
-            style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
+            className="rpt-table"
           >
             <thead>
-              <tr style={{ background: "#f1f5f9" }}>
+              <tr className="rpt-thead">
                 <th>Agent / Email</th>
                 <th>Role</th>
                 <th>Logged In At</th>
@@ -452,7 +356,7 @@ export default function AgentTrackingTab({
                     <div>
                       <strong>{s.user_name}</strong>
                     </div>
-                    <div style={{ fontSize: 11.5, color: "#64748b" }}>{s.email}</div>
+                    <div className="rpt-text-17">{s.email}</div>
                   </td>
                   <td>{s.role}</td>
                   <td>{s.login_at ? formatDateTimeAmPm(s.login_at) : "-"}</td>
@@ -460,7 +364,7 @@ export default function AgentTrackingTab({
                     {s.logout_at ? (
                       formatDateTimeAmPm(s.logout_at)
                     ) : (
-                      <span style={{ color: "#15803d", fontWeight: 600 }}>Still Logged In</span>
+                      <span className="rpt-text-18">Still Logged In</span>
                     )}
                   </td>
                   <td>{s.duration_label}</td>
