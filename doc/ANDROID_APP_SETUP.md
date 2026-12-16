@@ -28,12 +28,18 @@
 ## What the app does
 - **Call log sync** - calls with numbers that exist in your CRM (and that the agent may see) are added to the lead's call history,
   marked **Android App**, with direction (Inbound / Outbound) and outcome (Outgoing Connected, Outgoing Not Connected,
-  Incoming Connected, Incoming Missed). Numbers that are not CRM leads are ignored and never stored.
+  Incoming Connected, Incoming Missed). Numbers that are not CRM leads are ignored and never stored. In the portal these calls carry badges (**Android App**, Incoming / Outgoing, Connected / Missed) in Prospect History, Pending Calls history and the Call Logs report.
 - **Live incoming-call pop-up** - when a CRM customer rings the agent's phone, a card appears on the agent's laptop
   (customer, campaign, phone - masked when the campaign hides numbers) with **Open Lead Workspace**. It disappears when the call ends,
   is missed or is dismissed.
 - **Laptop-to-mobile handoff** - Call, SMS, WhatsApp and Email on the laptop can send an alert to the agent's own phone
   (`POST /api/device-actions`) to finish the action there. WhatsApp and Email can also continue on the laptop.
+  Tapping **Call now** on the phone opens the phone's dialer with the number filled in (no permission needed); the call is still
+  tracked so its result syncs back. Alerts arrive while the app is open; a locked phone or closed app needs push notifications (not built yet).
+- **Stays signed in while you work on the laptop** - the phone's 15-minute inactivity timer counts activity on the laptop session too.
+  Opening the app again on the same phone resumes its session instead of signing it out.
+- **No recordings** - the app never records audio and never asks for a recordings folder. The setup screen appears once and only asks
+  for calling, call log and call state.
 - **Two sessions at once** - an agent can stay signed in on one laptop and one phone together. A second laptop login signs out the
   first laptop; a second phone login signs out the first phone. The header shows **Mobile Online** while the phone is active.
 
