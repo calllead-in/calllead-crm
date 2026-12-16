@@ -7,7 +7,7 @@ import {
   canRoleBeAllocatedLeads,
   canRoleMakeCalls,
   canRoleSeeFollowUpAlerts,
-  getDescendantUserIds,
+  getDescendantUserIds, 
   isTenantAdminRole,
 } from "@/lib/hierarchy";
 import {
