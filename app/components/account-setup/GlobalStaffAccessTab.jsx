@@ -222,21 +222,14 @@ export default function GlobalStaffAccessTab({
 
   return (
     <div
-      style={{
-        padding: 20,
-        borderRadius: 12,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
-        display: "grid",
-        gap: 16,
-      }}
+      className="s8-card-30"
     >
       <div>
-        <h3 style={{ margin: 0, fontSize: 16 }}>
+        <h3 className="s8-heading-8">
           Global Staff &amp; Granular Access Control (All Tenants, No License
           Limit)
         </h3>
-        <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
+        <p className="s8-text">
           Users created here are global staff (Billing, NOC (Support Team),
           Provisioning) with access across all tenants and no seat license
           restrictions. Decide page visibility and individual capability access
@@ -245,11 +238,7 @@ export default function GlobalStaffAccessTab({
       </div>
 
       <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 10,
-        }}
+        className="s8-grid-7"
       >
         {INTERNAL_PROFILES.map((item) => {
           const active = !selectedStaffId && staffForm.role === item.role;
@@ -261,21 +250,12 @@ export default function GlobalStaffAccessTab({
                 setSelectedStaffId("");
                 handleSelectProfileTemplate(item.role);
               }}
-              style={{
-                textAlign: "left",
-                padding: 12,
-                borderRadius: 8,
-                border: active ? "2px solid #1d4ed8" : "1px solid #cbd5e1",
-                background: active ? "#eff6ff" : "#f8fafc",
-                cursor: "pointer",
-                display: "grid",
-                gap: 4,
-              }}
+              className={`s8-btn-37${active ? " s8-btn-37-on" : ""}`}
             >
-              <strong style={{ fontSize: 13, color: "#0f172a" }}>
+              <strong className="s8-text-37">
                 {item.label}
               </strong>
-              <span style={{ fontSize: 11, color: "#475569" }}>
+              <span className="s8-text-38">
                 {item.description}
               </span>
             </button>
@@ -283,27 +263,18 @@ export default function GlobalStaffAccessTab({
         })}
       </div>
 
-      <form onSubmit={handleSaveGlobalStaff} style={{ display: "grid", gap: 14 }}>
+      <form onSubmit={handleSaveGlobalStaff} className="s8-form-3">
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-            gap: 12,
-          }}
+          className="s8-grid-5"
         >
           <label
-            style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+            className="s8-label"
           >
             Edit Global Staff User (Optional)
             <select
               value={selectedStaffId}
               onChange={(e) => handleLoadExistingStaff(e.target.value)}
-              style={{
-                padding: "7px 9px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#fff",
-              }}
+              className="s8-control-7"
             >
               <option value="">+ Create New Global Staff User</option>
               {globalStaffList.map((u) => (
@@ -316,18 +287,13 @@ export default function GlobalStaffAccessTab({
           </label>
 
           <label
-            style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}
+            className="s8-label"
           >
             Global Role *
             <select
               value={staffForm.role}
               onChange={(e) => handleSelectProfileTemplate(e.target.value)}
-              style={{
-                padding: "7px 9px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#fff",
-              }}
+              className="s8-control-7"
             >
               <option value="billing">billing (Global Billing)</option>
               <option value="noc">noc (NOC / Network Operations)</option>
@@ -341,12 +307,7 @@ export default function GlobalStaffAccessTab({
           {(
             <>
               <label
-                style={{
-                  display: "grid",
-                  gap: 4,
-                  fontSize: 12,
-                  fontWeight: 600,
-                }}
+                className="s8-label"
               >
                 User ID *{selectedStaffId ? " (fixed)" : ""}
                 <input
@@ -358,21 +319,12 @@ export default function GlobalStaffAccessTab({
                     setStaffForm((f) => ({ ...f, user_id: e.target.value }))
                   }
                   required
-                  style={{
-                    padding: "7px 9px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-6"
                 />
               </label>
 
               <label
-                style={{
-                  display: "grid",
-                  gap: 4,
-                  fontSize: 12,
-                  fontWeight: 600,
-                }}
+                className="s8-label"
               >
                 Full Name *
                 <input
@@ -386,21 +338,12 @@ export default function GlobalStaffAccessTab({
                     }))
                   }
                   required
-                  style={{
-                    padding: "7px 9px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-6"
                 />
               </label>
 
               <label
-                style={{
-                  display: "grid",
-                  gap: 4,
-                  fontSize: 12,
-                  fontWeight: 600,
-                }}
+                className="s8-label"
               >
                 Email *
                 <input
@@ -411,21 +354,12 @@ export default function GlobalStaffAccessTab({
                     setStaffForm((f) => ({ ...f, email: e.target.value }))
                   }
                   required
-                  style={{
-                    padding: "7px 9px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-6"
                 />
               </label>
 
               <label
-                style={{
-                  display: "grid",
-                  gap: 4,
-                  fontSize: 12,
-                  fontWeight: 600,
-                }}
+                className="s8-label"
               >
                 {selectedStaffId ? "New Password (blank = keep)" : "Password *"}
                 <input
@@ -440,11 +374,7 @@ export default function GlobalStaffAccessTab({
                   }
                   minLength={6}
                   required={!selectedStaffId}
-                  style={{
-                    padding: "7px 9px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="s8-control-6"
                 />
               </label>
             </>
@@ -452,42 +382,20 @@ export default function GlobalStaffAccessTab({
         </div>
 
         <div
-          style={{
-            padding: 14,
-            borderRadius: 8,
-            background: "#f8fafc",
-            border: "1px solid #cbd5e1",
-            display: "grid",
-            gap: 10,
-          }}
+          className="s8-card-31"
         >
-          <strong style={{ fontSize: 13 }}>
+          <strong className="s8-strong">
             Page Access (Access Given / Not Given):
           </strong>
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-              gap: 8,
-            }}
+            className="s8-grid-8"
           >
             {ALL_WORKSPACE_TABS.map((tabName) => {
               const isGiven = staffForm.visible_tabs.includes(tabName);
               return (
                 <label
                   key={tabName}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    background: "#ffffff",
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
+                  className="s8-bar-11"
                 >
                   <span>{tabName}</span>
                   <select
@@ -501,15 +409,7 @@ export default function GlobalStaffAccessTab({
                         return { ...prev, visible_tabs: next };
                       });
                     }}
-                    style={{
-                      padding: "3px 6px",
-                      borderRadius: 5,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: isGiven ? "#166534" : "#991b1b",
-                      background: isGiven ? "#dcfce7" : "#fee2e2",
-                    }}
+                    className={`s8-control-23${isGiven ? " s8-control-23-on" : ""}`}
                   >
                     <option value="given">Access Given</option>
                     <option value="not_given">Not Given</option>
@@ -521,33 +421,26 @@ export default function GlobalStaffAccessTab({
         </div>
 
         <div
-          style={{
-            padding: 14,
-            borderRadius: 8,
-            background: "#f8fafc",
-            border: "1px solid #cbd5e1",
-            display: "grid",
-            gap: 10,
-          }}
+          className="s8-card-31"
         >
-          <strong style={{ fontSize: 13 }}>
+          <strong className="s8-strong">
             Global Capabilities &amp; Options (All Tenants):
           </strong>
-          <div style={{ display: "grid", gap: 10 }}>
+          <div className="s8-div-8">
             {Array.from(new Set(GRANULAR_PERMISSIONS.map((p) => p.group))).map((group) => (
               <div
                 key={group}
-                style={{ padding: "8px 12px", borderRadius: 6, background: "#fff", border: "1px solid #e2e8f0" }}
+                className="s8-card-32"
               >
-                <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6, color: "#0f172a" }}>{group}</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px" }}>
+                <div className="s8-text-39">{group}</div>
+                <div className="s8-row-13">
                   {GRANULAR_PERMISSIONS.filter((p) => p.group === group).map((perm) => {
                     const checked = Boolean(staffForm.capabilities?.[perm.key]);
                     return (
                       <label
                         key={perm.key}
                         title={perm.description || perm.label}
-                        style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, cursor: "pointer" }}
+                        className="s8-row-14"
                       >
                         <input
                           type="checkbox"
@@ -568,16 +461,7 @@ export default function GlobalStaffAccessTab({
           <button
             type="submit"
             disabled={savingStaff}
-            style={{
-              padding: "9px 16px",
-              borderRadius: 7,
-              border: "1px solid #15803d",
-              background: "#16a34a",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 13,
-              cursor: "pointer",
-            }}
+            className="s8-btn-38"
           >
             {savingStaff
               ? "Saving..."
@@ -592,37 +476,30 @@ export default function GlobalStaffAccessTab({
         </div>
       </form>
 
-      <div style={{ display: "grid", gap: 8 }}>
-        <strong style={{ fontSize: 13 }}>
+      <div className="s8-form-2">
+        <strong className="s8-strong">
           Global Staff Users ({globalStaffList.length})
         </strong>
-        <div style={{ overflowX: "auto" }}>
+        <div className="s8-scroll">
           <table
-            style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              fontSize: 12,
-            }}
+            className="s8-table-4"
           >
             <thead>
               <tr
-                style={{
-                  borderBottom: "1px solid #e2e8f0",
-                  textAlign: "left",
-                }}
+                className="s8-thead-2"
               >
-                <th style={{ padding: "8px 10px" }}>Name</th>
-                <th style={{ padding: "8px 10px" }}>Email</th>
-                <th style={{ padding: "8px 10px" }}>Role</th>
-                <th style={{ padding: "8px 10px" }}>Scope</th>
-                <th style={{ padding: "8px 10px" }}>Pages Given</th>
-                <th style={{ padding: "8px 10px" }}>Action</th>
+                <th className="s8-cell-7">Name</th>
+                <th className="s8-cell-7">Email</th>
+                <th className="s8-cell-7">Role</th>
+                <th className="s8-cell-7">Scope</th>
+                <th className="s8-cell-7">Pages Given</th>
+                <th className="s8-cell-7">Action</th>
               </tr>
             </thead>
             <tbody>
               {globalStaffList.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ padding: 12, color: "#64748b" }}>
+                  <td colSpan={6} className="s8-cell-14">
                     No global staff users created yet.
                   </td>
                 </tr>
@@ -630,43 +507,31 @@ export default function GlobalStaffAccessTab({
                 globalStaffList.map((staff) => (
                   <tr
                     key={staff.id}
-                    style={{ borderBottom: "1px solid #f1f5f9" }}
+                    className="s8-thead-5"
                   >
-                    <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                    <td className="s8-cell-15">
                       {staff.full_name || staff.user_id || "—"}
                     </td>
-                    <td style={{ padding: "8px 10px" }}>{staff.email}</td>
-                    <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                    <td className="s8-cell-7">{staff.email}</td>
+                    <td className="s8-cell-15">
                       {staff.role === "noc"
                         ? "NOC (Support Team)"
                         : staff.role}
                     </td>
                     <td
-                      style={{
-                        padding: "8px 10px",
-                        color: "#15803d",
-                        fontWeight: 600,
-                      }} 
+                      className="s8-cell-16" 
                     >
                       Global (All Tenants, Unlimited)
                     </td>
-                    <td style={{ padding: "8px 10px" }}>
+                    <td className="s8-cell-7">
                       {resolveVisibleTabsForProfile(staff).join(", ") ||
                         "None"}
                     </td>
-                    <td style={{ padding: "8px 10px" }}>
+                    <td className="s8-cell-7">
                       <button
                         type="button"
                         onClick={() => handleLoadExistingStaff(staff.id)}
-                        style={{
-                          padding: "4px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                          background: "#f8fafc",
-                          fontWeight: 700,
-                          fontSize: 11,
-                          cursor: "pointer",
-                        }}
+                        className="s8-btn-39"
                       >
                         Edit Access
                       </button>
