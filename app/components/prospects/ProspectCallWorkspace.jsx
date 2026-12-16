@@ -311,25 +311,12 @@ function TemplateComposerPanel({
 
   return (
     <div
-      style={{
-        padding: 12,
-        borderRadius: 8,
-        border: "1px solid #cbd5e1",
-        background: "#f8fafc",
-        display: "grid",
-        gap: 8,
-        maxWidth: 540,
-      }}
+      className="cw-composer"
     >
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 8,
-        }}
+        className="cw-composer-head"
       >
-        <strong style={{ fontSize: 12.5, color: "#0f172a" }}>
+        <strong className="cw-title-xs">
           {channel === "whatsapp"
             ? "WhatsApp Template"
             : channel === "sms"
@@ -340,31 +327,18 @@ function TemplateComposerPanel({
         <button
           type="button"
           onClick={onClose}
-          style={{
-            border: "none",
-            background: "transparent",
-            color: "#64748b",
-            fontWeight: 700,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
+          className="cw-link-btn"
         >
           ✕
         </button>
       </div>
 
-      <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+      <label className="cw-field">
         <span>Select Template</span>
         <select
           value={selectedTemplateId}
           onChange={(e) => handlePickTemplate(e.target.value)}
-          style={{
-            padding: "6px 8px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-          }}
+          className="cw-input"
         >
           {templates.length > 0 ? (
             templates.map((tpl, idx) => {
@@ -383,71 +357,43 @@ function TemplateComposerPanel({
 
       {channel === "email" && (
         <>
-          <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+          <label className="cw-field">
             <span>Recipient Email</span>
             <input
               type="email"
               value={recipientEmail}
               onChange={(e) => setRecipientEmail(e.target.value)}
               placeholder="customer@example.com"
-              style={{
-                padding: "6px 8px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-              }}
+              className="cw-input"
             />
           </label>
-          <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+          <label className="cw-field">
             <span>Subject</span>
             <input
               type="text"
               value={emailSubject}
               onChange={(e) => setEmailSubject(e.target.value)}
-              style={{
-                padding: "6px 8px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12.5,
-              }}
+              className="cw-input"
             />
           </label>
         </>
       )}
 
-      <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+      <label className="cw-field">
         <span>Message Preview</span>
         <textarea
           rows={3}
           value={messageBody}
           onChange={(e) => setMessageBody(e.target.value)}
-          style={{
-            width: "100%",
-            padding: "6px 8px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-            boxSizing: "border-box",
-          }}
+          className="cw-input-2"
         />
       </label>
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+      <div className="cw-row-end">
         <button
           type="button"
           onClick={onClose}
-          style={{
-            padding: "5px 10px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            color: "#334155",
-            fontSize: 12,
-            cursor: "pointer",
-          }}
+          className="cw-btn-ghost"
         >
           Cancel
         </button>
@@ -455,16 +401,7 @@ function TemplateComposerPanel({
           type="button"
           disabled={openingApp}
           onClick={handleOpenDeviceChannel}
-          style={{
-            padding: "5px 12px",
-            borderRadius: 6,
-            border: "1px solid #047857",
-            background: "#059669",
-            color: "#ffffff",
-            fontWeight: 700,
-            fontSize: 12,
-            cursor: openingApp ? "not-allowed" : "pointer",
-          }}
+          className="cw-btn-wa"
         >
           {channel === "whatsapp"
             ? "Open WhatsApp"
@@ -943,14 +880,9 @@ export default function ProspectCallWorkspace({
         : emailTemplateList;
 
     return (
-      <div style={{ display: "grid", gap: 6 }}>
+      <div className="cw-stack-6">
         <div
-          style={{
-            display: "inline-flex",
-            gap: 6,
-            flexWrap: "wrap",
-            alignItems: "center",
-          }}
+          className="cw-channels"
         >
           {buttons.map((b) => {
             const isSelected = activeForRow?.channel === b.channel;
@@ -959,16 +891,8 @@ export default function ProspectCallWorkspace({
                 key={b.channel}
                 type="button"
                 onClick={() => toggleChannelComposer(b.channel, phoneForRow, rowKey)}
-                style={{
-                  padding: "4px 9px",
-                  borderRadius: 6,
-                  border: `1px solid ${isSelected ? b.color : b.border}`,
-                  background: isSelected ? b.color : b.bg,
-                  color: isSelected ? "#ffffff" : b.color,
-                  fontWeight: 700,
-                  fontSize: 11.5,
-                  cursor: "pointer",
-                }}
+                className={`cw-channel${isSelected ? " is-selected" : ""}`}
+                style={{ "--cw-c": b.color, "--cw-bd": b.border, "--cw-bg": b.bg }}
               >
                 {b.label}
               </button>
@@ -1220,7 +1144,7 @@ export default function ProspectCallWorkspace({
   const activeFollowUpLabel = formatFollowUpLabel(lead);
 
   return (
-    <section style={{ display: "grid", gap: 14 }}>
+    <section className="cw-stack-14">
       <MobilePhoneCallModal
         callInfo={mobileCallModalInfo}
         hidePhoneNumbers={hidePhoneNumbers}
@@ -1229,18 +1153,7 @@ export default function ProspectCallWorkspace({
       />
 
       <div
-        style={{
-          padding: "12px 16px",
-          borderRadius: 10,
-          border: "1px solid #cbd5e1",
-          background: "#f8fafc",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 8,
-          fontSize: 12.5,
-        }}
+        className="cw-bar"
       >
         <div>
           Single Lead Calling ·{" "}
@@ -1256,45 +1169,24 @@ export default function ProspectCallWorkspace({
             hydratedKeyRef.current = "";
             onClose?.();
           }}
-          style={{
-            padding: "5px 11px",
-            borderRadius: 7,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            color: "#334155",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
+          className="cw-btn-ghost-lg"
         >
           ← Back to Filtered Prospects
         </button>
       </div>
 
       <div
-        style={{
-          padding: 18,
-          borderRadius: 10,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-          display: "grid",
-          gap: 16,
-        }}
+        className="cw-card"
       >
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
+          className="cw-head"
         >
-          <div style={{ display: "grid", gap: 4 }}>
-            <h3 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#0f172a" }}>
+          <div className="cw-stack-4">
+            <h3 className="cw-name">
               {leadNameVal || lead.name || "Unnamed Prospect"}
             </h3>
             {activeFollowUpLabel && (
-              <div style={{ fontSize: 12.5, fontWeight: 700, color: "#b45309" }}>
+              <div className="cw-warn">
                 Follow-up scheduled for: {activeFollowUpLabel}
               </div>
             )}
@@ -1303,16 +1195,7 @@ export default function ProspectCallWorkspace({
           <button
             type="button"
             onClick={() => setProspectDetailsOpen((prev) => !prev)}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #86efac",
-              background: prospectDetailsOpen ? "#dcfce7" : "#f0fdf4",
-              color: "#166534",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className={`cw-btn-details${prospectDetailsOpen ? " is-open" : ""}`}
           >
             {prospectDetailsOpen ? "Hide Prospect Details ▲" : "Show Prospect Details ▼"}
           </button>
@@ -1320,93 +1203,46 @@ export default function ProspectCallWorkspace({
 
         {prospectDetailsOpen && (
           <div
-            style={{
-              border: "1px solid #bbf7d0",
-              borderRadius: 8,
-              overflow: "hidden",
-              background: "#ffffff",
-            }}
+            className="cw-details"
           >
             <div
-              style={{
-                padding: "8px 14px",
-                background: "#dcfce7",
-                color: "#166534",
-                fontWeight: 700,
-                fontSize: 13,
-              }}
+              className="cw-details-head"
             >
               Prospect details
             </div>
 
-            <div style={{ padding: 14, display: "grid", gap: 10, fontSize: 13 }}>
+            <div className="cw-details-body">
               <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "150px 1fr",
-                  alignItems: "center",
-                  gap: 10,
-                }}
+                className="cw-kv-mid"
               >
-                <strong style={{ color: "#334155" }}>Name</strong>
+                <strong className="cw-key">Name</strong>
                 {editingName ? (
                   <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
+                    className="cw-inline"
                   >
                     <input
                       type="text"
                       value={leadNameVal}
                       onChange={(e) => setLeadNameVal(e.target.value)}
-                      style={{
-                        padding: "5px 8px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        minWidth: 200,
-                      }}
+                      className="cw-input-md"
                     />
                     <button
                       type="button"
                       onClick={() => setEditingName(false)}
-                      style={{
-                        padding: "4px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        background: "#f8fafc",
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
+                      className="cw-btn-soft"
                     >
                       Done
                     </button>
                   </div>
                 ) : (
                   <div
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
+                    className="cw-inline-10"
                   >
                     <span>{leadNameVal || "—"}</span>
                     <button
                       type="button"
                       onClick={() => setEditingName(true)}
-                      style={{
-                        padding: "2px 8px",
-                        borderRadius: 5,
-                        border: "1px solid #cbd5e1",
-                        background: "#f8fafc",
-                        color: "#0f766e",
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
+                      className="cw-btn-mini"
                     >
                       edit
                     </button>
@@ -1414,43 +1250,34 @@ export default function ProspectCallWorkspace({
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Source</strong>
+              <div className="cw-kv">
+                <strong className="cw-key">Source</strong>
                 <span>{lead.source || "—"}</span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Upload Type</strong>
-                <span style={{ color: "#0f172a", fontWeight: 600 }}>{uploadTypeText}</span>
+              <div className="cw-kv">
+                <strong className="cw-key">Upload Type</strong>
+                <span className="cw-value">{uploadTypeText}</span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Created At</strong>
+              <div className="cw-kv">
+                <strong className="cw-key">Created At</strong>
                 <span>{createdAtText}</span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Follow-Up Detail</strong>
+              <div className="cw-kv">
+                <strong className="cw-key">Follow-Up Detail</strong>
                 <span
-                  style={{
-                    color: activeFollowUpLabel ? "#b45309" : "#64748b",
-                    fontWeight: activeFollowUpLabel ? 700 : 400,
-                  }}
+                  className={`cw-due${activeFollowUpLabel ? " is-due" : ""}`}
                 >
                   {activeFollowUpLabel ? `Follow-up on ${activeFollowUpLabel}` : "No follow-up set"}
                 </span>
               </div>
 
               <div
-                style={{
-                  marginTop: 4,
-                  paddingTop: 10,
-                  borderTop: "1px solid #e2e8f0",
-                  display: "grid",
-                  gap: 10,
-                }}
+                className="cw-section"
               >
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>
+                <div className="cw-sub">
                   Custom Fields
                 </div>
 
@@ -1469,23 +1296,13 @@ export default function ProspectCallWorkspace({
                   return (
                     <div
                       key={cf.id || key}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "150px 1fr",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
+                      className="cw-kv-mid"
                     >
-                      <strong style={{ color: "#334155" }}>{cf.label || key}</strong>
+                      <strong className="cw-key">{cf.label || key}</strong>
 
                       {isEditingThis && !(hidePhoneNumbers && isPhoneField) ? (
                         <div
-                          style={{
-                            display: "flex",
-                            gap: 8,
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                          }}
+                          className="cw-inline"
                         >
                           {cf.field_type === "select" ? (
                             <select
@@ -1496,11 +1313,7 @@ export default function ProspectCallWorkspace({
                                   [key]: e.target.value,
                                 }))
                               }
-                              style={{
-                                padding: "5px 8px",
-                                borderRadius: 6,
-                                border: "1px solid #cbd5e1",
-                              }}
+                              className="cw-select"
                             >
                               <option value="">-- Select --</option>
                               {(cf.options || []).map((opt) => (
@@ -1525,12 +1338,7 @@ export default function ProspectCallWorkspace({
                                   [key]: e.target.value,
                                 }))
                               }
-                              style={{
-                                padding: "5px 8px",
-                                borderRadius: 6,
-                                border: "1px solid #cbd5e1",
-                                minWidth: 180,
-                              }}
+                              className="cw-input-sm"
                             />
                           )}
                           <button
@@ -1538,26 +1346,14 @@ export default function ProspectCallWorkspace({
                             onClick={() =>
                               setEditingFieldKeys((prev) => ({ ...prev, [key]: false }))
                             }
-                            style={{
-                              padding: "4px 10px",
-                              borderRadius: 6,
-                              border: "1px solid #cbd5e1",
-                              background: "#f8fafc",
-                              fontSize: 12,
-                              cursor: "pointer",
-                            }}
+                            className="cw-btn-soft"
                           >
                             Done
                           </button>
                         </div>
                       ) : (
                         <div
-                          style={{
-                            display: "flex",
-                            gap: 10,
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                          }}
+                          className="cw-inline-10"
                         >
                           <span>
                             {currentVal !== ""
@@ -1572,16 +1368,7 @@ export default function ProspectCallWorkspace({
                               onClick={() =>
                                 setEditingFieldKeys((prev) => ({ ...prev, [key]: true }))
                               }
-                              style={{
-                                padding: "2px 8px",
-                                borderRadius: 5,
-                                border: "1px solid #cbd5e1",
-                                background: "#f8fafc",
-                                color: "#0f766e",
-                                fontSize: 11.5,
-                                fontWeight: 600,
-                                cursor: "pointer",
-                              }}
+                              className="cw-btn-mini"
                             >
                               edit
                             </button>
@@ -1593,31 +1380,25 @@ export default function ProspectCallWorkspace({
                 })}
 
                 {displayedCustomFields.length === 0 && (
-                  <div style={{ fontSize: 12, color: "#64748b" }}>
+                  <div className="cw-muted">
                     No custom fields configured for this campaign.
                   </div>
                 )}
 
                 {Object.keys(savedFormData).length > 0 && (
                   <div
-                    style={{
-                      marginTop: 4,
-                      paddingTop: 8,
-                      borderTop: "1px dashed #cbd5e1",
-                      display: "grid",
-                      gap: 6,
-                    }}
+                    className="cw-section-dashed"
                   >
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "#0f766e" }}>
+                    <div className="cw-sub-teal">
                       Saved Form Data
                       {existingCustom.form_name ? ` (${existingCustom.form_name})` : ""}
                     </div>
                     {Object.entries(savedFormData).map(([fk, fv]) => (
                       <div
                         key={fk}
-                        style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}
+                        className="cw-kv"
                       >
-                        <strong style={{ color: "#334155" }}>{fk}</strong>
+                        <strong className="cw-key">{fk}</strong>
                         <span>
                           {hidePhoneNumbers && fk.toLowerCase().includes("phone")
                             ? maskPhone(fv)
@@ -1632,25 +1413,19 @@ export default function ProspectCallWorkspace({
           </div>
         )}
 
-        <div style={{ display: "grid", gap: 6 }}>
+        <div className="cw-stack-6">
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
+            className="cw-bar-plain"
           >
-            <strong style={{ fontSize: 13, color: "#0f172a" }}>History</strong>
-            <span style={{ fontSize: 11.5, color: "#64748b" }}>
+            <strong className="cw-title">History</strong>
+            <span className="cw-muted-sm">
               {allHistory.length} total interaction(s) · showing latest{" "}
               {Math.min(3, allHistory.length)} (click to expand)
             </span>
           </div>
 
           {latestThreeHistory.length > 0 ? (
-            <div style={{ display: "grid", gap: 6 }}>
+            <div className="cw-stack-6">
               {latestThreeHistory.map((item) => {
                 const isOpen = Boolean(expandedHistoryIds[item.id]);
                 const formattedDate = item.timestamp
@@ -1659,12 +1434,7 @@ export default function ProspectCallWorkspace({
                 return (
                   <div
                     key={item.id}
-                    style={{
-                      borderRadius: 7,
-                      border: "1px solid #bae6fd",
-                      background: "#f0f9ff",
-                      overflow: "hidden",
-                    }}
+                    className="cw-history"
                   >
                     <button
                       type="button"
@@ -1674,21 +1444,7 @@ export default function ProspectCallWorkspace({
                           [item.id]: !prev[item.id],
                         }))
                       }
-                      style={{
-                        width: "100%",
-                        padding: "8px 12px",
-                        background: "transparent",
-                        border: "none",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 8,
-                        color: "#0369a1",
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        textAlign: "left",
-                        cursor: "pointer",
-                      }}
+                      className="cw-history-toggle"
                     >
                       <span>
                         {formattedDate} · <strong>{item.disposition}</strong>
@@ -1699,15 +1455,7 @@ export default function ProspectCallWorkspace({
 
                     {isOpen && (
                       <div
-                        style={{
-                          padding: "8px 12px 10px",
-                          borderTop: "1px solid #bae6fd",
-                          background: "#ffffff",
-                          fontSize: 12,
-                          color: "#334155",
-                          display: "grid",
-                          gap: 4,
-                        }}
+                        className="cw-history-body"
                       >
                         <div>
                           <strong>Disposition:</strong> {item.disposition || "—"}
@@ -1736,14 +1484,7 @@ export default function ProspectCallWorkspace({
             </div>
           ) : (
             <div
-              style={{
-                padding: "8px 12px",
-                borderRadius: 7,
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                color: "#64748b",
-                fontSize: 12,
-              }}
+              className="cw-empty"
             >
               No previous call history for this prospect.
             </div>
@@ -1752,43 +1493,22 @@ export default function ProspectCallWorkspace({
 
         <LeadRecordings leadId={lead?.id} />
 
-        <div style={{ display: "grid", gap: 8 }}>
+        <div className="cw-stack-8">
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
+            className="cw-bar-plain"
           >
-            <strong style={{ fontSize: 13, color: "#0f172a" }}>Call</strong>
+            <strong className="cw-title">Call</strong>
             <button
               type="button"
               onClick={() => setAddingSecondaryPhone((prev) => !prev)}
-              style={{
-                padding: "4px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
-                color: "#0f172a",
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+              className="cw-btn-soft-dark"
             >
               {addingSecondaryPhone ? "Close Secondary Number" : "+ Add Another Number"}
             </button>
           </div>
 
           <div
-            style={{
-              display: "flex",
-              gap: 10,
-              alignItems: "center",
-              flexWrap: "wrap",
-              fontSize: 13,
-            }}
+            className="cw-call-row"
           >
             {canEditPrimaryPhone && editingPrimaryPhone ? (
               <>
@@ -1799,24 +1519,12 @@ export default function ProspectCallWorkspace({
                     setPrimaryPhoneVal(e.target.value);
                     setCallTargetPhone(e.target.value);
                   }}
-                  style={{
-                    padding: "5px 8px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    minWidth: 160,
-                  }}
+                  className="cw-input-sm-2"
                 />
                 <button
                   type="button"
                   onClick={() => setEditingPrimaryPhone(false)}
-                  style={{
-                    padding: "4px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    background: "#f8fafc",
-                    fontSize: 12,
-                    cursor: "pointer",
-                  }}
+                  className="cw-btn-soft"
                 >
                   Done
                 </button>
@@ -1835,16 +1543,7 @@ export default function ProspectCallWorkspace({
                   <button
                     type="button"
                     onClick={(e) => handleDialPhone(primaryPhoneVal, e)}
-                    style={{
-                      padding: "5px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #15803d",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
+                    className="cw-btn-call"
                   >
                     Call {hidePhoneNumbers ? maskPhone(primaryPhoneVal) : primaryPhoneVal}
                   </button>
@@ -1853,7 +1552,7 @@ export default function ProspectCallWorkspace({
                 {renderTemplatePickerButtons(primaryPhoneVal, "primary")}
 
                 {callPlacedForLead && callTargetPhone === primaryPhoneVal && (
-                  <span style={{ fontSize: 11.5, fontWeight: 700, color: "#047857" }}>
+                  <span className="cw-ok">
                     Dialed {hidePhoneNumbers ? maskPhone(primaryPhoneVal) : primaryPhoneVal} ({formatCallClock(callTimer.seconds)})
                   </span>
                 )}
@@ -1862,16 +1561,7 @@ export default function ProspectCallWorkspace({
                   <button
                     type="button"
                     onClick={() => setEditingPrimaryPhone(true)}
-                    style={{
-                      padding: "3px 8px",
-                      borderRadius: 5,
-                      border: "1px solid #cbd5e1",
-                      background: "#f8fafc",
-                      color: "#334155",
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
+                    className="cw-btn-mini-dark"
                   >
                     edit number
                   </button>
@@ -1883,31 +1573,16 @@ export default function ProspectCallWorkspace({
           {secondaryNumbers.map((secNum, idx) => (
             <div
               key={`${secNum}-${idx}`}
-              style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                flexWrap: "wrap",
-                fontSize: 13,
-              }}
+              className="cw-call-row"
             >
               <span>
                 <strong>{hidePhoneNumbers ? maskPhone(secNum) : secNum}</strong>{" "}
-                <span style={{ fontSize: 11.5, color: "#64748b" }}>(Secondary)</span>
+                <span className="cw-muted-sm">(Secondary)</span>
               </span>
               <button
                 type="button"
                 onClick={(e) => handleDialPhone(secNum, e)}
-                style={{
-                  padding: "5px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #15803d",
-                  background: "#16a34a",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
+                className="cw-btn-call"
               >
                 Call {hidePhoneNumbers ? maskPhone(secNum) : secNum}
               </button>
@@ -1917,40 +1592,19 @@ export default function ProspectCallWorkspace({
 
           {addingSecondaryPhone && (
             <div
-              style={{
-                display: "flex",
-                gap: 8,
-                alignItems: "center",
-                flexWrap: "wrap",
-                marginTop: 2,
-              }}
+              className="cw-row-mt"
             >
               <input
                 type="tel"
                 placeholder="Enter additional phone number..."
                 value={newSecondaryPhoneInput}
                 onChange={(e) => setNewSecondaryPhoneInput(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  minWidth: 210,
-                  fontSize: 12.5,
-                }}
+                className="cw-input-alt"
               />
               <button
                 type="button"
                 onClick={handleAddSecondaryPhone}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #1d4ed8",
-                  background: "#2563eb",
-                  color: "#ffffff",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
+                className="cw-btn-blue"
               >
                 Add Number
               </button>
@@ -1958,19 +1612,14 @@ export default function ProspectCallWorkspace({
           )}
         </div>
 
-        <div style={{ display: "grid", gap: 8 }}>
-          <strong style={{ fontSize: 13, color: "#0f172a" }}>Disposition</strong>
+        <div className="cw-stack-8">
+          <strong className="cw-title">Disposition</strong>
           {campaignDispositions.length > 0 ? (
-            <div style={{ display: "grid", gap: 6, fontSize: 13 }}>
+            <div className="cw-radios">
               {campaignDispositions.map((disp) => (
                 <label
                   key={disp.name}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    cursor: "pointer",
-                  }}
+                  className="cw-radio"
                 >
                   <input
                     type="radio"
@@ -2005,14 +1654,7 @@ export default function ProspectCallWorkspace({
             </div>
           ) : (
             <div
-              style={{
-                padding: "8px 12px",
-                borderRadius: 7,
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                color: "#991b1b",
-                fontSize: 12.5,
-              }}
+              className="cw-alert"
             >
               No disposition configured for this campaign.
             </div>
@@ -2020,15 +1662,7 @@ export default function ProspectCallWorkspace({
 
           {secondaryDispositionOptions.length > 0 && (
             <label
-              style={{
-                marginTop: 6,
-                maxWidth: 320,
-                fontSize: 12.5,
-                fontWeight: 700,
-                color: "#334155",
-                display: "grid",
-                gap: 4,
-              }}
+              className="cw-outcome"
             >
               <span>Secondary Disposition ({selectedDisposition})</span>
               <select
@@ -2044,13 +1678,7 @@ export default function ProspectCallWorkspace({
                     );
                   }
                 }}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 13,
-                }}
+                className="cw-select-lg"
               >
                 {secondaryDispositionOptions.map((secOpt) => (
                   <option key={secOpt} value={secOpt}>
@@ -2064,33 +1692,22 @@ export default function ProspectCallWorkspace({
 
         {matchedForms.length > 0 && (
           <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              display: "grid",
-              gap: 10,
-            }}
+            className="cw-panel"
           >
-            <strong style={{ fontSize: 13, color: "#0f172a" }}>Form</strong>
+            <strong className="cw-title">Form</strong>
             {matchedForms.map((fm) => (
-              <div key={fm.id} style={{ display: "grid", gap: 8 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+              <div key={fm.id} className="cw-stack-8">
+                <div className="cw-subhead">
                   {fm.name}
                 </div>
                 <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                    gap: 10,
-                  }}
+                  className="cw-form-grid"
                 >
                   {(fm.fields || []).map((ff) => {
                     const val = dynamicFormValues[ff.key] ?? "";
                     if (ff.field_type === "select") {
                       return (
-                        <label key={ff.key} style={{ fontSize: 12, fontWeight: 600 }}>
+                        <label key={ff.key} className="cw-label">
                           {ff.label}
                           <select
                             value={val}
@@ -2100,14 +1717,7 @@ export default function ProspectCallWorkspace({
                                 [ff.key]: e.target.value,
                               }))
                             }
-                            style={{
-                              width: "100%",
-                              marginTop: 4,
-                              padding: "6px 8px",
-                              borderRadius: 6,
-                              border: "1px solid #cbd5e1",
-                              background: "#ffffff",
-                            }}
+                            className="cw-control"
                           >
                             <option value="">-- Select --</option>
                             {(ff.options || []).map((opt) => (
@@ -2121,20 +1731,15 @@ export default function ProspectCallWorkspace({
                     }
                     if (ff.field_type === "radio") {
                       return (
-                        <div key={ff.key} style={{ fontSize: 12, fontWeight: 600 }}>
+                        <div key={ff.key} className="cw-label">
                           <div>{ff.label}</div>
                           <div
-                            style={{
-                              display: "flex",
-                              gap: 10,
-                              flexWrap: "wrap",
-                              marginTop: 4,
-                            }}
+                            className="cw-choices"
                           >
                             {(ff.options || []).map((opt) => (
                               <label
                                 key={opt}
-                                style={{ fontWeight: 400, cursor: "pointer" }}
+                                className="cw-choice"
                               >
                                 <input
                                   type="radio"
@@ -2155,7 +1760,7 @@ export default function ProspectCallWorkspace({
                       );
                     }
                     return (
-                      <label key={ff.key} style={{ fontSize: 12, fontWeight: 600 }}>
+                      <label key={ff.key} className="cw-label">
                         {ff.label}
                         <input
                           type={
@@ -2172,15 +1777,7 @@ export default function ProspectCallWorkspace({
                               [ff.key]: e.target.value,
                             }))
                           }
-                          style={{
-                            width: "100%",
-                            marginTop: 4,
-                            padding: "6px 8px",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            boxSizing: "border-box",
-                          }}
+                          className="cw-control-2"
                         />
                       </label>
                     );
@@ -2192,25 +1789,13 @@ export default function ProspectCallWorkspace({
         )}
 
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 12,
-            alignItems: "start",
-          }}
+          className="cw-split"
         >
           {showFollowUpField && (
             <div
-              style={{
-                padding: "10px 12px",
-                borderRadius: 8,
-                border: callValidationError ? "1px solid #dc2626" : "1px solid #fde68a",
-                background: "#fffbeb",
-                display: "grid",
-                gap: 6,
-              }}
+              className={`cw-callback${callValidationError ? " is-invalid" : ""}`}
             >
-              <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+              <label className="cw-label-2">
                 Future Follow-Up Date &amp; Time * (Current or Future Only)
                 <input
                   type="datetime-local"
@@ -2229,19 +1814,11 @@ export default function ProspectCallWorkspace({
                     setFollowUpDateTime(picked);
                     setCallValidationError("");
                   }}
-                  style={{
-                    width: "100%",
-                    marginTop: 4,
-                    padding: "6px 8px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    boxSizing: "border-box",
-                  }}
+                  className="cw-control-2"
                 />
               </label>
 
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div className="cw-chips">
                 {[
                   { label: "+5m", hours: 5 / 60 },
                   { label: "+15m", hours: 15 / 60 },
@@ -2255,16 +1832,7 @@ export default function ProspectCallWorkspace({
                     key={preset.label}
                     type="button"
                     onClick={() => applyQuickFollowUpOffset(preset.hours)}
-                    style={{
-                      padding: "3px 8px",
-                      borderRadius: 5,
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      color: "#0f172a",
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
+                    className="cw-chip"
                   >
                     {preset.label}
                   </button>
@@ -2273,21 +1841,14 @@ export default function ProspectCallWorkspace({
             </div>
           )}
 
-          <label style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+          <label className="cw-label-2">
             Remark
             <input
               type="text"
               placeholder="Enter call remark..."
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
-              style={{
-                width: "100%",
-                marginTop: 4,
-                padding: "6px 8px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                boxSizing: "border-box",
-              }}
+              className="cw-control-3"
             />
           </label>
         </div>
@@ -2295,43 +1856,20 @@ export default function ProspectCallWorkspace({
         {callValidationError && (
           <div
             role="alert"
-            style={{
-              padding: "8px 12px",
-              borderRadius: 7,
-              border: "1px solid #fca5a5",
-              background: "#fef2f2",
-              color: "#b91c1c",
-              fontSize: 12.5,
-              fontWeight: 700,
-            }}
+            className="cw-error"
           >
             {callValidationError}
           </div>
         )}
 
         <div
-          style={{
-            paddingTop: 12,
-            borderTop: "1px solid #e2e8f0",
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-          }}
+          className="cw-actions"
         >
           <button
             type="button"
             disabled={savingCall}
             onClick={handleSaveSingleLeadCall}
-            style={{
-              padding: "7px 16px",
-              borderRadius: 6,
-              border: "1px solid #047857",
-              background: "#059669",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="cw-btn-save"
           >
             {savingCall ? "Saving..." : "Save"}
           </button>
@@ -2343,16 +1881,7 @@ export default function ProspectCallWorkspace({
               hydratedKeyRef.current = "";
               onClose?.();
             }}
-            style={{
-              padding: "7px 14px",
-              borderRadius: 6,
-              border: "1px solid #ea580c",
-              background: "#f97316",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
+            className="cw-btn-cancel"
           >
             Cancel
           </button>
