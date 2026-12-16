@@ -7,13 +7,16 @@ import {
   hasPermission,
   isGlobalStaffProfile,
 } from "@/lib/accessControl";
-import TeamLicensesSection from "@/app/components/TeamLicensesSection";
-import TransactionSection from "@/app/components/TransactionSection";
-import TenantsSection from "@/app/components/TenantsSection";
-import GlobalCampaignDefaultsTab from "@/app/components/account-setup/GlobalCampaignDefaultsTab";
-import LicenseHistoryTab from "@/app/components/account-setup/LicenseHistoryTab";
-import KycVerificationTab from "@/app/components/account-setup/KycVerificationTab";
-import GlobalStaffAccessTab from "@/app/components/account-setup/GlobalStaffAccessTab";
+import dynamic from "next/dynamic";
+
+const tabLoading = () => <div className="s8-loading" role="status">Loading…</div>;
+const TeamLicensesSection = dynamic(() => import("@/app/components/TeamLicensesSection"), { loading: tabLoading });
+const TransactionSection = dynamic(() => import("@/app/components/TransactionSection"), { loading: tabLoading });
+const TenantsSection = dynamic(() => import("@/app/components/TenantsSection"), { loading: tabLoading });
+const GlobalCampaignDefaultsTab = dynamic(() => import("@/app/components/account-setup/GlobalCampaignDefaultsTab"), { loading: tabLoading });
+const LicenseHistoryTab = dynamic(() => import("@/app/components/account-setup/LicenseHistoryTab"), { loading: tabLoading });
+const KycVerificationTab = dynamic(() => import("@/app/components/account-setup/KycVerificationTab"), { loading: tabLoading });
+const GlobalStaffAccessTab = dynamic(() => import("@/app/components/account-setup/GlobalStaffAccessTab"), { loading: tabLoading });
 
 const ADMIN_ROLES = new Set([
   "super_admin",
@@ -497,15 +500,7 @@ export default function AccountSetupSection({
   if (!isAdmin) {
     return (
       <div
-        style={{
-          padding: 20,
-          borderRadius: 10,
-          border: "1px solid #fecaca",
-          background: "#fef2f2",
-          color: "#991b1b",
-          fontSize: 13,
-          fontWeight: 600,
-        }}
+        className="s8-card"
       >
         Account Setup is available to administrators only.
       </div>
@@ -513,31 +508,13 @@ export default function AccountSetupSection({
   }
 
   return (
-    <section style={{ display: "grid", gap: 16 }}>
+    <section className="s8-section">
       {isAuditViewer && (pendingPaymentCount > 0 || pendingKycCount > 0) && (
         <div
-          style={{
-            padding: "12px 16px",
-            borderRadius: 10,
-            background: "#fffbeb",
-            border: "1.5px solid #f59e0b",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            fontSize: 13,
-          }}
+          className="s8-bar"
         >
           <div
-            style={{
-              display: "flex",
-              gap: 14,
-              flexWrap: "wrap",
-              alignItems: "center",
-              color: "#92400e",
-              fontWeight: 700,
-            }}
+            className="s8-row"
           >
             {pendingPaymentCount > 0 && (
               <span>
@@ -553,22 +530,13 @@ export default function AccountSetupSection({
             )}
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div className="s8-row-2">
             {pendingPaymentCount > 0 &&
               visibleSubTabs.some((t) => t.id === "payment") && (
                 <button
                   type="button"
                   onClick={() => setActiveSubTab("payment")}
-                  style={{
-                    padding: "5px 11px",
-                    borderRadius: 6,
-                    border: "1px solid #d97706",
-                    background: "#ffffff",
-                    color: "#92400e",
-                    fontWeight: 700,
-                    fontSize: 12,
-                    cursor: "pointer",
-                  }}
+                  className="s8-btn"
                 >
                   Review Payments ({pendingPaymentCount})
                 </button>
@@ -581,16 +549,7 @@ export default function AccountSetupSection({
                     setKycStatusFilter("pending");
                     setActiveSubTab("kyc");
                   }}
-                  style={{
-                    padding: "5px 11px",
-                    borderRadius: 6,
-                    border: "1px solid #d97706",
-                    background: "#ffffff",
-                    color: "#92400e",
-                    fontWeight: 700,
-                    fontSize: 12,
-                    cursor: "pointer",
-                  }}
+                  className="s8-btn"
                 >
                   Review KYC ({pendingKycCount})
                 </button>
@@ -600,29 +559,16 @@ export default function AccountSetupSection({
       )}
 
       <div
-        style={{
-          padding: "16px 20px",
-          borderRadius: 12,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-          display: "grid",
-          gap: 14,
-        }}
+        className="s8-card-2"
       >
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-          }}
+          className="s8-bar-2"
         >
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, color: "#0f172a" }}>
+            <h2 className="s8-heading">
               {mode === "platform" ? "Platform Setup" : "Account Setup"}
             </h2>
-            <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748b" }}>
+            <p className="s8-text">
               {mode === "tenant" && (isSuperAdmin || isGlobalStaff)
                 ? "Selected tenant — Tenant User Configuration and Activity Tracker. Change the tenant in the bar above."
                 : mode === "platform" && isSuperAdmin
@@ -641,57 +587,25 @@ export default function AccountSetupSection({
 
           {!isGlobalStaff && (
             <div
-              style={{
-                display: "flex",
-                gap: 8,
-                flexWrap: "wrap",
-                fontSize: 12,
-              }}
+              className="s8-row-3"
             >
               <span
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  background: "#f1f5f9",
-                  border: "1px solid #cbd5e1",
-                  fontWeight: 700,
-                }}
+                className="s8-card-3"
               >
                 Total Seats: {licenseSummary.total_seats ?? 0}
               </span>
               <span
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  background: "#eff6ff",
-                  border: "1px solid #bfdbfe",
-                  color: "#1d4ed8",
-                  fontWeight: 700,
-                }}
+                className="s8-card-4"
               >
                 Used: {licenseSummary.used_seats ?? 0}
               </span>
               <span
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  background: "#f0fdf4",
-                  border: "1px solid #bbf7d0",
-                  color: "#15803d",
-                  fontWeight: 700,
-                }}
+                className="s8-card-5"
               >
                 Available: {licenseSummary.available_seats ?? 0}
               </span>
               <span
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  background: "#fef2f2",
-                  border: "1px solid #fecaca",
-                  color: "#991b1b",
-                  fontWeight: 700,
-                }}
+                className="s8-card-6"
               >
                 Forced Idle Logouts: {inactivityStats.total_forced_logouts ?? 0}
               </span>
@@ -699,7 +613,7 @@ export default function AccountSetupSection({
           )}
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="s8-row-2">
           {visibleSubTabs.map((tab) => {
             const active = activeSubTab === tab.id;
             return (
@@ -707,16 +621,7 @@ export default function AccountSetupSection({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSubTab(tab.id)}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: 8,
-                  border: active ? "1px solid #1d4ed8" : "1px solid #cbd5e1",
-                  background: active ? "#1d4ed8" : "#f8fafc",
-                  color: active ? "#ffffff" : "#334155",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
+                className={`s8-btn-2${active ? " s8-btn-2-on" : ""}`}
               >
                 {tab.label}
               </button>
@@ -751,34 +656,17 @@ export default function AccountSetupSection({
         <>
           {canManageInactivity && (
             <div
-              style={{
-                padding: "16px 20px",
-                borderRadius: 12,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                display: "grid",
-                gap: 14,
-              }}
+              className="s8-card-2"
             >
               <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 8,
-                }}
+                className="s8-bar-3"
               >
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 15, color: "#0f172a" }}>
+                  <h3 className="s8-heading-2">
                     ⏳ Inactivity Auto-Logout Settings (All Roles)
                   </h3>
                   <p
-                    style={{
-                      margin: "2px 0 0",
-                      fontSize: 12,
-                      color: "#64748b",
-                    }}
+                    className="s8-text-2"
                   >
                     Logs out inactive users (Agent, TL, Supervisor, Admin) after
                     the configured idle time. Reports Large Screen Keep-Alive
@@ -786,15 +674,7 @@ export default function AccountSetupSection({
                   </p>
                 </div>
                 <span
-                  style={{
-                    padding: "4px 10px",
-                    borderRadius: 999,
-                    background: "#fef2f2",
-                    border: "1px solid #fecaca",
-                    color: "#991b1b",
-                    fontSize: 12,
-                    fontWeight: 700,
-                  }}
+                  className="s8-card-7"
                 >
                   Forced Inactivity Logouts:{" "}
                   {inactivityStats.total_forced_logouts} (
@@ -803,39 +683,21 @@ export default function AccountSetupSection({
               </div>
 
               <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                  gap: 14,
-                }}
+                className="s8-grid"
               >
                 <div
-                  style={{
-                    padding: 12,
-                    borderRadius: 8,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "grid",
-                    gap: 8,
-                  }}
+                  className="s8-card-8"
                 >
-                  <strong style={{ fontSize: 13 }}>
+                  <strong className="s8-strong">
                     1. Default Inactivity Timeout (Admin Level)
                   </strong>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <div className="s8-row-4">
                     <select
                       value={tenantTimeoutMins}
                       onChange={(e) =>
                         setTenantTimeoutMins(Number(e.target.value))
                       }
-                      style={{
-                        padding: "7px 10px",
-                        borderRadius: 7,
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        fontSize: 13,
-                        flex: 1,
-                      }}
+                      className="s8-control"
                     >
                       {TIMEOUT_OPTIONS.map((m) => (
                         <option key={m} value={m}>
@@ -847,16 +709,7 @@ export default function AccountSetupSection({
                       type="button"
                       disabled={savingTimeout}
                       onClick={handleSaveTenantTimeout}
-                      style={{
-                        padding: "7px 14px",
-                        borderRadius: 7,
-                        border: "1px solid #1d4ed8",
-                        background: "#1d4ed8",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: 12.5,
-                        cursor: savingTimeout ? "not-allowed" : "pointer",
-                      }}
+                      className={`s8-btn-3${savingTimeout ? " s8-btn-3-on" : ""}`}
                     >
                       {savingTimeout ? "Saving..." : "Save Default"}
                     </button>
@@ -864,25 +717,13 @@ export default function AccountSetupSection({
                 </div>
 
                 <div
-                  style={{
-                    padding: 12,
-                    borderRadius: 8,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "grid",
-                    gap: 8,
-                  }}
+                  className="s8-card-8"
                 >
-                  <strong style={{ fontSize: 13 }}>
+                  <strong className="s8-strong">
                     2. Individual User Override (Optional)
                   </strong>
                   <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                    }}
+                    className="s8-row-5"
                   >
                     <select
                       value={selectedUserIdForTimeout}
@@ -898,15 +739,7 @@ export default function AccountSetupSection({
                             : "default"
                         );
                       }}
-                      style={{
-                        padding: "7px 10px",
-                        borderRadius: 7,
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        fontSize: 12.5,
-                        flex: 1,
-                        minWidth: 150,
-                      }}
+                      className="s8-control-2"
                     >
                       {tenantScopedUsers.map((u) => (
                         <option key={u.id} value={u.id}>
@@ -918,13 +751,7 @@ export default function AccountSetupSection({
                     <select
                       value={selectedUserTimeoutVal}
                       onChange={(e) => setSelectedUserTimeoutVal(e.target.value)}
-                      style={{
-                        padding: "7px 10px",
-                        borderRadius: 7,
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        fontSize: 12.5,
-                      }}
+                      className="s8-control-3"
                     >
                       <option value="default">
                         Tenant Default ({tenantTimeoutMins}m)
@@ -940,16 +767,7 @@ export default function AccountSetupSection({
                       type="button"
                       disabled={savingTimeout || !selectedUserIdForTimeout}
                       onClick={handleSaveUserTimeout}
-                      style={{
-                        padding: "7px 12px",
-                        borderRadius: 7,
-                        border: "1px solid #0f766e",
-                        background: "#0d9488",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: 12.5,
-                        cursor: savingTimeout ? "not-allowed" : "pointer",
-                      }}
+                      className={`s8-btn-4${savingTimeout ? " s8-btn-4-on" : ""}`}
                     >
                       Apply
                     </button>
@@ -974,30 +792,17 @@ export default function AccountSetupSection({
 
       {activeSubTab === "activity_tracker" && (
         <div
-          style={{
-            padding: "16px 20px",
-            borderRadius: 12,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            display: "grid",
-            gap: 14,
-          }}
+          className="s8-card-2"
         >
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 10,
-            }}
+            className="s8-bar-4"
           >
             <div>
-              <h3 style={{ margin: 0, fontSize: 16, color: "#0f172a" }}>
+              <h3 className="s8-heading-3">
                 📋 Admin Activity Tracker
               </h3>
               <p
-                style={{ margin: "2px 0 0", fontSize: 12, color: "#64748b" }}
+                className="s8-text-2"
               >
                 Tracks campaign creation/archive/deletion, lead uploads/deletes,
                 disposition changes, timeout settings, and forced inactivity
@@ -1006,25 +811,20 @@ export default function AccountSetupSection({
             </div>
 
             <div
-              style={{
-                display: "flex",
-                gap: 8,
-                flexWrap: "wrap",
-                alignItems: "center",
-              }}
+              className="s8-row-5"
             >
-              <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+              <div className="s8-row-6">
                 <button
                   type="button"
                   onClick={() => setActivityDate(activityToday)}
-                  style={{ padding: "6px 9px", borderRadius: 7, border: "1px solid #cbd5e1", background: activityDate === activityToday ? "#1d4ed8" : "#f8fafc", color: activityDate === activityToday ? "#fff" : "#0f172a", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                  className={`s8-btn-5${activityDate === activityToday ? " s8-btn-5-on" : ""}`}
                 >
                   Today
                 </button>
                 <button
                   type="button"
                   onClick={() => setActivityDate(istYmdOf(1))}
-                  style={{ padding: "6px 9px", borderRadius: 7, border: "1px solid #cbd5e1", background: activityDate === istYmdOf(1) ? "#1d4ed8" : "#f8fafc", color: activityDate === istYmdOf(1) ? "#fff" : "#0f172a", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                  className={`s8-btn-5${activityDate === istYmdOf(1) ? " s8-btn-5-on" : ""}`}
                 >
                   Yesterday
                 </button>
@@ -1039,19 +839,13 @@ export default function AccountSetupSection({
                     setActivityDate(v > activityToday ? activityToday : v < activityOldest ? activityOldest : v);
                   }}
                   title="Pick any day within the last 7 days"
-                  style={{ padding: "5px 8px", borderRadius: 7, border: "1px solid #cbd5e1", background: "#fff", fontSize: 12.5 }}
+                  className="s8-control-4"
                 />
               </div>
               <select
                 value={activityCategory}
                 onChange={(e) => setActivityCategory(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 12.5,
-                }}
+                className="s8-control-5"
               >
                 <option value="all">All Categories</option>
                 <option value="campaign">Campaigns</option>
@@ -1064,16 +858,7 @@ export default function AccountSetupSection({
               <button
                 type="button"
                 onClick={loadActivityLogs}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 7,
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
+                className="s8-btn-6"
               >
                 Refresh Logs
               </button>
@@ -1081,56 +866,37 @@ export default function AccountSetupSection({
           </div>
 
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-              gap: 10,
-            }}
+            className="s8-grid-2"
           >
             <div
-              style={{
-                padding: 12,
-                borderRadius: 9,
-                border: "1px solid #fecaca",
-                background: "#fef2f2",
-              }}
+              className="s8-card-9"
             >
-              <div style={{ fontSize: 12, color: "#991b1b", fontWeight: 600 }}>
+              <div className="s8-text-3">
                 Forced Logouts (Idle + Kick-outs)
               </div>
-              <strong style={{ fontSize: 20, color: "#7f1d1d" }}>
+              <strong className="s8-text-4">
                 {inactivityStats.total_forced_logouts}
               </strong>
             </div>
 
             <div
-              style={{
-                padding: 12,
-                borderRadius: 9,
-                border: "1px solid #fed7aa",
-                background: "#fff7ed",
-              }}
+              className="s8-card-10"
             >
-              <div style={{ fontSize: 12, color: "#9a3412", fontWeight: 600 }}>
+              <div className="s8-text-5">
                 Distinct Users Logged Out
               </div>
-              <strong style={{ fontSize: 20, color: "#7c2d12" }}>
+              <strong className="s8-text-6">
                 {inactivityStats.unique_users_logged_out}
               </strong>
             </div>
 
             <div
-              style={{
-                padding: 12,
-                borderRadius: 9,
-                border: "1px solid #bfdbfe",
-                background: "#eff6ff",
-              }}
+              className="s8-card-11"
             >
-              <div style={{ fontSize: 12, color: "#1e40af", fontWeight: 600 }}>
+              <div className="s8-text-7">
                 Tracked Activities Shown
               </div>
-              <strong style={{ fontSize: 20, color: "#1e3a8a" }}>
+              <strong className="s8-text-8">
                 {activityLogs.length}
               </strong>
             </div>
@@ -1138,91 +904,54 @@ export default function AccountSetupSection({
 
           {activityError ? (
             <div
-              style={{
-                padding: 14,
-                borderRadius: 8,
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                fontSize: 13,
-                color: "#991b1b",
-                fontWeight: 600,
-              }}
+              className="s8-card-12"
             >
               {activityError}
             </div>
           ) : activityLoading ? (
-            <div style={{ fontSize: 13, color: "#64748b" }}>
+            <div className="s8-text-9">
               Loading activity logs...
             </div>
           ) : activityLogs.length === 0 ? (
             <div
-              style={{
-                padding: 16,
-                borderRadius: 8,
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                fontSize: 13,
-                color: "#64748b",
-              }}
+              className="s8-card-13"
             >
               No activity logs recorded yet for the selected filter.
             </div>
           ) : (
-            <div style={{ overflowX: "auto" }}>
+            <div className="s8-scroll">
               <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  fontSize: 12.5,
-                }}
+                className="s8-table"
               >
                 <thead>
-                  <tr style={{ background: "#f8fafc", textAlign: "left" }}>
+                  <tr className="s8-thead">
                     <th
-                      style={{
-                        padding: "8px 10px",
-                        borderBottom: "1px solid #e2e8f0",
-                      }}
+                      className="s8-cell"
                     >
                       Time
                     </th>
                     <th
-                      style={{
-                        padding: "8px 10px",
-                        borderBottom: "1px solid #e2e8f0",
-                      }}
+                      className="s8-cell"
                     >
                       Who (Actor)
                     </th>
                     <th
-                      style={{
-                        padding: "8px 10px",
-                        borderBottom: "1px solid #e2e8f0",
-                      }}
+                      className="s8-cell"
                     >
                       Role
                     </th>
                     <th
-                      style={{
-                        padding: "8px 10px",
-                        borderBottom: "1px solid #e2e8f0",
-                      }}
+                      className="s8-cell"
                     >
                       Action
                     </th>
                     <th
-                      style={{
-                        padding: "8px 10px",
-                        borderBottom: "1px solid #e2e8f0",
-                      }}
+                      className="s8-cell"
                     >
                       Item / Target
                     </th>
                     <th
-                      style={{
-                        padding: "8px 10px",
-                        borderBottom: "1px solid #e2e8f0",
-                      }}
+                      className="s8-cell"
                     >
                       Details
                     </th>
@@ -1232,57 +961,34 @@ export default function AccountSetupSection({
                   {activityLogs.map((log) => (
                     <tr key={log.id}>
                       <td
-                        style={{
-                          padding: "8px 10px",
-                          borderBottom: "1px solid #f1f5f9",
-                          whiteSpace: "nowrap",
-                        }}
+                        className="s8-cell-2"
                       >
                         {log.created_at
                           ? new Date(log.created_at).toLocaleString()
                           : "-"}
                       </td>
                       <td
-                        style={{
-                          padding: "8px 10px",
-                          borderBottom: "1px solid #f1f5f9",
-                          fontWeight: 600,
-                        }}
+                        className="s8-cell-3"
                       >
                         {log.actor_name || log.actor_email || "-"}
                       </td>
                       <td
-                        style={{
-                          padding: "8px 10px",
-                          borderBottom: "1px solid #f1f5f9",
-                        }}
+                        className="s8-cell-4"
                       >
                         {log.actor_role || "-"}
                       </td>
                       <td
-                        style={{
-                          padding: "8px 10px",
-                          borderBottom: "1px solid #f1f5f9",
-                          fontWeight: 700,
-                          color: "#1e3a8a",
-                        }}
+                        className="s8-cell-5"
                       >
                         {String(log.action || "").replace(/_/g, " ")}
                       </td>
                       <td
-                        style={{
-                          padding: "8px 10px",
-                          borderBottom: "1px solid #f1f5f9",
-                        }}
+                        className="s8-cell-4"
                       >
                         {log.entity_name || log.entity_id || "-"}
                       </td>
                       <td
-                        style={{
-                          padding: "8px 10px",
-                          borderBottom: "1px solid #f1f5f9",
-                          color: "#475569",
-                        }}
+                        className="s8-cell-6"
                       >
                         {formatLogDetails(log.details)}
                       </td>
