@@ -1,0 +1,96 @@
+import { NextResponse } from "next/server";
+import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
+
+export const dynamic = "force-dynamic";
+
+const TYPES = new Set(["call", "sms", "whatsapp", "email"]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const s = (v, max) => String(v ?? "").slice(0, max);
+
+// POST /api/device-actions  { action_type, lead_id?, project_id?, phone?, payload? }
+// Laptop -> the agent's own linked Android phone. For leads the phone number (and email) is resolved
+// SERVER-SIDE from the lead, so a laptop never needs to know it when hide_phone_numbers is on.
+export async function POST(req) {
+  try {
+    const supabase = getServiceSupabase();
+    if (!supabase) return json({ error: "Server not configured." }, 500);
+    const caller = await getCallerProfile(req, supabase); // web login only
+    if (caller?.error || !caller?.profile) return json({ error: caller?.error || "Unauthorized" }, caller?.status || 401);
+    const { user, profile } = caller;
+    const tenantId = profile.tenant_id ? String(profile.tenant_id) : "";
+    if (!tenantId) return json({ error: "No company is linked to this account." }, 403);
+
+    const body = await req.json().catch(() => ({}));
+    const actionType = String(body.action_type || "").trim().toLowerCase();
+    if (!TYPES.has(actionType)) return json({ error: "action_type must be call, sms, whatsapp or email." }, 400);
+
+    const inPayload = body.payload && typeof body.payload === "object" && !Array.isArray(body.payload) ? body.payload : {};
+    const payload = {
+      ...(inPayload.message != null ? { message: s(inPayload.message, 4000) } : {}),
+      ...(inPayload.subject != null ? { subject: s(inPayload.subject, 300) } : {}),
+      ...(inPayload.body != null ? { body: s(inPayload.body, 10000) } : {}),
+      ...(inPayload.template_id != null ? { template_id: s(inPayload.template_id, 64) } : {}),
+    };
+
+    // Resolve the lead (same tenant, visible to this user) and its campaign's privacy setting.
+    let lead = null;
+    let project = null;
+    const leadId = String(body.lead_id || "").trim();
+    if (leadId) {
+      if (!UUID_RE.test(leadId)) return json({ error: "Invalid lead_id." }, 400);
+      const scope = await resolveLeadScope(supabase, user.id, profile.role, tenantId);
+      const { data } = await applyLeadScope(
+        supabase.from("leads").select("*").eq("tenant_id", tenantId).eq("id", leadId), scope).maybeSingle();
+      if (!data) return json({ error: "Lead not found." }, 404);
+      lead = data;
+      if (lead.project_id) {
+        const { data: p } = await supabase.from("projects").select("id,name,hide_phone_numbers")
+          .eq("tenant_id", tenantId).eq("id", lead.project_id).maybeSingle();
+        project = p;
+      }
+    }
+    const hide = Boolean(project?.hide_phone_numbers);
+
+    let phone = null;
+    if (actionType === "email") {
+      const to = lead?.email || s(inPayload.to, 200).trim();
+      if (!to || !to.includes("@")) return json({ error: "No email address available for this action." }, 400);
+      payload.to = to;
+    } else {
+      // Lead given: the server's number always wins over anything the client sent.
+      const raw = lead ? lead.phone : body.phone;
+      phone = String(raw || "").replace(/[^\d+]/g, "").slice(0, 20);
+      if (phone.replace(/\D/g, "").length < 7) return json({ error: "A valid phone number is required." }, 400);
+    }
+
+    // Target: this agent's most recently used, non-revoked linked phone.
+    const { data: devices } = await supabase
+      .from("mobile_devices").select("id,last_used_at,created_at")
+      .eq("user_id", String(user.id)).is("revoked_at", null)
+      .order("last_used_at", { ascending: false, nullsFirst: false }).limit(1);
+    const device = devices?.[0];
+    if (!device) return json({ error: "No active mobile device is linked to your account. Sign in on your Android phone first." }, 409);
+
+    const { data: row, error } = await supabase
+      .from("device_actions")
+      .insert({
+        tenant_id: tenantId, user_id: user.id, action_type: actionType,
+        lead_id: lead ? String(lead.id) : null,
+        project_id: lead?.project_id ? String(lead.project_id) : body.project_id ? s(body.project_id, 64) : null,
+        phone,
+        payload: { ...payload, target_device_id: String(device.id), phone_hidden: hide },
+        source_device_type: "web", target_device_type: "mobile",
+        source_device_id: body.source_device_id ? s(body.source_device_id, 100) : null,
+        status: "pending",
+      })
+      .select("id,action_type,status,expires_at,created_at")
+      .single();
+    if (error) return json({ error: error.message }, 400);
+
+    return json({ ok: true, action: row, device_id: device.id, phone_hidden: hide }, 201);
+  } catch (err) {
+    return json({ error: err?.message || "Could not dispatch action." }, 500);
+  }
+}
