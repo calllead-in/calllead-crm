@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getMobileCaller } from "@/lib/mobileAuth";
 import { resolveLeadScope, applyLeadScope, teamUserIds } from "@/lib/leadScope";
+import { syncAndroidCalls, summarize, MAX_BATCH } from "@/lib/androidCallSync";
 
 export const dynamic = "force-dynamic";
 
@@ -101,7 +102,22 @@ export async function POST(req) {
       return NextResponse.json({ ok: true });
     }
 
-    // ---- register ----
+    // ---- NEW: CRM-strict sync. Single call (android_call_id) or batch (calls: [...]) ----
+    // Non-CRM numbers are ignored (never stored). incoming_missed is auto-saved with
+    // disposition "Incoming Call Missed". Duplicates are prevented by (tenant_id, agent_id, android_call_id).
+    const batch = Array.isArray(body.calls) ? body.calls : body.android_call_id ? [body] : null;
+    if (batch) {
+      if (!batch.length) return NextResponse.json({ ok: true, results: [], saved: 0, updated: 0, ignored: 0, errors: 0 });
+      if (batch.length > MAX_BATCH) {
+        return NextResponse.json({ error: `Send at most ${MAX_BATCH} calls per request.` }, { status: 413 });
+      }
+      const out = await syncAndroidCalls(supabase, { user, profile }, batch);
+      if (out.error) return NextResponse.json({ error: out.error }, { status: out.status || 400 });
+      const one = !Array.isArray(body.calls) ? out.results[0] : null;
+      return NextResponse.json({ ok: true, ...summarize(out.results), results: out.results, ...(one ? { result: one } : {}) });
+    }
+
+    // ---- legacy register (older installed app versions) ----
     const deviceCallId = String(body.device_call_id || "").trim();
     const digits = String(body.phone || "").replace(/\D/g, "");
     if (!deviceCallId || deviceCallId.length > 128 || digits.length < 5) {
