@@ -91,93 +91,36 @@ export default function DialerActiveCallCard({
     );
   }
 
-  function renderChannelButtons(targetKey, targetPhone, tokensForRow, compact = false) {
+  function renderChannelButtons(targetKey, targetPhone, tokensForRow) {
     const isThisOpen = openComposer?.targetKey === targetKey;
-    const pad = compact ? "5px 10px" : "6px 12px";
-    const fontSize = compact ? 12 : 12.5;
-
+    const pressed = (ch) => Boolean(isThisOpen && openComposer.channel === ch);
     return (
       <>
         {targetPhone && (
           <button
             type="button"
-            onClick={() =>
-              toggleRowComposer(targetKey, "whatsapp", targetPhone, tokensForRow)
-            }
-            style={{
-              padding: pad,
-              borderRadius: 7,
-              border: "1px solid #86efac",
-              background:
-                isThisOpen && openComposer.channel === "whatsapp"
-                  ? "#16a34a"
-                  : "#f0fdf4",
-              color:
-                isThisOpen && openComposer.channel === "whatsapp"
-                  ? "#ffffff"
-                  : "#166534",
-              fontWeight: 700,
-              fontSize,
-              cursor: "pointer",
-            }}
+            className="pc-ch pc-ch--wa"
+            aria-pressed={pressed("whatsapp")}
+            onClick={() => toggleRowComposer(targetKey, "whatsapp", targetPhone, tokensForRow)}
           >
             WhatsApp
           </button>
         )}
-
         {targetPhone && (
           <button
             type="button"
-            onClick={() =>
-              toggleRowComposer(targetKey, "sms", targetPhone, tokensForRow)
-            }
-            style={{
-              padding: pad,
-              borderRadius: 7,
-              border: "1px solid #93c5fd",
-              background:
-                isThisOpen && openComposer.channel === "sms"
-                  ? "#2563eb"
-                  : "#eff6ff",
-              color:
-                isThisOpen && openComposer.channel === "sms"
-                  ? "#ffffff"
-                  : "#1e40af",
-              fontWeight: 700,
-              fontSize,
-              cursor: "pointer",
-            }}
+            className="pc-ch pc-ch--sms"
+            aria-pressed={pressed("sms")}
+            onClick={() => toggleRowComposer(targetKey, "sms", targetPhone, tokensForRow)}
           >
             SMS
           </button>
         )}
-
         <button
           type="button"
-          onClick={() =>
-            toggleRowComposer(
-              targetKey,
-              "email",
-              targetPhone || "",
-              tokensForRow
-            )
-          }
-          style={{
-            padding: pad,
-            borderRadius: 7,
-            border: "1px solid #c4b5fd",
-            background:
-              isThisOpen && openComposer.channel === "email"
-                ? "#7c3aed"
-                : "#f5f3ff",
-            color:
-              isThisOpen && openComposer.channel === "email"
-                ? "#ffffff"
-                : "#5b21b6",
-            fontWeight: 700,
-            fontSize,
-            cursor: "pointer",
-          }}
+          className="pc-ch pc-ch--email"
+          aria-pressed={pressed("email")}
+          onClick={() => toggleRowComposer(targetKey, "email", targetPhone || "", tokensForRow)}
         >
           Email
         </button>
@@ -194,284 +137,125 @@ export default function DialerActiveCallCard({
     phone_number: primaryPhoneVal,
   };
 
+  const composerFor = (key) =>
+    openComposer?.targetKey === key && (
+      <UnifiedChannelComposerBox
+        channel={openComposer.channel}
+        phone={openComposer.phone}
+        email={currentEmail}
+        customerName={customerDisplay}
+        hidePhone={hidePhone}
+        waTemplates={waTemplates}
+        smsTemplates={smsTemplates}
+        emailTemplates={emailTemplates}
+        mergeTokens={openComposer.mergeTokens}
+        onClose={() => setOpenComposer(null)}
+        onNotify={onNotify}
+      />
+    );
+
+  const inputType = (t) => (t === "number" ? "number" : t === "date" ? "date" : "text");
+  const shown = (p) => (hidePhone ? maskPhone(p) : p);
+
   return (
-    <section style={{ display: "grid", gap: 14 }}>
-      <div
-        style={{
-          padding: "10px 14px",
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#f8fafc",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 10,
-          flexWrap: "wrap",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-            fontSize: 13,
-          }}
-        >
+    <section className="dl-session">
+      <div className="dl-bar">
+        <div className="dl-bar-info">
           <strong>
-            Active Calling Session · Lead {Math.min(queueIndex + 1, queueLeads.length)}{" "}
-            of {queueLeads.length}
+            Active Calling Session · Lead {Math.min(queueIndex + 1, queueLeads.length)} of{" "}
+            {queueLeads.length}
           </strong>
           {campaignNameForLead && (
-            <span style={{ color: "#475569" }}>Campaign: {campaignNameForLead}</span>
+            <span className="dl-bar-meta">Campaign: {campaignNameForLead}</span>
           )}
           <span
-            style={{
-              padding: "2px 9px",
-              borderRadius: 999,
-              fontSize: 11.5,
-              fontWeight: 700,
-              background: badge.bg,
-              color: badge.color,
-              border: `1px solid ${badge.border}`,
-            }}
+            className="dl-chip"
+            style={{ background: badge.bg, color: badge.color, borderColor: badge.border }}
           >
             {badge.label}
           </span>
           {isAgent && !currentLead.assigned_to && (
-            <span
-              style={{
-                padding: "2px 9px",
-                borderRadius: 999,
-                fontSize: 11.5,
-                fontWeight: 700,
-                background: "#fef3c7",
-                color: "#92400e",
-                border: "1px solid #fcd34d",
-              }}
-            >
-              Unassigned (Allocates on Save)
-            </span>
+            <span className="pc-tag pc-tag--fu">Unassigned (Allocates on Save)</span>
           )}
           {form.callStartedAt && (
-            <span
-              style={{
-                padding: "2px 9px",
-                borderRadius: 999,
-                fontSize: 11.5,
-                fontWeight: 700,
-                background: "#dcfce7",
-                color: "#166534",
-                border: "1px solid #4ade80",
-              }}
-            >
+            <span className="dl-timer" role="timer">
               ● {formatDurationClock(liveSeconds)}
             </span>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={onCancelWorkspace}
-          style={{
-            padding: "6px 12px",
-            borderRadius: 7,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            color: "#0f172a",
-            fontWeight: 600,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
+        <button type="button" className="cp-btn" disabled={savingCall} onClick={onCancelWorkspace}>
           Back to Queue
         </button>
       </div>
 
-      <div
-        style={{
-          padding: 18,
-          border: "1px solid #cbd5e1",
-          borderRadius: 12,
-          background: "#ffffff",
-          display: "grid",
-          gap: 16,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#0f172a" }}>
-            {customerDisplay}
-          </h3>
-
+      <div className="dl-card" aria-busy={savingCall}>
+        <div className="dl-name-row">
+          <h3 className="dl-name">{customerDisplay}</h3>
           <button
             type="button"
+            className="cp-btn"
+            aria-expanded={prospectDetailsOpen}
             onClick={onToggleProspectDetails}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #86efac",
-              background: prospectDetailsOpen ? "#dcfce7" : "#f0fdf4",
-              color: "#166534",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
           >
-            {prospectDetailsOpen
-              ? "Hide Prospect Details ▲"
-              : "Show Prospect Details ▼"}
+            {prospectDetailsOpen ? "Hide Prospect Details ▲" : "Show Prospect Details ▼"}
           </button>
         </div>
 
         {prospectDetailsOpen && (
-          <div
-            style={{
-              border: "1px solid #bbf7d0",
-              borderRadius: 8,
-              overflow: "hidden",
-              background: "#ffffff",
-            }}
-          >
-            <div
-              style={{
-                padding: "8px 14px",
-                background: "#dcfce7",
-                color: "#166534",
-                fontWeight: 700,
-                fontSize: 13,
-              }}
-            >
-              Prospect details
-            </div>
-
-            <div style={{ padding: 14, display: "grid", gap: 10, fontSize: 13 }}>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "150px 1fr",
-                  alignItems: "center",
-                  gap: 10,
-                }}
-              >
-                <strong style={{ color: "#334155" }}>Name</strong>
+          <div className="dl-details">
+            <div className="dl-details-title">Prospect details</div>
+            <div className="dl-details-body">
+              <div className="dl-kv">
+                <strong>Name</strong>
                 {editingName ? (
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
+                  <div className="dl-kv-val">
                     <input
+                      className="cp-input"
                       type="text"
+                      aria-label="Name"
                       value={leadNameVal}
                       onChange={(e) => onLeadNameChange?.(e.target.value)}
-                      style={{
-                        padding: "5px 8px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        minWidth: 200,
-                      }}
                     />
-                    <button
-                      type="button"
-                      onClick={() => onSetEditingName?.(false)}
-                      style={{
-                        padding: "4px 10px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        background: "#f8fafc",
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
-                    >
+                    <button type="button" className="cp-btn ss-btn-sm" onClick={() => onSetEditingName?.(false)}>
                       Done
                     </button>
                   </div>
                 ) : (
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
+                  <div className="dl-kv-val">
                     <span>{customerDisplay || "—"}</span>
-                    <button
-                      type="button"
-                      onClick={() => onSetEditingName?.(true)}
-                      style={{
-                        padding: "2px 8px",
-                        borderRadius: 5,
-                        border: "1px solid #cbd5e1",
-                        background: "#f8fafc",
-                        color: "#0f766e",
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
+                    <button type="button" className="dl-link" onClick={() => onSetEditingName?.(true)}>
                       edit
                     </button>
                   </div>
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Campaign</strong>
+              <div className="dl-kv">
+                <strong>Campaign</strong>
                 <span>{campaignNameForLead || "—"}</span>
               </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Source</strong>
+              <div className="dl-kv">
+                <strong>Source</strong>
                 <span>
-                  {currentLead.source ||
-                    getLeadFieldValue(currentLead, "source") ||
-                    "manual"}
+                  {currentLead.source || getLeadFieldValue(currentLead, "source") || "manual"}
                 </span>
               </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Upload Type</strong>
+              <div className="dl-kv">
+                <strong>Upload Type</strong>
                 <span>
-                  {currentLead.upload_type ||
-                    getLeadFieldValue(currentLead, "upload_type") ||
-                    "Manual"}
+                  {currentLead.upload_type || getLeadFieldValue(currentLead, "upload_type") || "Manual"}
                 </span>
               </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 10 }}>
-                <strong style={{ color: "#334155" }}>Created At</strong>
+              <div className="dl-kv">
+                <strong>Created At</strong>
                 <span>
-                  {currentLead.created_at
-                    ? new Date(currentLead.created_at).toLocaleString()
-                    : "—"}
+                  {currentLead.created_at ? new Date(currentLead.created_at).toLocaleString() : "—"}
                 </span>
               </div>
 
               {displayedCustomFields.length > 0 && (
                 <>
-                  <div
-                    style={{
-                      borderTop: "1px solid #e2e8f0",
-                      paddingTop: 8,
-                      fontWeight: 700,
-                      color: "#334155",
-                      fontSize: 12.5,
-                    }}
-                  >
-                    Custom Fields
-                  </div>
+                  <div className="dl-sec-title">Custom Fields</div>
                   {displayedCustomFields.map((cf) => {
                     const key = cf.field_key;
                     const editable = cf.is_editable !== false;
@@ -481,72 +265,30 @@ export default function DialerActiveCallCard({
                         ? customFieldEdits[key]
                         : getLeadFieldValue(currentLead, key);
                     const isPhoneField =
-                      key === "phone" ||
-                      String(cf.label || "").toLowerCase().includes("phone");
+                      key === "phone" || String(cf.label || "").toLowerCase().includes("phone");
 
                     return (
-                      <div
-                        key={cf.id || key}
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "150px 1fr",
-                          alignItems: "center",
-                          gap: 10,
-                        }}
-                      >
-                        <strong style={{ color: "#334155" }}>{cf.label || key}</strong>
+                      <div key={cf.id || key} className="dl-kv">
+                        <strong>{cf.label || key}</strong>
                         {isEditingThis && !(hidePhone && isPhoneField) ? (
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: 8,
-                              alignItems: "center",
-                              flexWrap: "wrap",
-                            }}
-                          >
+                          <div className="dl-kv-val">
                             <input
-                              type={
-                                cf.field_type === "number"
-                                  ? "number"
-                                  : cf.field_type === "date"
-                                  ? "date"
-                                  : "text"
-                              }
+                              className="cp-input"
+                              type={inputType(cf.field_type)}
+                              aria-label={cf.label || key}
                               value={currentVal}
-                              onChange={(e) =>
-                                onCustomFieldChange?.(key, e.target.value)
-                              }
-                              style={{
-                                padding: "5px 8px",
-                                borderRadius: 6,
-                                border: "1px solid #cbd5e1",
-                                minWidth: 180,
-                              }}
+                              onChange={(e) => onCustomFieldChange?.(key, e.target.value)}
                             />
                             <button
                               type="button"
+                              className="cp-btn ss-btn-sm"
                               onClick={() => onToggleEditingField?.(key, false)}
-                              style={{
-                                padding: "4px 10px",
-                                borderRadius: 6,
-                                border: "1px solid #cbd5e1",
-                                background: "#f8fafc",
-                                fontSize: 12,
-                                cursor: "pointer",
-                              }}
                             >
                               Done
                             </button>
                           </div>
                         ) : (
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: 10,
-                              alignItems: "center",
-                              flexWrap: "wrap",
-                            }}
-                          >
+                          <div className="dl-kv-val">
                             <span>
                               {currentVal !== ""
                                 ? hidePhone && isPhoneField
@@ -557,17 +299,8 @@ export default function DialerActiveCallCard({
                             {editable && !(hidePhone && isPhoneField) && (
                               <button
                                 type="button"
+                                className="dl-link"
                                 onClick={() => onToggleEditingField?.(key, true)}
-                                style={{
-                                  padding: "2px 8px",
-                                  borderRadius: 5,
-                                  border: "1px solid #cbd5e1",
-                                  background: "#f8fafc",
-                                  color: "#0f766e",
-                                  fontSize: 11.5,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                }}
                               >
                                 edit
                               </button>
@@ -583,80 +316,41 @@ export default function DialerActiveCallCard({
           </div>
         )}
 
-        <div style={{ display: "grid", gap: 6 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
-          >
-            <strong style={{ fontSize: 13.5, color: "#0f172a" }}>History</strong>
-            <span style={{ fontSize: 12, color: "#64748b" }}>
+        <div className="dl-sec">
+          <div className="dl-sec-head">
+            <strong className="dl-sec-title">History</strong>
+            <span className="ss-hint">
               {leadHistory.length} total interaction(s) · showing latest{" "}
-              {Math.min(leadHistory.length, 5)} (click to expand)
+              {Math.min(leadHistory.length, 5)} (tap to expand)
             </span>
           </div>
 
           {leadHistory.length > 0 ? (
-            <div style={{ display: "grid", gap: 6 }}>
+            <div className="dl-hist">
               {leadHistory.slice(0, 5).map((item) => {
                 const isOpen = Boolean(expandedHistoryIds[item.id]);
                 const tsLabel = item.timestamp
                   ? new Date(item.timestamp).toLocaleString()
                   : "Recent interaction";
                 return (
-                  <div
-                    key={item.id}
-                    style={{
-                      borderRadius: 7,
-                      border: "1px solid #bae6fd",
-                      background: "#f0f9ff",
-                      overflow: "hidden",
-                    }}
-                  >
+                  <div key={item.id} className="dl-hist-item">
                     <button
                       type="button"
+                      className="dl-hist-btn"
+                      aria-expanded={isOpen}
                       onClick={() => onToggleHistoryItem?.(item.id)}
-                      style={{
-                        width: "100%",
-                        padding: "8px 12px",
-                        background: "transparent",
-                        border: "none",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        color: "#0369a1",
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
                     >
                       <span>
                         {tsLabel} · <strong>{item.disposition}</strong>
-                        {item.secondaryDisposition
-                          ? ` (${item.secondaryDisposition})`
-                          : ""}
+                        {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""}
                       </span>
                       <span>{isOpen ? "Hide ▲" : "Details ▼"}</span>
                     </button>
                     {isOpen && (
-                      <div
-                        style={{
-                          padding: "8px 12px",
-                          borderTop: "1px solid #bae6fd",
-                          background: "#ffffff",
-                          fontSize: 12,
-                          color: "#334155",
-                        }}
-                      >
+                      <div className="dl-hist-body">
                         <strong>Disposition:</strong> {item.disposition || "—"}
-                        {item.secondaryDisposition
-                          ? ` (${item.secondaryDisposition})`
-                          : ""}{" "}
-                        | <strong>Remark:</strong> {item.comment || "—"} |{" "}
+                        {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""} |{" "}
+                        <strong>Remark:</strong> {item.comment || "—"} |{" "}
                         <strong>Duration:</strong> {item.duration || "—"}
                       </div>
                     )}
@@ -665,127 +359,50 @@ export default function DialerActiveCallCard({
               })}
             </div>
           ) : (
-            <div
-              style={{
-                padding: "10px 14px",
-                borderRadius: 7,
-                border: "1px solid #bae6fd",
-                background: "#f0f9ff",
-                color: "#0369a1",
-                fontSize: 12.5,
-              }}
-            >
-              No previous call history for this prospect.
-            </div>
+            <div className="ss-note ss-note--empty">No previous call history for this prospect.</div>
           )}
         </div>
 
-        <div style={{ display: "grid", gap: 8 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
-          >
-            <strong style={{ fontSize: 13.5, color: "#0f172a" }}>
-              Call, WhatsApp, SMS &amp; Email
-            </strong>
-            <button
-              type="button"
-              onClick={onToggleAddingPhone}
-              style={{
-                padding: "4px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#0f172a",
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
+        <div className="dl-sec">
+          <div className="dl-sec-head">
+            <strong className="dl-sec-title">Call, WhatsApp, SMS &amp; Email</strong>
+            <button type="button" className="cp-btn ss-btn-sm" onClick={onToggleAddingPhone}>
               + Add Another Number
             </button>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              flexWrap: "wrap",
-            }}
-          >
+          <div className="dl-phone">
             {canEditPrimaryPhone && editingPrimaryPhone ? (
               <>
                 <input
+                  className="cp-input"
                   type="tel"
+                  inputMode="tel"
+                  aria-label="Primary phone"
                   value={primaryPhoneVal}
                   onChange={(e) => onPrimaryPhoneChange?.(e.target.value)}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                  }}
                 />
-                <button
-                  type="button"
-                  onClick={() => onSetEditingPrimaryPhone?.(false)}
-                  style={{
-                    padding: "5px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    background: "#f8fafc",
-                    fontSize: 12,
-                    cursor: "pointer",
-                  }}
-                >
+                <button type="button" className="cp-btn ss-btn-sm" onClick={() => onSetEditingPrimaryPhone?.(false)}>
                   Done
                 </button>
               </>
             ) : (
               <>
-                <span style={{ fontSize: 13.5, fontWeight: 600, color: "#0f172a" }}>
-                  {hidePhone ? maskPhone(primaryPhoneVal) : primaryPhoneVal}
-                </span>
-                {primaryPhoneVal && (
-                  <button
-                    type="button"
-                    onClick={(e) => onLocalCallClick?.(primaryPhoneVal, e)}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: 7,
-                      border: "1px solid #15803d",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      fontSize: 12.5,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Call {hidePhone ? maskPhone(primaryPhoneVal) : primaryPhoneVal}
-                  </button>
-                )}
-
-                {renderChannelButtons("primary", primaryPhoneVal, primaryTokens, false)}
-
+                <span className="dl-phone-num">{shown(primaryPhoneVal)}</span>
+                <div className="dl-acts dl-acts--start">
+                  {primaryPhoneVal && (
+                    <button
+                      type="button"
+                      className="cp-btn dl-call"
+                      onClick={(e) => onLocalCallClick?.(primaryPhoneVal, e)}
+                    >
+                      Call {shown(primaryPhoneVal)}
+                    </button>
+                  )}
+                  {renderChannelButtons("primary", primaryPhoneVal, primaryTokens)}
+                </div>
                 {canEditPrimaryPhone && (
-                  <button
-                    type="button"
-                    onClick={() => onSetEditingPrimaryPhone?.(true)}
-                    style={{
-                      padding: "4px 9px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      background: "#f8fafc",
-                      color: "#0f766e",
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
-                  >
+                  <button type="button" className="dl-link" onClick={() => onSetEditingPrimaryPhone?.(true)}>
                     edit number
                   </button>
                 )}
@@ -793,21 +410,7 @@ export default function DialerActiveCallCard({
             )}
           </div>
 
-          {openComposer?.targetKey === "primary" && (
-            <UnifiedChannelComposerBox
-              channel={openComposer.channel}
-              phone={openComposer.phone}
-              email={currentEmail}
-              customerName={customerDisplay}
-              hidePhone={hidePhone}
-              waTemplates={waTemplates}
-              smsTemplates={smsTemplates}
-              emailTemplates={emailTemplates}
-              mergeTokens={openComposer.mergeTokens}
-              onClose={() => setOpenComposer(null)}
-              onNotify={onNotify}
-            />
-          )}
+          {composerFor("primary")}
 
           {extraNumbers.map((altPhone, altIdx) => {
             const altKey = `alt-${altIdx}`;
@@ -817,91 +420,42 @@ export default function DialerActiveCallCard({
               mobile: altPhone,
               phone_number: altPhone,
             };
-
             return (
               <Fragment key={altPhone}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span style={{ fontSize: 13, color: "#334155" }}>
-                    {hidePhone ? maskPhone(altPhone) : altPhone}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => onLocalCallClick?.(altPhone, e)}
-                    style={{
-                      padding: "5px 11px",
-                      borderRadius: 7,
-                      border: "1px solid #15803d",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Call {hidePhone ? maskPhone(altPhone) : altPhone}
-                  </button>
-                  {renderChannelButtons(altKey, altPhone, altTokens, true)}
+                <div className="dl-phone dl-phone--alt">
+                  <span className="dl-phone-num">{shown(altPhone)}</span>
+                  <div className="dl-acts dl-acts--start">
+                    <button
+                      type="button"
+                      className="cp-btn dl-call"
+                      onClick={(e) => onLocalCallClick?.(altPhone, e)}
+                    >
+                      Call {shown(altPhone)}
+                    </button>
+                    {renderChannelButtons(altKey, altPhone, altTokens)}
+                  </div>
                 </div>
-
-                {openComposer?.targetKey === altKey && (
-                  <UnifiedChannelComposerBox
-                    channel={openComposer.channel}
-                    phone={openComposer.phone}
-                    email={currentEmail}
-                    customerName={customerDisplay}
-                    hidePhone={hidePhone}
-                    waTemplates={waTemplates}
-                    smsTemplates={smsTemplates}
-                    emailTemplates={emailTemplates}
-                    mergeTokens={openComposer.mergeTokens}
-                    onClose={() => setOpenComposer(null)}
-                    onNotify={onNotify}
-                  />
-                )}
+                {composerFor(altKey)}
               </Fragment>
             );
           })}
 
           {addingPhone && (
-            <div
-              style={{
-                display: "flex",
-                gap: 8,
-                alignItems: "center",
-                flexWrap: "wrap",
-              }}
-            >
+            <div className="dl-phone">
               <input
+                className="cp-input"
                 type="tel"
+                inputMode="tel"
                 placeholder="Enter additional phone number"
+                aria-label="Additional phone number"
                 value={newExtraPhoneVal}
                 onChange={(e) => onNewExtraPhoneChange?.(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                }}
               />
               <button
                 type="button"
+                className="cp-btn cp-btn--primary ss-btn-sm"
+                disabled={!newExtraPhoneVal.trim()}
                 onClick={onAddExtraPhone}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #047857",
-                  background: "#059669",
-                  color: "#ffffff",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
               >
                 Add
               </button>
@@ -909,37 +463,25 @@ export default function DialerActiveCallCard({
           )}
 
           {callPlacedLocal && (
-            <div style={{ fontSize: 12, color: "#15803d", fontWeight: 600 }}>
-              Dialing {hidePhone ? maskPhone(form.phone) : form.phone} (
-              {formatDurationClock(liveSeconds)})
+            <div className="dl-dialing" role="status">
+              Dialing {shown(form.phone)} ({formatDurationClock(liveSeconds)})
             </div>
           )}
         </div>
 
-        <div style={{ display: "grid", gap: 8 }}>
-          <strong style={{ fontSize: 13.5, color: "#0f172a" }}>
-            Disposition ({campaignNameForLead || "Campaign"})
-          </strong>
+        <div className="dl-sec">
+          <strong className="dl-sec-title">Disposition ({campaignNameForLead || "Campaign"})</strong>
           {loadingConfig && campaignDispositions.length === 0 ? (
-            <div style={{ fontSize: 12.5, color: "#64748b" }}>
+            <div className="ss-note ss-note--empty" role="status">
+              <span className="ss-spin" aria-hidden="true" style={{ display: "inline-block", marginRight: 8 }} />
               Loading dispositions for {campaignNameForLead || "campaign"}...
             </div>
           ) : campaignDispositions.length > 0 ? (
-            <div style={{ display: "grid", gap: 6 }}>
+            <div className="dl-choices" role="radiogroup" aria-label="Disposition">
               {campaignDispositions.map((disp) => {
                 const isChecked = form.disposition === disp.name;
                 return (
-                  <label
-                    key={disp.id || disp.name}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      fontSize: 13,
-                      color: "#0f172a",
-                      cursor: "pointer",
-                    }}
-                  >
+                  <label key={disp.id || disp.name} className={`dl-choice${isChecked ? " dl-choice--on" : ""}`}>
                     <input
                       type="radio"
                       name="dialer_disposition_choice"
@@ -952,34 +494,18 @@ export default function DialerActiveCallCard({
               })}
             </div>
           ) : (
-            <div style={{ fontSize: 12.5, color: "#64748b" }}>
+            <div className="ss-note ss-note--empty">
               No dispositions configured for {campaignNameForLead || "campaign"}.
             </div>
           )}
 
           {secondaryDispositionOptions.length > 0 && (
-            <label
-              style={{
-                marginTop: 4,
-                maxWidth: 320,
-                fontSize: 12.5,
-                fontWeight: 700,
-                color: "#334155",
-                display: "grid",
-                gap: 4,
-              }}
-            >
+            <label className="dl-label">
               <span>Secondary Disposition ({form.disposition})</span>
               <select
+                className="cp-select"
                 value={selectedSecondaryDisposition}
                 onChange={(e) => onSecondaryDispositionChange?.(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 13,
-                }}
               >
                 {secondaryDispositionOptions.map((secOpt) => (
                   <option key={secOpt} value={secOpt}>
@@ -992,36 +518,18 @@ export default function DialerActiveCallCard({
         </div>
 
         {showFollowUpInput && (
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              border: "1px solid #fcd34d",
-              background: "#fffbeb",
-              display: "grid",
-              gap: 8,
-              maxWidth: 420,
-            }}
-          >
-            <label style={{ fontSize: 12.5, fontWeight: 700, color: "#92400e" }}>
+          <div className="dl-fu">
+            <label className="dl-label">
               Future Follow-Up Date &amp; Time *
               <input
+                className="cp-input"
                 type="datetime-local"
                 min={minFollowUpInput}
                 value={form.follow_up_at}
                 onChange={(e) => onFollowUpChange?.(e.target.value)}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  marginTop: 5,
-                  padding: "7px 9px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                }}
               />
             </label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="dl-quick">
               {[
                 { label: "+5m", hrs: 5 / 60 },
                 { label: "+15m", hrs: 15 / 60 },
@@ -1031,19 +539,7 @@ export default function DialerActiveCallCard({
                 { label: "+2d", hrs: 48 },
                 { label: "+3d", hrs: 72 },
               ].map(({ label, hrs }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => onQuickFollowUpOffset?.(hrs)}
-                  style={{
-                    padding: "3px 8px",
-                    borderRadius: 5,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    fontSize: 11.5,
-                    cursor: "pointer",
-                  }}
-                >
+                <button key={label} type="button" onClick={() => onQuickFollowUpOffset?.(hrs)}>
                   {label}
                 </button>
               ))}
@@ -1052,54 +548,23 @@ export default function DialerActiveCallCard({
         )}
 
         {matchedForms.length > 0 && (
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              display: "grid",
-              gap: 10,
-            }}
-          >
-            <strong style={{ fontSize: 13, color: "#0f172a" }}>Form</strong>
+          <div className="dl-sec">
+            <strong className="dl-sec-title">Form</strong>
             {matchedForms.map((fm) => (
-              <div key={fm.id} style={{ display: "grid", gap: 8 }}>
-                <div
-                  style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}
-                >
-                  {fm.name}
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                    gap: 10,
-                  }}
-                >
+              <div key={fm.id} className="dl-form">
+                <div className="dl-form-name">{fm.name}</div>
+                <div className="dl-form-grid">
                   {(fm.fields || []).map((ff) => {
                     const fieldKey = ff.key || ff.name || ff.label;
                     const val = dynamicFormValues[fieldKey] ?? "";
                     if (ff.field_type === "select") {
                       return (
-                        <label
-                          key={fieldKey}
-                          style={{ fontSize: 12, fontWeight: 600 }}
-                        >
+                        <label key={fieldKey} className="dl-label">
                           {ff.label || fieldKey}
                           <select
+                            className="cp-select"
                             value={val}
-                            onChange={(e) =>
-                              onDynamicFormValueChange?.(fieldKey, e.target.value)
-                            }
-                            style={{
-                              width: "100%",
-                              marginTop: 4,
-                              padding: "6px 8px",
-                              borderRadius: 6,
-                              border: "1px solid #cbd5e1",
-                              background: "#ffffff",
-                            }}
+                            onChange={(e) => onDynamicFormValueChange?.(fieldKey, e.target.value)}
                           >
                             <option value="">-- Select --</option>
                             {(ff.options || []).map((opt) => (
@@ -1113,32 +578,17 @@ export default function DialerActiveCallCard({
                     }
                     if (ff.field_type === "radio") {
                       return (
-                        <div
-                          key={fieldKey}
-                          style={{ fontSize: 12, fontWeight: 600 }}
-                        >
+                        <div key={fieldKey} className="dl-form-wide" role="radiogroup" aria-label={ff.label || fieldKey}>
                           <div>{ff.label || fieldKey}</div>
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: 10,
-                              flexWrap: "wrap",
-                              marginTop: 4,
-                            }}
-                          >
+                          <div className="dl-radios">
                             {(ff.options || []).map((opt) => (
-                              <label
-                                key={opt}
-                                style={{ fontWeight: 400, cursor: "pointer" }}
-                              >
+                              <label key={opt}>
                                 <input
                                   type="radio"
                                   name={`dialer_form_${fm.id}_${fieldKey}`}
                                   checked={val === opt}
-                                  onChange={() =>
-                                    onDynamicFormValueChange?.(fieldKey, opt)
-                                  }
-                                />{" "}
+                                  onChange={() => onDynamicFormValueChange?.(fieldKey, opt)}
+                                />
                                 {opt}
                               </label>
                             ))}
@@ -1147,32 +597,13 @@ export default function DialerActiveCallCard({
                       );
                     }
                     return (
-                      <label
-                        key={fieldKey}
-                        style={{ fontSize: 12, fontWeight: 600 }}
-                      >
+                      <label key={fieldKey} className="dl-label">
                         {ff.label || fieldKey}
                         <input
-                          type={
-                            ff.field_type === "number"
-                              ? "number"
-                              : ff.field_type === "date"
-                              ? "date"
-                              : "text"
-                          }
+                          className="cp-input"
+                          type={inputType(ff.field_type)}
                           value={val}
-                          onChange={(e) =>
-                            onDynamicFormValueChange?.(fieldKey, e.target.value)
-                          }
-                          style={{
-                            width: "100%",
-                            marginTop: 4,
-                            padding: "6px 8px",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            boxSizing: "border-box",
-                          }}
+                          onChange={(e) => onDynamicFormValueChange?.(fieldKey, e.target.value)}
                         />
                       </label>
                     );
@@ -1183,98 +614,41 @@ export default function DialerActiveCallCard({
           </div>
         )}
 
-        <div style={{ display: "grid", gap: 6 }}>
-          <strong style={{ fontSize: 13.5, color: "#0f172a" }}>Remark</strong>
+        <label className="dl-label">
+          <strong className="dl-sec-title">Remark</strong>
           <input
+            className="cp-input"
             type="text"
             placeholder="Enter call remark..."
             value={form.notes}
             onChange={(e) => onNotesChange?.(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "8px 11px",
-              borderRadius: 7,
-              border: "1px solid #cbd5e1",
-              fontSize: 13,
-            }}
           />
-        </div>
+        </label>
 
         {validationError && (
-          <div
-            role="alert"
-            style={{
-              padding: "8px 12px",
-              borderRadius: 7,
-              border: "1px solid #fca5a5",
-              background: "#fef2f2",
-              color: "#b91c1c",
-              fontSize: 12.5,
-              fontWeight: 700,
-            }}
-          >
+          <div className="dl-error" role="alert">
             {validationError}
           </div>
         )}
 
-        <div
-          style={{
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-            alignItems: "center",
-          }}
-        >
+        <div className="dl-actions">
           <button
             type="button"
+            className="cp-btn cp-btn--primary"
             disabled={savingCall}
             onClick={() => onSaveCall?.({ moveToNext: true })}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 7,
-              border: "1px solid #15803d",
-              background: "#16a34a",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: savingCall ? "not-allowed" : "pointer",
-            }}
           >
             {savingCall ? "Saving..." : "Save & Next Call"}
           </button>
-
           <button
             type="button"
+            className="cp-btn"
             disabled={savingCall}
             onClick={() => onSaveCall?.({ moveToNext: false })}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 7,
-              border: "1px solid #0284c7",
-              background: "#0ea5e9",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: savingCall ? "not-allowed" : "pointer",
-            }}
           >
             Save &amp; Stop
           </button>
-
-          <button
-            type="button"
-            onClick={onCancelWorkspace}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 7,
-              border: "1px solid #ea580c",
-              background: "#f97316",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12.5,
-              cursor: "pointer",
-            }}
-          >
+          <button type="button" className="cp-btn" disabled={savingCall} onClick={onCancelWorkspace}>
             Cancel
           </button>
         </div>
