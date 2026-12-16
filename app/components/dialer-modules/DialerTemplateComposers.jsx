@@ -166,35 +166,23 @@ export function UnifiedChannelComposerBox({
     onClose?.();
   }
 
-  const palette =
+  const meta =
     channel === "whatsapp"
       ? {
-          border: "#86efac",
-          bg: "#f0fdf4",
-          title: "#166534",
-          btnBg: "#16a34a",
-          btnBorder: "#15803d",
+          cls: "dl-composer--wa",
           btnLabel: "Open WhatsApp",
           heading: `WhatsApp Template (${activeTemplates.length})`,
         }
       : channel === "sms"
       ? {
-          border: "#93c5fd",
-          bg: "#eff6ff",
-          title: "#1e40af",
-          btnBg: "#2563eb",
-          btnBorder: "#1d4ed8",
+          cls: "dl-composer--sms",
           btnLabel: "Open Mobile SMS",
           heading: `Mobile SMS Template (${activeTemplates.length}) · ${
             hidePhone ? maskPhone(phone) : phone
           }`,
         }
       : {
-          border: "#c4b5fd",
-          bg: "#f5f3ff",
-          title: "#5b21b6",
-          btnBg: "#7c3aed",
-          btnBorder: "#6d28d9",
+          cls: "dl-composer--email",
           btnLabel: "Open Email App",
           heading: `Email Template (${activeTemplates.length})${
             customerName ? ` · ${customerName}` : ""
@@ -202,58 +190,20 @@ export function UnifiedChannelComposerBox({
         };
 
   return (
-    <div
-      style={{
-        marginTop: 6,
-        padding: 12,
-        borderRadius: 8,
-        border: `1px solid ${palette.border}`,
-        background: palette.bg,
-        display: "grid",
-        gap: 8,
-        maxWidth: 500,
-        textAlign: "left",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
-        <strong style={{ fontSize: 12.5, color: palette.title }}>
-          {palette.heading}
-        </strong>
-        <button
-          type="button"
-          onClick={onClose}
-          style={{
-            border: "none",
-            background: "transparent",
-            color: "#475569",
-            fontWeight: 700,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
+    <div className={`dl-composer ${meta.cls}`}>
+      <div className="dl-composer-head">
+        <strong className="dl-composer-title">{meta.heading}</strong>
+        <button type="button" className="dl-x" aria-label="Close" onClick={onClose}>
           ✕
         </button>
       </div>
 
-      <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+      <label className="dl-field">
         <span>Select Template</span>
         <select
+          className="cp-select"
           value={selectedTplId}
           onChange={(e) => handleSelectTemplate(e.target.value)}
-          style={{
-            padding: "6px 8px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-          }}
         >
           {activeTemplates.length > 0 ? (
             activeTemplates.map((tpl, i) => {
@@ -270,93 +220,51 @@ export function UnifiedChannelComposerBox({
         </select>
       </label>
 
+      {activeTemplates.length === 0 && (
+        <div className="ss-hint">No templates for this channel yet. You can type a custom message.</div>
+      )}
+
       {channel === "email" && (
         <>
           <input
+            className="cp-input"
             type="email"
+            inputMode="email"
             placeholder="Recipient email address..."
+            aria-label="Recipient email"
             value={recipientEmail}
             onChange={(e) => setRecipientEmail(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "6px 8px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-              boxSizing: "border-box",
-            }}
           />
           <input
+            className="cp-input"
             type="text"
             placeholder="Subject..."
+            aria-label="Subject"
             value={subjectText}
             onChange={(e) => setSubjectText(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "6px 8px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              fontSize: 12.5,
-              boxSizing: "border-box",
-            }}
           />
         </>
       )}
 
-      <label style={{ display: "grid", gap: 4, fontSize: 12, fontWeight: 600 }}>
+      <label className="dl-field">
         <span>Message Preview</span>
         <textarea
-          rows={3}
+          className="ss-textarea"
+          rows={4}
           value={bodyDirty ? bodyText : applyMergeTokens(bodyText, mergeTokens)}
           onChange={(e) => {
             setBodyDirty(true);
             setBodyText(e.target.value);
           }}
-          style={{
-            width: "100%",
-            padding: "6px 8px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            fontSize: 12.5,
-            boxSizing: "border-box",
-          }}
         />
       </label>
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-        <button
-          type="button"
-          onClick={onClose}
-          style={{
-            padding: "4px 10px",
-            borderRadius: 6,
-            border: "1px solid #cbd5e1",
-            background: "#ffffff",
-            color: "#334155",
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
+      <div className="dl-composer-actions">
+        <button type="button" className="cp-btn" onClick={onClose}>
           Cancel
         </button>
-        <button
-          type="button"
-          onClick={handleOpenChannelApp}
-          style={{
-            padding: "5px 12px",
-            borderRadius: 6,
-            border: `1px solid ${palette.btnBorder}`,
-            background: palette.btnBg,
-            color: "#ffffff",
-            fontWeight: 700,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
-          {palette.btnLabel}
+        <button type="button" className="cp-btn dl-send" onClick={handleOpenChannelApp}>
+          {meta.btnLabel}
         </button>
       </div>
     </div>
