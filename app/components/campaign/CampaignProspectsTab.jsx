@@ -117,26 +117,6 @@ function normalizeDbLog(row) {
   };
 }
 
-const fieldLabelStyle = {
-  display: "grid",
-  gap: 5,
-  fontSize: 12,
-  fontWeight: 700,
-  color: "#334155",
-};
-
-const fieldInputStyle = {
-  width: "100%",
-  padding: "9px 11px",
-  borderRadius: 8,
-  border: "1px solid #cbd5e1",
-  background: "#f8fafc",
-  color: "#0f172a",
-  fontSize: 13,
-  fontWeight: 500,
-  boxSizing: "border-box",
-};
-
 export default function CampaignProspectsTab({
   session,
   profile,
@@ -1135,26 +1115,16 @@ export default function CampaignProspectsTab({
   })();
 
   return (
-    <div style={{ display: "grid", gap: 14 }}>
+    <div className="cpt-stack-14">
       <div
-        style={{
-          padding: 12,
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
+        className="cpt-bar"
       >
-        <label style={{ fontSize: 12, fontWeight: 700 }}>
+        <label className="cpt-label-sm">
           Lead Action:{" "}
           <select
             value={prospectMode}
             onChange={(e) => setProspectMode(e.target.value)}
-            style={{ padding: "6px 10px", borderRadius: 7, fontWeight: 600 }}
+            className="cpt-select-bar"
           >
             <option value="add_new">Add New</option>
             <option value="upload_csv">Upload CSV</option>
@@ -1165,51 +1135,31 @@ export default function CampaignProspectsTab({
 
       {prospectMode === "add_new" && (
         <div
-          style={{
-            padding: 20,
-            border: "1px solid #cbd5e1",
-            borderRadius: 12,
-            background: "#ffffff",
-            display: "grid",
-            gap: 16,
-            maxWidth: 820,
-          }}
+          className="cpt-card-form"
         >
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "baseline",
-              flexWrap: "wrap",
-              gap: 8,
-              paddingBottom: 12,
-              borderBottom: "1px solid #e2e8f0",
-            }}
+            className="cpt-card-head"
           >
             <div>
-              <h4 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0f172a" }}>
+              <h4 className="cpt-title-md">
                 Add New Prospect — {campaign.name}
               </h4>
-              <div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>
+              <div className="cpt-sub">
                 Enter prospect contact details and optional campaign fields below.
               </div>
             </div>
-            <span style={{ fontSize: 11, color: "#64748b" }}>
-              <strong style={{ color: "#dc2626" }}>*</strong> Required fields
+            <span className="cpt-muted-sm">
+              <strong className="cpt-req">*</strong> Required fields
             </span>
           </div>
 
-          <form onSubmit={handleAddSingle} style={{ display: "grid", gap: 16 }}>
+          <form onSubmit={handleAddSingle} className="cpt-form">
             <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 14,
-              }}
+              className="cpt-form-grid"
             >
-              <label style={fieldLabelStyle}>
+              <label className="cpt-label">
                 <span>
-                  Name <span style={{ color: "#dc2626" }}>*</span>
+                  Name <span className="cpt-req">*</span>
                 </span>
                 <input
                   type="text"
@@ -1217,13 +1167,13 @@ export default function CampaignProspectsTab({
                   value={leadForm.name}
                   onChange={(e) => setLeadForm((f) => ({ ...f, name: e.target.value }))}
                   required
-                  style={fieldInputStyle}
+                  className="cpt-input"
                 />
               </label>
 
-              <label style={fieldLabelStyle}>
+              <label className="cpt-label">
                 <span>
-                  Phone Number (10 digits) <span style={{ color: "#dc2626" }}>*</span>
+                  Phone Number (10 digits) <span className="cpt-req">*</span>
                 </span>
                 <input
                   type="tel"
@@ -1231,27 +1181,27 @@ export default function CampaignProspectsTab({
                   value={leadForm.phone}
                   onChange={(e) => setLeadForm((f) => ({ ...f, phone: e.target.value }))}
                   required
-                  style={fieldInputStyle}
+                  className="cpt-input"
                 />
               </label>
 
-              <label style={fieldLabelStyle}>
+              <label className="cpt-label">
                 <span>Email</span>
                 <input
                   type="email"
                   placeholder="name@example.com"
                   value={leadForm.email}
                   onChange={(e) => setLeadForm((f) => ({ ...f, email: e.target.value }))}
-                  style={fieldInputStyle}
+                  className="cpt-input"
                 />
               </label>
 
-              <label style={fieldLabelStyle}>
+              <label className="cpt-label">
                 <span>Assigned To</span>
                 <select
                   value={leadForm.assigned_to}
                   onChange={(e) => setLeadForm((f) => ({ ...f, assigned_to: e.target.value }))}
-                  style={fieldInputStyle}
+                  className="cpt-input"
                 >
                   <option value="">Unassigned Pool</option>
                   {teamUsers
@@ -1269,7 +1219,7 @@ export default function CampaignProspectsTab({
               </label>
 
               {(callFields || []).map((cf) => (
-                <label key={cf.id || cf.field_key} style={fieldLabelStyle}>
+                <label key={cf.id || cf.field_key} className="cpt-label">
                   <span>{cf.label}</span>
                   <input
                     type="text"
@@ -1283,49 +1233,29 @@ export default function CampaignProspectsTab({
                         custom_fields: { ...f.custom_fields, [cf.field_key]: val },
                       }));
                     }}
-                    style={{
-                      ...fieldInputStyle,
-                      ...(cf.is_editable === false
-                        ? { background: "#f1f5f9", color: "#94a3b8", cursor: "not-allowed" }
-                        : {}),
-                    }}
+                    className="cpt-input"
                   />
                 </label>
               ))}
             </div>
 
-            <label style={fieldLabelStyle}>
+            <label className="cpt-label">
               <span>Notes</span>
               <textarea
                 rows={3}
                 placeholder="Add context, call notes, or remarks..."
                 value={leadForm.notes}
                 onChange={(e) => setLeadForm((f) => ({ ...f, notes: e.target.value }))}
-                style={{ ...fieldInputStyle, resize: "vertical" }}
+                className="cpt-input"
               />
             </label>
 
             <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 10,
-                paddingTop: 6,
-                borderTop: "1px solid #f1f5f9",
-              }}
+              className="cpt-form-actions"
             >
               <button
                 type="submit"
-                style={{
-                  padding: "9px 18px",
-                  borderRadius: 8,
-                  border: "1px solid #15803d",
-                  background: "#16a34a",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
+                className="cpt-btn-save"
               >
                 Save Prospect
               </button>
@@ -1335,40 +1265,27 @@ export default function CampaignProspectsTab({
       )}
 
       {prospectMode === "upload_csv" && (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div className="cpt-stack-16">
           <div
-            style={{
-              padding: 16,
-              border: "1px solid #cbd5e1",
-              borderRadius: 10,
-              background: "#ffffff",
-              display: "grid",
-              gap: 12,
-            }}
+            className="cpt-panel"
           >
             <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 10,
-              }}
+              className="cpt-row"
             >
               <div>
-                <h4 style={{ margin: 0 }}>Import Prospects — {campaign.name}</h4>
-                <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                <h4 className="cpt-h">Import Prospects — {campaign.name}</h4>
+                <div className="cpt-sub-2">
                   Validates 10-digit phone numbers and unique parameter to classify Created, Updated,
                   No Change, or Error rows.
                 </div>
               </div>
 
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
+              <label className="cpt-label-sm">
                 Unique Key:{" "}
                 <select
                   value={uniqueFieldKey}
                   onChange={(e) => setUniqueFieldKey(e.target.value)}
-                  style={{ padding: "5px 9px", borderRadius: 6, fontWeight: 600 }}
+                  className="cpt-select-sm"
                 >
                   {uniqueKeyOptions.map((opt) => (
                     <option key={opt.key} value={opt.key}>
@@ -1379,12 +1296,12 @@ export default function CampaignProspectsTab({
               </label>
             </div>
 
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+            <div className="cpt-row-2">
               <input type="file" accept=".csv,text/csv" onChange={handleCsvFileChange} />
               <button
                 type="button"
                 onClick={handleDownloadSampleWithUserId}
-                style={{ padding: "6px 10px", borderRadius: 6, fontSize: 12, cursor: "pointer" }}
+                className="cpt-btn-plain"
               >
                 Download Sample CSV
               </button>
@@ -1393,14 +1310,9 @@ export default function CampaignProspectsTab({
             {csvHeaders.length > 0 && (
               <form
                 onSubmit={handleImportCsv}
-                style={{
-                  paddingTop: 10,
-                  borderTop: "1px solid #e2e8f0",
-                  display: "grid",
-                  gap: 10,
-                }}
+                className="cpt-section"
               >
-                <div style={{ fontSize: 13, fontWeight: 700 }}>
+                <div className="cpt-strong-sm">
                   Column Mapping — {activeFileName} ({csvRawRows.length} rows)
                 </div>
 
@@ -1409,23 +1321,14 @@ export default function CampaignProspectsTab({
                   return (
                     <div
                       key={h}
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        fontSize: 12,
-                      }}
+                      className="cpt-row-sm"
                     >
-                      <code style={{ minWidth: 140 }}>{h}</code>
+                      <code className="cpt-code">{h}</code>
                       <span>→</span>
                       <select
                         value={entry.target}
-                        style={
-                          mappingIssues[h]
-                            ? { border: "2px solid #dc2626", borderRadius: 4 }
-                            : undefined
-                        }
+                        aria-invalid={mappingIssues[h] ? true : undefined}
+                              className="cpt-map-select"
                         onChange={(e) =>
                           setColumnMapping((prev) => ({
                             ...prev,
@@ -1447,7 +1350,7 @@ export default function CampaignProspectsTab({
                         <option value="ignore">Ignore</option>
                       </select>
                       {mappingIssues[h] && (
-                        <span style={{ color: "#b91c1c", fontWeight: 600 }}>
+                        <span className="cpt-req-2">
                           ⚠ {mappingIssues[h]}
                         </span>
                       )}
@@ -1461,48 +1364,26 @@ export default function CampaignProspectsTab({
                               [h]: { ...entry, newFieldName: e.target.value },
                             }))
                           }
-                          style={{
-                            padding: "4px 8px",
-                            borderRadius: 6,
-                            border: mappingIssues[h]
-                              ? "2px solid #dc2626"
-                              : "1px solid #cbd5e1",
-                          }}
+                          className="cpt-input"
                         />
                       )}
                     </div>
                   );
                 })}
 
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                <div className="cpt-row-mt">
                   <button
                     type="submit"
                     disabled={importingRows || hasMappingIssues}
                     title={hasMappingIssues ? "Fix the highlighted column mapping first" : undefined}
-                    style={{
-                      padding: "7px 14px",
-                      borderRadius: 6,
-                      border: "1px solid #15803d",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
+                    className="cpt-btn-green"
                   >
                     {importingRows ? "Uploading..." : "Upload"}
                   </button>
                   <button
                     type="button"
                     onClick={handleCancelStagedUpload}
-                    style={{
-                      padding: "7px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
+                    className="cpt-btn-white"
                   >
                     Cancel
                   </button>
@@ -1515,27 +1396,14 @@ export default function CampaignProspectsTab({
             (selectedLog.status === "Imported" ||
               selectedLog.status === "Partially Imported") && (
             <div
-              style={{
-                padding: 16,
-                border: "1px solid #cbd5e1",
-                borderRadius: 10,
-                background: "#ffffff",
-                display: "grid",
-                gap: 12,
-              }}
+              className="cpt-panel"
             >
               <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  flexWrap: "wrap",
-                  gap: 12,
-                }}
+                className="cpt-row-top"
               >
                 <div>
-                  <h4 style={{ margin: 0 }}>Import Summary — {selectedLog.fileName}</h4>
-                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                  <h4 className="cpt-h">Import Summary — {selectedLog.fileName}</h4>
+                  <div className="cpt-sub-2">
                     Uploaded by <strong>{selectedLog.uploadedByName}</strong> (
                     <code>{selectedLog.uploadedByRole}</code>) · Unique key:{" "}
                     <code>{selectedLog.uniqueKey || "phone"}</code>
@@ -1546,16 +1414,7 @@ export default function CampaignProspectsTab({
                   <button
                     type="button"
                     onClick={handleDownloadFailedRowsCsv}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: 7,
-                      border: "1px solid #b91c1c",
-                      background: "#dc2626",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
+                    className="cpt-btn-danger"
                   >
                     ⬇ Download Selected Failed CSV (
                     {selectedErrorRowNums.length > 0
@@ -1567,37 +1426,25 @@ export default function CampaignProspectsTab({
               </div>
 
               <div
-                style={{
-                  display: "flex",
-                  gap: 16,
-                  flexWrap: "wrap",
-                  fontSize: 13,
-                  fontWeight: 600,
-                }}
+                className="cpt-stats"
               >
                 <span>Total: {selectedLog.summary?.total ?? 0}</span>
-                <span style={{ color: "#15803d" }}>
+                <span className="cpt-ok">
                   Created: {selectedLog.summary?.created ?? 0}
                 </span>
-                <span style={{ color: "#1d4ed8" }}>
+                <span className="cpt-info">
                   Updated: {selectedLog.summary?.updated ?? 0}
                 </span>
-                <span style={{ color: "#b91c1c" }}>
+                <span className="cpt-bad">
                   Errors: {selectedLog.summary?.errors ?? 0}
                 </span>
-                <span style={{ color: "#475569" }}>
+                <span className="cpt-neutral">
                   No Change: {selectedLog.summary?.noChange ?? 0}
                 </span>
               </div>
 
               <div
-                style={{
-                  display: "flex",
-                  gap: 10,
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  fontSize: 12,
-                }}
+                className="cpt-row-sm-2"
               >
                 <select
                   value={logRowFilter}
@@ -1611,7 +1458,7 @@ export default function CampaignProspectsTab({
                     Errors / not imported only ({errorRowsInSelectedLog.length})
                   </option>
                 </select>
-                <span style={{ color: "#64748b" }}>
+                <span className="cpt-muted">
                   Showing{" "}
                   {filteredLogRows.length === 0
                     ? 0
@@ -1642,14 +1489,15 @@ export default function CampaignProspectsTab({
                 </button>
               </div>
 
+              <div className="cpt-table-wrap">
               <table
                 border="1"
                 cellPadding="7"
-                style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}
+                className="cpt-table cpt-table-sm"
               >
                 <thead>
-                  <tr style={{ background: "#f8fafc", textAlign: "left" }}>
-                    <th style={{ width: 32 }}>Pick</th>
+                  <tr className="cpt-thead">
+                    <th className="cpt-pick">Pick</th>
                     <th>#</th>
                     <th>Name</th>
                     <th>Phone</th>
@@ -1663,7 +1511,7 @@ export default function CampaignProspectsTab({
                     const isErr = r.status === "Error";
                     return (
                       <tr key={r.rowNumber}>
-                        <td style={{ textAlign: "center" }}>
+                        <td data-label="Pick" className="cpt-center">
                           {isErr ? (
                             <input
                               type="checkbox"
@@ -1680,57 +1528,57 @@ export default function CampaignProspectsTab({
                             "—"
                           )}
                         </td>
-                        <td>{r.rowNumber}</td>
-                        <td>{r.name || "—"}</td>
-                        <td>{r.phone || "—"}</td>
-                        <td>{r.email || "—"}</td>
-                        <td>
+                        <td data-label="#">{r.rowNumber}</td>
+                        <td data-label="Name">{r.name || "—"}</td>
+                        <td data-label="Phone">{r.phone || "—"}</td>
+                        <td data-label="Email">{r.email || "—"}</td>
+                        <td data-label="Status">
                           <strong>{r.status}</strong>
                         </td>
-                        <td style={{ color: isErr ? "#b91c1c" : "#64748b" }}>
+                        <td data-label="Error Reason" className={isErr ? "cpt-cell-error" : "cpt-muted"}>
                           {r.errorReason || "—"}
                         </td>
                       </tr>
                     );
                   })}
+                  {pagedLogRows.length === 0 && (
+                    <tr>
+                      <td className="cpt-empty" colSpan="7">No rows match this filter.</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
           <div
-            style={{
-              padding: 16,
-              border: "1px solid #cbd5e1",
-              borderRadius: 10,
-              background: "#ffffff",
-              display: "grid",
-              gap: 10,
-            }}
+            className="cpt-panel-2"
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h4 style={{ margin: 0 }}>Previous Imports</h4>
+            <div className="cpt-row-head">
+              <h4 className="cpt-h">Previous Imports</h4>
               <button
                 type="button"
                 disabled={loadingLogs}
                 onClick={loadImportLogsFromDb}
-                style={{ padding: "5px 10px", borderRadius: 6, fontSize: 12, cursor: "pointer" }}
+                className="cpt-btn-plain-2"
               >
                 {loadingLogs ? "Loading..." : "Refresh History"}
               </button>
             </div>
-            <div style={{ fontSize: 12, color: "#64748b" }}>
+            <div className="cpt-muted-2">
               Displaying <strong>{importLogs.length}</strong> prospect upload(s) for{" "}
               <strong>{campaign.name}</strong> across all campaign staff.
             </div>
 
+            <div className="cpt-table-wrap">
             <table
               border="1"
               cellPadding="8"
-              style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
+              className="cpt-table"
             >
               <thead>
-                <tr style={{ background: "#f8fafc", textAlign: "left" }}>
+                <tr className="cpt-thead">
                   <th>File</th>
                   <th>Uploaded By</th>
                   <th>Created</th>
@@ -1752,31 +1600,23 @@ export default function CampaignProspectsTab({
                       : entry.status;
                   return (
                     <tr key={entry.id}>
-                      <td>
+                      <td data-label="File">
                         <button
                           type="button"
                           onClick={() => handleSelectPreviousImport(entry)}
-                          style={{
-                            background: "transparent",
-                            border: "none",
-                            padding: 0,
-                            color: "#047857",
-                            fontWeight: 700,
-                            textDecoration: "underline",
-                            cursor: "pointer",
-                          }}
+                          className="cpt-link"
                         >
                           {entry.fileName}
                         </button>
                       </td>
-                      <td>
+                      <td data-label="Uploaded By">
                         <strong>{entry.uploadedByName}</strong>{" "}
-                        <span style={{ fontSize: 11, color: "#64748b" }}>
+                        <span className="cpt-muted-sm">
                           ({entry.uploadedByRole})
                         </span>
                       </td>
-                      <td>{new Date(entry.createdAt).toLocaleString()}</td>
-                      <td>
+                      <td data-label="Created">{new Date(entry.createdAt).toLocaleString()}</td>
+                      <td data-label="Summary">
                         {isProcessing
                           ? `Importing… ${entry.summary?.processed ?? 0} / ${
                               entry.summary?.to_send ?? entry.summary?.total ?? 0
@@ -1795,28 +1635,9 @@ export default function CampaignProspectsTab({
                             } | No Change ${entry.summary?.noChange ?? 0}`
                           : `${entry.rawRows?.length ?? 0} row(s) awaiting mapping`}
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <span
-                          style={{
-                            padding: "2px 8px",
-                            borderRadius: 6,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: isImported
-                              ? "#dcfce7"
-                              : isProcessing
-                              ? "#dbeafe"
-                              : isPartial
-                              ? "#fee2e2"
-                              : "#fef3c7",
-                            color: isImported
-                              ? "#166534"
-                              : isProcessing
-                              ? "#1e40af"
-                              : isPartial
-                              ? "#991b1b"
-                              : "#92400e",
-                          }}
+                          className={`cpt-badge${isImported ? " is-ok" : isProcessing ? " is-busy" : isPartial ? " is-bad" : ""}`}
                         >
                           {statusLabel}
                         </span>
@@ -1824,37 +1645,18 @@ export default function CampaignProspectsTab({
                           <button
                             type="button"
                             onClick={() => handleStopImport(entry)}
-                            style={{
-                              marginLeft: 8,
-                              padding: "3px 9px",
-                              borderRadius: 6,
-                              border: "1px solid #fca5a5",
-                              background: "#ffffff",
-                              color: "#b91c1c",
-                              fontWeight: 700,
-                              fontSize: 11,
-                              cursor: "pointer",
-                            }}
+                            className="cpt-btn-stop"
                           >
                             Stop
                           </button>
                         )}
                       </td>
                       {canDeleteImportLog && (
-                        <td>
+                        <td data-label="Action">
                           <button
                             type="button"
                             onClick={() => handleDeleteImportLog(entry.id)}
-                            style={{
-                              padding: "4px 9px",
-                              borderRadius: 6,
-                              border: "1px solid #fecaca",
-                              background: "#fef2f2",
-                              color: "#b91c1c",
-                              fontWeight: 600,
-                              fontSize: 12,
-                              cursor: "pointer",
-                            }}
+                            className="cpt-btn-del"
                           >
                             Delete
                           </button>
@@ -1865,65 +1667,39 @@ export default function CampaignProspectsTab({
                 })}
                 {importLogs.length === 0 && (
                   <tr>
-                    <td colSpan={canDeleteImportLog ? "6" : "5"} style={{ color: "#64748b" }}>
+                    <td className="cpt-empty" colSpan={canDeleteImportLog ? "6" : "5"}>
                       No previous CSV uploads recorded in the database for this campaign yet.
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
 
       {prospectMode === "api" && (
         <div
-          style={{
-            padding: 14,
-            border: "1px solid #cbd5e1",
-            borderRadius: 10,
-            background: "#ffffff",
-            display: "grid",
-            gap: 10,
-            maxWidth: 680,
-          }}
+          className="cpt-panel-narrow"
         >
           <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 8,
-            }}
+            className="cpt-row-head-2"
           >
-            <h4 style={{ margin: 0 }}>API Ingest — {campaign.name}</h4>
+            <h4 className="cpt-h">API Ingest — {campaign.name}</h4>
           </div>
-          <div style={{ fontSize: 12, color: "#64748b" }}>
+          <div className="cpt-muted-2">
             Send leads directly from your external tool or system via POST.{" "}
             <code>user_id</code> is optional per lead; sample uses this campaign&apos;s member IDs.
           </div>
           <div
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              alignItems: "center",
-              fontSize: 12,
-            }}
+            className="cpt-row-sm-3"
           >
             <code>POST {campaignIngestUrl}</code>
             <button
               type="button"
               onClick={() => handleCopy(curlCommand, "POST cURL command")}
-              style={{
-                padding: "4px 10px",
-                borderRadius: 6,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
+              className="cpt-btn-blue"
             >
               📋 Copy cURL (POST)
             </button>
@@ -1935,13 +1711,7 @@ export default function CampaignProspectsTab({
               setApiPayloadCustomized(true);
               setApiSamplePayload(e.target.value);
             }}
-            style={{
-              padding: 8,
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              fontFamily: "monospace",
-              fontSize: 12,
-            }}
+            className="cpt-textarea"
           />
         </div>
       )}
