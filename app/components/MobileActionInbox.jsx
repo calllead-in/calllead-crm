@@ -102,6 +102,10 @@ export default function MobileActionInbox({ userId }) {
     setCards((prev) => prev.filter((c) => c.id !== a.id));
     if (!url) return report(a.id, "failed", "Unsupported action");
     report(a.id, "completed");
+    // Calls from the laptop open the phone's dialer with the number filled in, like SMS / WhatsApp open their apps.
+    if (a.action_type === "call" && typeof window.S2CApp?.dial === "function") {
+      try { window.S2CApp.dial(String(a.phone || "")); return; } catch {}
+    }
     window.location.href = url;
   }
 
