@@ -19,22 +19,15 @@ export async function GET(req) {
     const caller = await getCallerProfile(req, supabase);
     if (caller?.error || !caller?.profile) return json({ error: caller?.error || "Unauthorized" }, caller?.status || 401);
     const uid = String(caller.user.id);
-    const sessionCutoff = new Date(Date.now() - 3 * 60_000).toISOString();
-    const deviceCutoff = new Date(Date.now() - 10 * 60_000).toISOString();
-
-    const [sess, devs] = await Promise.all([
-      supabase.from("user_sessions").select("last_seen_at")
-        .eq("user_id", uid).eq("device_type", "mobile").is("revoked_at", null)
-        .gte("last_seen_at", sessionCutoff).order("last_seen_at", { ascending: false }).limit(1),
-      supabase.from("mobile_devices").select("last_used_at,last_seen_at")
-        .eq("user_id", uid).is("revoked_at", null)
-        .or(`last_seen_at.gte.${deviceCutoff},last_used_at.gte.${deviceCutoff}`).limit(1),
-    ]);
-    const lastSession = sess?.data?.[0]?.last_seen_at || null;
-    const d = devs?.data?.[0];
-    const lastDevice = d?.last_seen_at || d?.last_used_at || null;
-    const last = [lastSession, lastDevice].filter(Boolean).sort().pop() || null;
-    return json({ ok: true, mobile_online: Boolean(lastSession || lastDevice), last_seen_at: last });
+    // The Android app is the portal inside a WebView; while it is open it heartbeats every ~45 s into
+    // user_session_logs with device_type = "mobile". Anything older than 3 minutes counts as offline.
+    const cutoff = new Date(Date.now() - 3 * 60_000).toISOString();
+    const { data: rows } = await supabase
+      .from("user_session_logs").select("last_seen_at")
+      .eq("user_id", uid).eq("device_type", "mobile").eq("status", "active")
+      .gte("last_seen_at", cutoff).order("last_seen_at", { ascending: false }).limit(1);
+    const last = rows?.[0]?.last_seen_at || null;
+    return json({ ok: true, mobile_online: Boolean(last), last_seen_at: last });
   } catch (err) {
     return json({ ok: false, mobile_online: false, error: err?.message || "Status unavailable." }, 200);
   }
@@ -110,8 +103,8 @@ export async function POST(req) {
       .from("mobile_devices").select("id,last_used_at,created_at")
       .eq("user_id", String(user.id)).is("revoked_at", null)
       .order("last_used_at", { ascending: false, nullsFirst: false }).limit(1);
-    const device = devices?.[0];
-    if (!device) return json({ error: "No active mobile device is linked to your account. Sign in on your Android phone first." }, 409);
+    // The app delivers actions to this user's signed-in phone; a linked-device row is helpful but not required.
+    const device = devices?.[0] || null;
 
     const { data: row, error } = await supabase
       .from("device_actions")
@@ -120,7 +113,7 @@ export async function POST(req) {
         lead_id: lead ? String(lead.id) : null,
         project_id: lead?.project_id ? String(lead.project_id) : body.project_id ? s(body.project_id, 64) : null,
         phone,
-        payload: { ...payload, target_device_id: String(device.id), phone_hidden: hide },
+        payload: { ...payload, target_device_id: device ? String(device.id) : null, phone_hidden: hide },
         source_device_type: "web", target_device_type: "mobile",
         source_device_id: body.source_device_id ? s(body.source_device_id, 100) : null,
         status: "pending",
@@ -129,7 +122,7 @@ export async function POST(req) {
       .single();
     if (error) return json({ error: error.message }, 400);
 
-    return json({ ok: true, action: row, device_id: device.id, phone_hidden: hide }, 201);
+    return json({ ok: true, action: row, device_id: device?.id || null, phone_hidden: hide }, 201);
   } catch (err) {
     return json({ error: err?.message || "Could not dispatch action." }, 500);
   }
