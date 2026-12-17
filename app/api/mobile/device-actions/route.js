@@ -21,6 +21,11 @@ export async function GET(req) {
     const uid = String(c.user.id);
     const nowIso = new Date().toISOString();
 
+    // Only the open app polls this, so the poll itself proves the app is open (at most one write per 45 s).
+    await supabase.from("user_session_logs").update({ last_seen_at: nowIso })
+      .eq("user_id", uid).eq("device_type", "mobile").eq("status", "active")
+      .lt("last_seen_at", new Date(Date.now() - 45_000).toISOString());
+
     await supabase.from("device_actions").update({ status: "expired" })
       .eq("user_id", uid).eq("status", "pending").lte("expires_at", nowIso);
 
