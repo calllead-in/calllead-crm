@@ -488,7 +488,7 @@ export default function ActiveCallingWorkspace({
                       {item.secondaryDisposition
                         ? ` (${item.secondaryDisposition})`
                         : ""}
-                      <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} />
+                      <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} call_direction={item.call_direction} call_status={item.call_status} />
                     </span>
                     <span>{isOpen ? "Hide details ▲" : "View details ▼"}</span>
                   </button>

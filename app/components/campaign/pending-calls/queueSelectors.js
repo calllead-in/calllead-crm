@@ -168,6 +168,8 @@ export function getInteractionHistory(lead) {
       source: entry?.source || "",
       direction: entry?.direction || "",
       call_outcome: entry?.call_outcome || "",
+      call_direction: entry?.call_direction || "",
+      call_status: entry?.call_status || "",
     }));
   }
 
