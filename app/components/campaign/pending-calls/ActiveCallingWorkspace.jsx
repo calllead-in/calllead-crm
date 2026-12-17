@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import CallSourceBadge from "@/app/components/CallSourceBadge";
 import QueueTemplateComposerPanel from "./QueueTemplateComposerPanel";
 import { formatCallClock } from "@/lib/useCallTimer";
@@ -107,7 +107,8 @@ export default function ActiveCallingWorkspace({
     () => getInteractionHistory(activeCallLead),
     [activeCallLead]
   );
-  const latestThreeHistory = useMemo(() => allHistory.slice(0, 3), [allHistory]);
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const latestThreeHistory = useMemo(() => (showAllHistory ? allHistory : allHistory.slice(0, 3)), [allHistory, showAllHistory]);
   const uploadTypeText = getUploadTypeLabel(activeCallLead);
   const createdAtText = formatCreatedDateTime(activeCallLead);
   const activeFollowUpLabel = formatFollowUpLabel(activeCallLead);
@@ -459,9 +460,14 @@ export default function ActiveCallingWorkspace({
           <div className="pc-head">
             <strong className="pc-sec-title">History</strong>
             <span className="pc-sub" style={{ margin: 0 }}>
-              {allHistory.length} total interaction(s) · showing latest{" "}
-              {Math.min(3, allHistory.length)} (tap to expand)
+              {allHistory.length} total interaction(s) · showing{" "}
+              {showAllHistory ? "all" : `latest ${Math.min(3, allHistory.length)}`} (tap to expand)
             </span>
+            {allHistory.length > 3 && (
+              <button type="button" className="pc-hist-head" onClick={() => setShowAllHistory((v) => !v)}>
+                {showAllHistory ? "Show latest 3" : `Show all ${allHistory.length} interactions`}
+              </button>
+            )}
           </div>
 
           {latestThreeHistory.length > 0 ? (
