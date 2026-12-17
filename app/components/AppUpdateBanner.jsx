@@ -47,6 +47,10 @@ export default function AppUpdateBanner() {
       <span style={{ flex: 1, minWidth: 180 }}>
         {info.force ? "Please update the app to continue." : "A new app version is available."}
         {info.name ? ` (latest ${info.name})` : ""}
+        <span style={{ display: "block", fontWeight: 400, fontSize: 12, marginTop: 2, opacity: 0.85 }}>
+          If Android says "package conflicts with existing package", uninstall the app once and install again.
+          After that, updates install over the top.
+        </span>
       </span>
       <a href="/downloads/s2c-crm.apk" download
          style={{ background: "#2563eb", color: "#fff", padding: "6px 12px", borderRadius: 8, textDecoration: "none" }}>
