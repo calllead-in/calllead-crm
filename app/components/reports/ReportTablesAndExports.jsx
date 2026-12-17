@@ -1,7 +1,8 @@
 "use client";
 
 import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
-import CallSourceBadge from "@/app/components/CallSourceBadge";
+import CallSourceBadge, { DirectionPill, StatusPill } from "@/app/components/CallSourceBadge";
+import { normalizeCallDirection, normalizeCallStatus, formatDuration } from "@/lib/callClassification";
 import { exportRowsToCsv, formatDuration } from "@/app/components/reports/reportHelpers";
 
 export default function ReportTablesAndExports({
@@ -774,6 +775,8 @@ export default function ReportTablesAndExports({
                     "Campaign",
                     "Source",
                     "Direction",
+                    "Call Direction",
+                    "Call Status",
                     "Call Outcome",
                     "User",
                     "Provider",
@@ -792,6 +795,8 @@ export default function ReportTablesAndExports({
                       c.project_id ? projectNameById[c.project_id] || c.project_id : "-",
                       c.source || "-",
                       c.direction || "-",
+                      normalizeCallDirection(c),
+                      normalizeCallStatus(c),
                       c.call_outcome || "-",
                       u ? u.full_name || u.user_id || u.email : "-",
                       c.provider || "smartcall",
@@ -827,6 +832,8 @@ export default function ReportTablesAndExports({
               <th>Campaign</th>
               <th>Source</th>
               <th>Call Type</th>
+              <th>Direction</th>
+              <th>Call Status</th>
               <th>User</th>
               <th>Status</th>
               <th>Lead Status</th>
@@ -846,6 +853,8 @@ export default function ReportTablesAndExports({
                   <td>{c.project_id ? projectNameById[c.project_id] || "-" : "-"}</td>
                   <td>{c.source === "android_app" ? "Android App" : c.source || "-"}</td>
                   <td><CallSourceBadge source={c.source} direction={c.direction} call_outcome={c.call_outcome} /></td>
+                  <td><DirectionPill row={c} /></td>
+                  <td><StatusPill row={c} /></td>
                   <td>{u ? u.full_name || u.user_id || u.email : "-"}</td>
                   <td>{c.status}</td>
                   <td>
@@ -868,14 +877,14 @@ export default function ReportTablesAndExports({
                     )}
                   </td>
                   <td>{c.disposition || "-"}</td>
-                  <td>{c.duration_seconds || 0}s</td>
+                  <td title={`${c.duration_seconds || 0}s`}>{formatDuration(c.duration_seconds)}</td>
                   <td>{c.notes || "-"}</td>
                 </tr>
               );
             })}
             {filteredCallLogsForTab.length === 0 && (
               <tr>
-                <td colSpan="12">No call records match the current filters.</td>
+                <td colSpan="14">No call records match the current filters.</td>
               </tr>
             )}
           </tbody>
