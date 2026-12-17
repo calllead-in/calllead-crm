@@ -1,5 +1,6 @@
 "use client";
 
+import { mergeCallHistory, historyForSave } from "@/lib/mergeHistory";
 import { resolveFollowUp, resolveLinkedStatus } from "@/lib/dispositionConfig";
 import CallSourceBadge from "@/app/components/CallSourceBadge";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -146,7 +147,7 @@ function getInteractionHistory(lead) {
     : [];
 
   if (rawList.length > 0) {
-    return rawList.map((item, idx) => ({
+    return mergeCallHistory(rawList.map((item, idx) => ({
       id: item?.id || `hist-${idx}`,
       timestamp: item?.timestamp || item?.called_at || item?.created_at || "",
       disposition: item?.disposition || "—",
@@ -160,7 +161,7 @@ function getInteractionHistory(lead) {
       call_outcome: item?.call_outcome || "",
       call_direction: item?.call_direction || "",
       call_status: item?.call_status || "",
-    }));
+    })));
   }
 
   if (lead?.last_called_at || lead?.disposition || lead?.notes || cf?.remark) {
@@ -1009,7 +1010,7 @@ export default function ProspectCallWorkspace({
         : lead.status || "contacted";
 
       const existingCustom = getCustomFields(lead);
-      const existingHistory = getInteractionHistory(lead);
+      const existingHistory = historyForSave(lead, getInteractionHistory(lead));
       const cleanedFormData = Object.fromEntries(
         Object.entries(dynamicFormValues || {}).filter(
           ([k, v]) =>
