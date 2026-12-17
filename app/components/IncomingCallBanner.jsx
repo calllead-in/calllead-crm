@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { setIncomingCallContext } from "@/lib/incomingCallContext";
 
 // Live "customer is calling your Android phone" cards, fed by Supabase Realtime on
 // public.incoming_call_events (RLS: an agent only ever receives their own rows).
@@ -130,12 +131,20 @@ export default function IncomingCallBanner({ userId, leads = [], onOpenLead, onN
       .in("event_state", ["ringing", "answered"]);
   }
 
-  function open(card) {
-    const found = (leads || []).find((l) => String(l.id) === String(card.lead_id));
+  async function open(card) {
+    let found = (leads || []).find((l) => String(l.id) === String(card.lead_id));
     if (!found) {
-      onNotify?.("This lead is not loaded yet. Open its campaign and try again.");
+      // The lead is not in the loaded campaign list: fetch it so the workspace still opens.
+      try {
+        const { data } = await supabase.from("leads").select("*").eq("id", card.lead_id).maybeSingle();
+        if (data) found = { ...data, __forceReload: true };
+      } catch {}
+    }
+    if (!found) {
+      onNotify?.("Could not open this lead. Search for it in its campaign.");
       return;
     }
+    setIncomingCallContext(found.id, card.android_call_id); // saving the record links to this exact call
     onOpenLead?.(found);
     markDismissed(card).then(() => {});
   }
