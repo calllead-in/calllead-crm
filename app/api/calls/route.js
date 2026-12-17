@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 
 export const dynamic = "force-dynamic";
 
@@ -185,6 +186,8 @@ export async function POST(req) {
       duration_seconds: durationSeconds,
       custom_fields: customFields,
       provider: body?.provider || "smartcall",
+      call_direction: normalizeCallDirection({ call_direction: body?.call_direction, direction: body?.direction }),
+      call_status: normalizeCallStatus({ call_status: body?.call_status, status: callStatus, duration_seconds: durationSeconds }),
       ...(projectId ? { project_id: projectId } : {}),
       ...(leadId ? { lead_id: leadId } : {}),
       ...(tenantId ? { tenant_id: tenantId } : {}),
