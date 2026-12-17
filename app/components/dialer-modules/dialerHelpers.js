@@ -1,3 +1,4 @@
+import { mergeCallHistory } from "@/lib/mergeHistory";
 import { isClosedStatusLike, resolveFollowUp } from "@/lib/dispositionConfig";
 import { placeCallSmart } from "@/lib/deviceHandoff";
 export const PAGE_SIZE_OPTIONS = [10, 15, 25, 50, 100];
@@ -203,7 +204,7 @@ export function getLeadHistory(lead, matchingLogs = []) {
     : [];
 
   if (rawList.length > 0) {
-    return rawList.map((entry, idx) => ({
+    return mergeCallHistory(rawList.map((entry, idx) => ({
       id: entry?.id || `hist-${idx}`,
       timestamp: entry?.timestamp || entry?.called_at || entry?.created_at || "",
       disposition: entry?.disposition || "—",
@@ -214,7 +215,7 @@ export function getLeadHistory(lead, matchingLogs = []) {
       source: entry?.source || "",
       direction: entry?.direction || "",
       call_outcome: entry?.call_outcome || "",
-    }));
+    })));
   }
 
   if (Array.isArray(matchingLogs) && matchingLogs.length > 0) {
