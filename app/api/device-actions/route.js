@@ -116,13 +116,13 @@ export async function POST(req) {
       if (phone.replace(/\D/g, "").length < 7) return json({ error: "A valid phone number is required." }, 400);
     }
 
-    // Target: this agent's most recently used, non-revoked linked phone.
+    // Target: this agent's most recently used, non-revoked linked phone that has a push token.
     const { data: devices } = await supabase
       .from("mobile_devices").select("id,last_used_at,created_at,fcm_token")
       .eq("user_id", String(user.id)).is("revoked_at", null)
-      .order("last_used_at", { ascending: false, nullsFirst: false }).limit(1);
+      .order("last_used_at", { ascending: false, nullsFirst: false }).limit(10);
     // The app delivers actions to this user's signed-in phone; a linked-device row is helpful but not required.
-    const device = devices?.[0] || null;
+    const device = devices?.find((d) => d.fcm_token) || devices?.[0] || null;
 
     const { data: row, error } = await supabase
       .from("device_actions")
@@ -140,30 +140,42 @@ export async function POST(req) {
       .single();
     if (error) return json({ error: error.message }, 400);
 
-    // App not open (closed / background / signed out of the portal): push a notification with action buttons.
-    // When the app IS open its in-app card (polling) handles it, so no duplicate notification is sent.
-    let push = "skipped";
-    if (device?.fcm_token && isFcmConfigured()) {
-      const cutoff = new Date(Date.now() - 3 * 60_000).toISOString();
-      const { data: live } = await supabase.from("user_session_logs").select("id")
-        .eq("user_id", String(user.id)).eq("device_type", "mobile").eq("status", "active")
-        .gte("last_seen_at", cutoff).limit(1);
-      if (!live?.length) {
-        const r = await sendAndroidActionNotification({
-          fcmToken: device.fcm_token, actionId: row.id, actionType, phone: phone || "",
-          leadId: lead ? String(lead.id) : "", leadName: lead?.full_name || lead?.name || "Customer",
-          campaignName: project?.name || "",
-          bodyText: payload.message || payload.body || "", subject: payload.subject || "", emailTo: payload.to || "",
-          phoneHidden: hide,
-        });
-        if (r.ok) {
-          push = "sent";
-          await supabase.from("device_actions").update({ status: "delivered", delivered_at: new Date().toISOString() }).eq("id", row.id);
-        } else {
-          push = "failed";
-          if (r.unregistered) await supabase.from("mobile_devices").update({ fcm_token: null }).eq("id", device.id);
-        }
+    // Always push when the phone has a token: a recent heartbeat does not prove the app is on screen
+    // (it stays "fresh" for 3 minutes after the app is minimised or the screen is locked).
+    const cutoff = new Date(Date.now() - 3 * 60_000).toISOString();
+    const { data: live } = await supabase.from("user_session_logs").select("id")
+      .eq("user_id", String(user.id)).eq("device_type", "mobile").eq("status", "active")
+      .gte("last_seen_at", cutoff).limit(1);
+    const appOpen = Boolean(live?.length);
+
+    let push = "no_token";
+    let pushError = "";
+    if (!isFcmConfigured()) push = "not_configured";
+    else if (device?.fcm_token) {
+      const r = await sendAndroidActionNotification({
+        fcmToken: device.fcm_token, actionId: row.id, actionType, phone: phone || "",
+        leadId: lead ? String(lead.id) : "", leadName: lead?.full_name || lead?.name || "Customer",
+        campaignName: project?.name || "",
+        bodyText: payload.message || payload.body || "", subject: payload.subject || "", emailTo: payload.to || "",
+        phoneHidden: hide,
+      });
+      if (r.ok) {
+        push = "sent";
+        // Leave it "pending" while the app is open so the in-app card shows it too.
+        if (!appOpen) await supabase.from("device_actions").update({ status: "delivered", delivered_at: new Date().toISOString() }).eq("id", row.id);
+      } else {
+        push = "failed";
+        pushError = r.error || "";
+        console.warn("[device-actions] push failed:", r.status || "", pushError);
+        if (r.unregistered) await supabase.from("mobile_devices").update({ fcm_token: null }).eq("id", device.id);
       }
+    }
+
+    if (!appOpen && push !== "sent") {
+      const why = push === "not_configured" ? "Firebase is not configured on the server."
+        : push === "no_token" ? "No push token from your phone. Open the Android app once."
+        : `Push failed: ${pushError}`;
+      return json({ error: `Phone not reachable. ${why}`, push }, 409);
     }
 
     return json({ ok: true, action: row, device_id: device?.id || null, phone_hidden: hide, push }, 201);
