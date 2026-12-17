@@ -17,6 +17,7 @@ export default function ReportTablesAndExports({
   recentCalls,
   campaignBreakdown,
   agentBreakdown,
+  inOutBreakdown = [],
   sourceBreakdown,
   dispositionBreakdown,
   hourlyReportRows = [],
@@ -559,6 +560,76 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeReportTab === "in_out") {
+    const NOT_TRACKED = "Not tracked (no Android app)";
+    return (
+      <div className="rpt-block">
+        <div className="rpt-bar-4">
+          <h4 className="rpt-heading">📞 Inbound / Outbound Calls by Agent</h4>
+          <button
+            type="button"
+            onClick={() =>
+              exportRowsToCsv(
+                `inbound-outbound-${dateStamp}.csv`,
+                ["User ID", "Name", "Role", "Outbound", "Inbound", "Connected", "Not Connected", "Duration"],
+                inOutBreakdown.map((r) => [
+                  r.user_code,
+                  r.name,
+                  r.role,
+                  r.outbound,
+                  r.has_android ? r.inbound : NOT_TRACKED,
+                  r.status_known ? r.connected : "",
+                  r.status_known ? r.not_connected : "",
+                  r.duration_known ? formatDuration(r.duration) : "",
+                ])
+              )
+            }
+            className="rpt-btn-teal-2"
+          >
+            ⬇️ Export Inbound/Outbound CSV
+          </button>
+        </div>
+        <div className="rpt-table-wrap">
+          <table border="1" cellPadding="8" className="rpt-table">
+            <thead>
+              <tr className="rpt-thead">
+                <th>User ID</th>
+                <th>Agent</th>
+                <th>Role</th>
+                <th>Outbound</th>
+                <th>Inbound</th>
+                <th>Connected</th>
+                <th>Not Connected</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inOutBreakdown.map((r) => (
+                <tr key={r.user_id}>
+                  <td>{r.user_code}</td>
+                  <td><strong>{r.name}</strong></td>
+                  <td>{r.role}</td>
+                  <td><strong>{r.outbound}</strong></td>
+                  <td>
+                    {r.has_android ? <strong>{r.inbound}</strong> : <span style={{ color: "#64748b" }}>{NOT_TRACKED}</span>}
+                  </td>
+                  <td>{r.status_known ? r.connected : ""}</td>
+                  <td>{r.status_known ? r.not_connected : ""}</td>
+                  <td>{r.duration_known ? formatDuration(r.duration) : ""}</td>
+                </tr>
+              ))}
+              {inOutBreakdown.length === 0 && (
+                <tr>
+                  <td colSpan="8">No agents available in your hierarchy scope.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     );
