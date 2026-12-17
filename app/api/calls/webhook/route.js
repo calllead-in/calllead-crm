@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase } from "@/lib/supabaseServer";
+import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 
 export const dynamic = "force-dynamic";
 
@@ -153,6 +154,9 @@ export async function POST(req) {
         provider: "smartcall",
         external_call_id: body.call_id || body.external_call_id || null,
         status,
+        direction: /^(in|inbound|incoming)/i.test(String(body.direction || "")) ? "inbound" : "outbound",
+        call_direction: normalizeCallDirection({ call_direction: body.call_direction, direction: body.direction }),
+        call_status: normalizeCallStatus({ call_status: body.call_status, status, duration_seconds: durationSeconds }),
         disposition,
         notes: body.notes || body.recording_url || null,
         custom_fields:
