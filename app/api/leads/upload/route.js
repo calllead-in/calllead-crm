@@ -113,7 +113,7 @@ export async function POST(req) {
       );
     }
 
-    let profileQuery = supabase.from("profiles").select("id, user_id, email");
+    let profileQuery = supabase.from("profiles").select("id, user_id, email, role");
     if (tenantId) {
       profileQuery = profileQuery.eq("tenant_id", tenantId);
     }
@@ -122,9 +122,14 @@ export async function POST(req) {
     const profilePkByUserId = {};
     const profilePkByEmail = {};
     const validProfilePks = new Set();
+    // Tenant Admins never make calls, so a CSV row can never hand them a lead.
+    const adminProfilePks = new Set();
 
     for (const p of tenantProfiles || []) {
       if (p?.id) validProfilePks.add(String(p.id));
+      if (["tenant_admin", "admin", "super_admin"].includes(String(p?.role || "").trim().toLowerCase())) {
+        adminProfilePks.add(String(p.id));
+      }
       if (p?.user_id) {
         profilePkByUserId[String(p.user_id).trim().toLowerCase()] = p.id;
       }
@@ -154,15 +159,17 @@ export async function POST(req) {
       }
 
       const lower = candidate.toLowerCase();
-      if (profilePkByUserId[lower]) {
-        return { assignedProfileId: profilePkByUserId[lower], error: null };
+      const found =
+        profilePkByUserId[lower] ||
+        profilePkByEmail[lower] ||
+        (UUID_REGEX.test(candidate) && validProfilePks.has(candidate) ? candidate : null);
+      if (found && adminProfilePks.has(String(found))) {
+        return {
+          assignedProfileId: null,
+          error: `"${candidate}" is a Tenant Admin. Leads cannot be assigned to a Tenant Admin; use a Supervisor, Team Leader or Agent user_id, or leave it blank.`,
+        };
       }
-      if (profilePkByEmail[lower]) {
-        return { assignedProfileId: profilePkByEmail[lower], error: null };
-      }
-      if (UUID_REGEX.test(candidate) && validProfilePks.has(candidate)) {
-        return { assignedProfileId: candidate, error: null };
-      }
+      if (found) return { assignedProfileId: found, error: null };
 
       return {
         assignedProfileId: null,
