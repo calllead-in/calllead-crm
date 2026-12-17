@@ -64,7 +64,7 @@ object Push {
     fun upload(c: Context, token: String) {
         val dev = Store.deviceToken(c) ?: return                       // not linked yet: register() runs again after linking
         val prefs = c.getSharedPreferences("s2c", Context.MODE_PRIVATE)
-        val stamp = token + "|" + Store.userId(c)
+        val stamp = token + "|" + Store.userId(c) + "|" + dev.hashCode()   // re-upload after the phone is re-linked
         if (prefs.getString("fcmUploaded", "") == stamp) return
         Thread {
             val r = Api.post(dev, "/api/mobile/fcm-token", JSONObject().put("fcm_token", token), fast = true)
