@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "863104341023",
+    "project_id": "telecalling-crm-b2577",
+    "storage_bucket": "telecalling-crm-b2577.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:863104341023:android:61717bebf1aba337a6b12a",
+        "android_client_info": {
+          "package_name": "com.s2c.crm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBO3FJ39m7hIr8MAoCZaSFk9t7ywqMiBMw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
