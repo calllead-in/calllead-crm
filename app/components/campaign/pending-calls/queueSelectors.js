@@ -1,3 +1,4 @@
+import { mergeCallHistory } from "@/lib/mergeHistory";
 import { isClosedStatusLike, resolveFollowUp } from "@/lib/dispositionConfig";
 
 export const CALL_ALLOWED_ROLES = new Set([
@@ -156,7 +157,7 @@ export function getInteractionHistory(lead) {
     : [];
 
   if (rawList.length > 0) {
-    return rawList.map((entry, idx) => ({
+    return mergeCallHistory(rawList.map((entry, idx) => ({
       id: entry?.id || `hist-${idx}`,
       timestamp: entry?.timestamp || entry?.called_at || entry?.created_at || "",
       disposition: entry?.disposition || "—",
@@ -170,7 +171,7 @@ export function getInteractionHistory(lead) {
       call_outcome: entry?.call_outcome || "",
       call_direction: entry?.call_direction || "",
       call_status: entry?.call_status || "",
-    }));
+    })));
   }
 
   if (lead?.last_called_at || lead?.disposition || lead?.notes) {
