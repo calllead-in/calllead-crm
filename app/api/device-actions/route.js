@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
+import { isFcmConfigured, sendAndroidActionNotification } from "@/lib/fcmPush";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,14 @@ export async function GET(req) {
         ? { newest_mobile_session: any[0], note: "A mobile session exists but is not active or has no heartbeat in the last 3 minutes." }
         : { newest_mobile_session: null, note: "No mobile session was ever registered for this user. The phone app has not signed in with this build, or it is not reporting device_type=mobile." };
     }
-    return json({ ok: true, mobile_online: Boolean(last), last_seen_at: last, diagnostic });
+    // A linked phone with a push token can be reached even when the app is closed (notification-bar actions).
+    let pushCapable = false;
+    if (isFcmConfigured()) {
+      const { data: pd } = await supabase.from("mobile_devices").select("id")
+        .eq("user_id", uid).is("revoked_at", null).not("fcm_token", "is", null).limit(1);
+      pushCapable = Boolean(pd?.length);
+    }
+    return json({ ok: true, mobile_online: Boolean(last) || pushCapable, app_open: Boolean(last), push_capable: pushCapable, last_seen_at: last, diagnostic });
   } catch (err) {
     return json({ ok: false, mobile_online: false, error: err?.message || "Status unavailable." }, 200);
   }
@@ -110,7 +118,7 @@ export async function POST(req) {
 
     // Target: this agent's most recently used, non-revoked linked phone.
     const { data: devices } = await supabase
-      .from("mobile_devices").select("id,last_used_at,created_at")
+      .from("mobile_devices").select("id,last_used_at,created_at,fcm_token")
       .eq("user_id", String(user.id)).is("revoked_at", null)
       .order("last_used_at", { ascending: false, nullsFirst: false }).limit(1);
     // The app delivers actions to this user's signed-in phone; a linked-device row is helpful but not required.
@@ -132,7 +140,33 @@ export async function POST(req) {
       .single();
     if (error) return json({ error: error.message }, 400);
 
-    return json({ ok: true, action: row, device_id: device?.id || null, phone_hidden: hide }, 201);
+    // App not open (closed / background / signed out of the portal): push a notification with action buttons.
+    // When the app IS open its in-app card (polling) handles it, so no duplicate notification is sent.
+    let push = "skipped";
+    if (device?.fcm_token && isFcmConfigured()) {
+      const cutoff = new Date(Date.now() - 3 * 60_000).toISOString();
+      const { data: live } = await supabase.from("user_session_logs").select("id")
+        .eq("user_id", String(user.id)).eq("device_type", "mobile").eq("status", "active")
+        .gte("last_seen_at", cutoff).limit(1);
+      if (!live?.length) {
+        const r = await sendAndroidActionNotification({
+          fcmToken: device.fcm_token, actionId: row.id, actionType, phone: phone || "",
+          leadId: lead ? String(lead.id) : "", leadName: lead?.full_name || lead?.name || "Customer",
+          campaignName: project?.name || "",
+          bodyText: payload.message || payload.body || "", subject: payload.subject || "", emailTo: payload.to || "",
+          phoneHidden: hide,
+        });
+        if (r.ok) {
+          push = "sent";
+          await supabase.from("device_actions").update({ status: "delivered", delivered_at: new Date().toISOString() }).eq("id", row.id);
+        } else {
+          push = "failed";
+          if (r.unregistered) await supabase.from("mobile_devices").update({ fcm_token: null }).eq("id", device.id);
+        }
+      }
+    }
+
+    return json({ ok: true, action: row, device_id: device?.id || null, phone_hidden: hide, push }, 201);
   } catch (err) {
     return json({ error: err?.message || "Could not dispatch action." }, 500);
   }
