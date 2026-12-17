@@ -20,12 +20,15 @@ export default function AppUpdateBanner() {
     const mine = installedBuild();
     if (mine == null) return;
     let off = false;
-    fetch(`/downloads/version.json?t=${Date.now()}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((v) => {
+    const get = (f) =>
+      fetch(`/downloads/${f}?t=${Date.now()}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+    Promise.all([get("version.json"), get("min-version.json")])
+      .then(([v, m]) => {
         if (off || !v || !Number.isFinite(Number(v.versionCode))) return;
         const latest = Number(v.versionCode);
-        const min = Number(v.minVersionCode || 0);
+        const min = Number((m && m.minVersionCode) || v.minVersionCode || 0);
         if (mine < latest) setInfo({ mine, latest, name: v.versionName, force: mine < min });
       })
       .catch(() => {});
