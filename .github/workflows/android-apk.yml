@@ -101,6 +101,10 @@ jobs:
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee sig.txt
+          # The SHA-256 below must be IDENTICAL on every build. If it changes, phones show
+          # "App not installed - package conflicts with existing package" on update.
+          FP=$(grep -m1 "certificate SHA-256 digest" sig.txt | sed 's/.*: //')
+          { echo "### APK signing fingerprint"; echo; echo "\`$FP\`"; echo; echo "Same value as the previous build = updates install over the old app."; } >> "$GITHUB_STEP_SUMMARY"
           if grep -qi "Android Debug" sig.txt && [ "$HAS_KEYSTORE" = "true" ]; then
             echo "::error::APK is debug-signed even though a keystore was provided."; exit 1
           fi
@@ -116,10 +120,11 @@ jobs:
 
       # Every successful build replaces public/downloads/s2c-crm.apk on main (Vercel then redeploys the site).
       # Without a release keystore the APK is debug-signed: fine for testing, but Play Protect may warn.
+      # A debug-signed APK gets a NEW random key on every GitHub run, so publishing it would make
+      # every phone fail to update ("package conflicts"). It is only published with a release keystore.
       - name: Publish APK to website
-        if: success()
+        if: success() && env.HAS_KEYSTORE == 'true'
         run: |
-          if [ "$HAS_KEYSTORE" != "true" ]; then echo "::warning::Publishing a DEBUG-signed APK (no release keystore secret)."; fi
           SRC=$(ls android-app/app/build/outputs/apk/release/*.apk | head -1)
           git config user.name "github-actions"
           git config user.email "actions@github.com"
