@@ -481,6 +481,109 @@ async function safeRecordActivity(entry) {
   }
 }
 
+// ---- Stage 2: server-side filtering for the Prospects browse screen -------------------------
+const PAGED_BASE_COLUMNS = new Set([
+  "city", "company", "state", "pincode", "notes", "email", "phone", "source",
+  "full_name", "name", "customer_name", "disposition", "status",
+]);
+
+function cleanSearchTerm(v) {
+  return String(v || "")
+    .replace(/[,()*%\\"']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+function validIso(v) {
+  const s = String(v || "").trim();
+  if (!s) return "";
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+}
+
+function applyPagedFilters(query, sp, { isAgentRole, userId }) {
+  const projectIds = String(sp.get("project_ids") || "")
+    .split(",").map((x) => x.trim()).filter((x) => UUID_RE.test(x)).slice(0, 200);
+  if (projectIds.length) query = query.in("project_id", projectIds);
+
+  if (isAgentRole) query = query.eq("assigned_to", userId);
+
+  const q = cleanSearchTerm(sp.get("q"));
+  if (q) {
+    const pat = `"*${q}*"`;
+    query = query.or(
+      [
+        `name.ilike.${pat}`, `full_name.ilike.${pat}`, `customer_name.ilike.${pat}`,
+        `phone.ilike.${pat}`, `email.ilike.${pat}`, `custom_fields->>serial_number.ilike.${pat}`,
+      ].join(",")
+    );
+  }
+  const contact = cleanSearchTerm(sp.get("contact"));
+  if (contact) {
+    const pat = `"*${contact}*"`;
+    query = query.or(`phone.ilike.${pat},email.ilike.${pat}`);
+  }
+  const source = cleanSearchTerm(sp.get("source"));
+  if (source) query = query.ilike("source", `%${source}%`);
+
+  const assignee = String(sp.get("assignee") || "").trim();
+  if (assignee === "__unassigned__") query = query.is("assigned_to", null);
+  else if (UUID_RE.test(assignee)) query = query.eq("assigned_to", assignee);
+
+  const st = String(sp.get("st") || "").trim();
+  if (st === "new") query = query.or("status.is.null,status.eq.new");
+  else if (st) query = query.eq("status", st);
+
+  const disp = String(sp.get("disp") || "").trim();
+  if (disp === "__none__") query = query.is("disposition", null);
+  else if (disp) query = query.eq("disposition", disp);
+
+  const disp2 = String(sp.get("disp2") || "").trim();
+  if (disp2 === "__none__") {
+    query = query
+      .is("custom_fields->>secondary_disposition", null)
+      .is("custom_fields->>sub_disposition", null);
+  } else if (disp2) {
+    const v = `"${cleanSearchTerm(disp2)}"`;
+    query = query.or(
+      `custom_fields->>secondary_disposition.eq.${v},custom_fields->>sub_disposition.eq.${v}`
+    );
+  }
+
+  const due = String(sp.get("due") || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(due)) {
+    const start = new Date(`${due}T00:00:00.000Z`);
+    if (!Number.isNaN(start.getTime())) {
+      const end = new Date(start.getTime() + 86400000);
+      query = query.gte("follow_up_at", start.toISOString()).lt("follow_up_at", end.toISOString());
+    }
+  }
+  const cf = validIso(sp.get("created_from")), ct = validIso(sp.get("created_to"));
+  if (cf) query = query.gte("created_at", cf);
+  if (ct) query = query.lte("created_at", ct);
+  const lf = validIso(sp.get("called_from")), lt = validIso(sp.get("called_to"));
+  if (lf) query = query.gte("last_called_at", lf);
+  if (lt) query = query.lte("last_called_at", lt);
+
+  if (sp.get("fresh") === "1") {
+    query = query.is("follow_up_at", null).is("last_called_at", null).or("status.is.null,status.eq.new");
+  }
+  if (sp.get("fu") === "1") {
+    query = query.or("follow_up_at.not.is.null,status.eq.follow_up");
+  }
+
+  const ok = String(sp.get("ok") || "").trim();
+  const ov = cleanSearchTerm(sp.get("ov"));
+  if (ok && ov && /^[A-Za-z0-9_]{1,60}$/.test(ok)) {
+    query = PAGED_BASE_COLUMNS.has(ok)
+      ? query.ilike(ok, `%${ov}%`)
+      : query.ilike(`custom_fields->>${ok}`, `%${ov}%`);
+  }
+  return query;
+}
+// ---------------------------------------------------------------------------------------------
+
 export async function GET(req) {
   try {
     const supabase = getServiceSupabase();
@@ -544,10 +647,13 @@ export async function GET(req) {
       UUID_RE.test(String(id))
     );
 
-    const buildQuery = () => {
+    const pagedMode = searchParams.get("paged") === "1";
+    const idsOnly = searchParams.get("ids_only") === "1";
+
+    const buildQuery = (cols = "*", opts = undefined) => {
       let query = supabase
         .from("leads")
-        .select("*")
+        .select(cols, opts)
         .order("created_at", { ascending: false })
         .order("id", { ascending: true });
 
@@ -574,8 +680,48 @@ export async function GET(req) {
           ? query.or(clauses.join(","))
           : query.eq("assigned_to", "00000000-0000-0000-0000-000000000000");
       }
+      if (pagedMode) {
+        query = applyPagedFilters(query, searchParams, {
+          isAgentRole: role === "agent",
+          userId: user.id,
+        });
+      }
       return query;
     };
+
+    // Stage 2: one page of rows (or just ids) for the current filter; never loads everything.
+    if (pagedMode) {
+      if (idsOnly) {
+        const limit = Math.min(1000, Math.max(1, Number(rawLimit) || 1000));
+        const offset = Math.max(0, Number(rawOffset) || 0);
+        const { data, error, count } = await buildQuery(
+          "id",
+          offset === 0 ? { count: "exact" } : undefined
+        ).range(offset, offset + limit - 1);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({
+          ok: true,
+          ids: (data || []).map((r) => r.id),
+          total: count ?? null,
+        });
+      }
+      const isExport = searchParams.get("export") === "1";
+      const pageSize = Math.min(isExport ? 1000 : 100, Math.max(1, Number(searchParams.get("page_size")) || 10));
+      const page = Math.max(1, Number(searchParams.get("page")) || 1);
+      const from = (page - 1) * pageSize;
+      const { data, error, count } = await buildQuery("*", { count: "exact" }).range(
+        from,
+        from + pageSize - 1
+      );
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({
+        ok: true,
+        leads: data || [],
+        total: count ?? (data || []).length,
+        page,
+        page_size: pageSize,
+      });
+    }
 
     let rows = [];
     if (!fetchAll && rawLimit !== null) {
