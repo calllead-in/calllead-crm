@@ -161,12 +161,16 @@ CREATE TABLE IF NOT EXISTS public.call_logs (
   source text DEFAULT 'web'::text,
   android_call_id text,
   call_outcome text,
+  call_direction text,
+  call_status text,
   CONSTRAINT call_logs_pkey PRIMARY KEY (id),
   CONSTRAINT call_logs_call_outcome_chk CHECK ((call_outcome IS NULL) OR (call_outcome = ANY (ARRAY['outgoing_connected'::text, 'outgoing_not_connected'::text, 'incoming_connected'::text, 'incoming_missed'::text]))),
   CONSTRAINT call_logs_call_state_check CHECK (call_state = ANY (ARRAY['initiated'::text, 'ringing'::text, 'connected'::text, 'on_hold'::text, 'transferred'::text, 'ended'::text, 'failed'::text])),
   CONSTRAINT call_logs_direction_chk CHECK (direction = ANY (ARRAY['inbound'::text, 'outbound'::text])),
   CONSTRAINT call_logs_outcome_chk CHECK (call_outcome = ANY (ARRAY['outgoing_connected'::text, 'outgoing_not_connected'::text, 'incoming_connected'::text, 'incoming_missed'::text])),
-  CONSTRAINT call_logs_source_chk CHECK ((source IS NULL) OR (source = ANY (ARRAY['web'::text, 'android_app'::text])))
+  CONSTRAINT call_logs_source_chk CHECK ((source IS NULL) OR (source = ANY (ARRAY['web'::text, 'android_app'::text]))),
+  CONSTRAINT call_logs_call_direction_chk CHECK ((call_direction IS NULL) OR (call_direction = ANY (ARRAY['incoming'::text, 'outgoing'::text, 'missed'::text, 'outbound'::text]))),
+  CONSTRAINT call_logs_call_status_chk CHECK ((call_status IS NULL) OR (call_status = ANY (ARRAY['connected'::text, 'not_connected'::text, 'dropped'::text])))
 );
 
 CREATE TABLE IF NOT EXISTS public.calls (
