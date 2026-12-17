@@ -30,6 +30,7 @@ import {
   resolveHierarchyVisibleUsers,
 } from "@/app/components/reports/reportHelpers";
 import AgentTrackingTab from "@/app/components/reports/AgentTrackingTab";
+import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 import ReportTablesAndExports from "@/app/components/reports/ReportTablesAndExports";
 import ChannelSendsReport from "@/app/components/reports/ChannelSendsReport";
 
@@ -590,6 +591,11 @@ export default function ReportsSection({
             notes: c.notes || "-",
             custom_form_data: customFormData,
             connected: isConnectedCallRow(c),
+            call_direction: c.call_direction || "",
+            call_status: c.call_status || "",
+            call_outcome: c.call_outcome || "",
+            raw_direction: c.direction || "",
+            raw_source: String(c.source || "").trim().toLowerCase(),
           };
         })
         .filter((c) => {
@@ -1408,6 +1414,54 @@ export default function ReportsSection({
     isFullTenantViewer,
   ]);
 
+  // Inbound / Outbound per agent. Inbound is only known for agents who use the Android app
+  // (the phone reports incoming calls); laptop-only agents only have outbound dispositions.
+  const inOutBreakdown = useMemo(() => {
+    const androidUserIds = new Set();
+    for (const c of Array.isArray(callLogs) ? callLogs : []) {
+      if (String(c?.source || "").toLowerCase() !== "android_app") continue;
+      const uid = c.agent_id || c.user_id || c.created_by;
+      if (uid) androidUserIds.add(String(uid));
+    }
+    const blank = (id, code, name, role) => ({
+      user_id: id, user_code: code, name, role,
+      has_android: androidUserIds.has(id),
+      outbound: 0, inbound: 0, connected: 0, not_connected: 0,
+      duration: 0, duration_known: false, status_known: false,
+    });
+    const map = new Map();
+    for (const u of visibleUsers) {
+      if (!u?.id) continue;
+      if (selectedUserId !== "all" && String(u.id) !== String(selectedUserId)) continue;
+      map.set(String(u.id), blank(String(u.id), u.user_id || "-", u.full_name || u.email || String(u.id), u.role || "-"));
+    }
+    for (const c of normalizedCallRecords) {
+      const uid = c.user_id || "";
+      if (!uid) continue;
+      if (c.raw_source === "android_app" && map.has(uid)) map.get(uid).has_android = true;
+      const row = map.get(uid);
+      if (!row) continue;
+      const dir = normalizeCallDirection({
+        call_direction: c.call_direction, direction: c.raw_direction, call_outcome: c.call_outcome,
+      });
+      const isInbound = dir === "incoming" || dir === "missed";
+      if (isInbound) row.inbound += 1;
+      else row.outbound += 1;
+      const explicit = c.call_status || c.call_outcome;
+      const connected = explicit
+        ? normalizeCallStatus({ call_status: c.call_status, call_outcome: c.call_outcome, duration_seconds: c.duration_seconds }) === "connected"
+        : c.connected;
+      row.status_known = true;
+      if (connected) row.connected += 1;
+      else row.not_connected += 1;
+      const dur = Number(c.duration_seconds || 0);
+      if (dur > 0) { row.duration += dur; row.duration_known = true; }
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => b.outbound + b.inbound - (a.outbound + a.inbound) || a.name.localeCompare(b.name)
+    );
+  }, [visibleUsers, selectedUserId, normalizedCallRecords, callLogs]);
+
   const dispositionBreakdown = useMemo(() => {
     const map = new Map();
     for (const c of normalizedCallRecords) {
@@ -1950,6 +2004,7 @@ export default function ReportsSection({
       id: "agent",
       label: isAgentRole ? "My Performance" : `Team & Agent Detail (${agentBreakdown.length})`,
     },
+    { id: "in_out", label: `Inbound / Outbound (${inOutBreakdown.length})` },
     { id: "source", label: `Source-Wise (${sourceBreakdown.length})` },
     { id: "disposition", label: `Dispositions (${dispositionBreakdown.length})` },
     {
@@ -2274,6 +2329,7 @@ export default function ReportsSection({
           recentCalls={recentCalls}
           campaignBreakdown={campaignBreakdown}
           agentBreakdown={agentBreakdown}
+          inOutBreakdown={inOutBreakdown}
           sourceBreakdown={sourceBreakdown}
           originBreakdown={originBreakdown}
           dispositionBreakdown={dispositionBreakdown}
