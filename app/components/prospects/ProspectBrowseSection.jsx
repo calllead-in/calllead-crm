@@ -262,6 +262,8 @@ function downloadFilteredCsv(rows, extraFields = []) {
   URL.revokeObjectURL(url);
 }
 
+const MAX_BULK_ALL = 100000;
+
 export default function ProspectBrowseSection({
   session,
   profile,
@@ -300,7 +302,14 @@ export default function ProspectBrowseSection({
 
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
-  const [showAllRows, setShowAllRows] = useState(false);
+  const [serverRows, setServerRows] = useState([]);
+  const [serverTotal, setServerTotal] = useState(0);
+  const [serverFailed, setServerFailed] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [selectAllMatching, setSelectAllMatching] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState("");
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const cancelBulkRef = useRef(false);
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkAction, setBulkAction] = useState(
@@ -583,7 +592,7 @@ export default function ProspectBrowseSection({
     return count;
   }, [appliedFilters]);
 
-  const filteredLeads = useMemo(() => {
+  const clientFilteredLeads = useMemo(() => {
     const searchNeedle = appliedFilters.search.trim().toLowerCase();
     const contactNeedle = appliedFilters.contact.trim().toLowerCase();
     const sourceNeedle = appliedFilters.source.trim().toLowerCase();
@@ -707,13 +716,12 @@ export default function ProspectBrowseSection({
     });
   }, [leads, appliedFilters, isAgent, profile?.id]);
 
-  const effectiveLimit = showAllRows
-    ? Math.max(1, filteredLeads.length)
-    : Number(pageSize) || 10;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredLeads.length / effectiveLimit)
-  );
+  // Rows come from the server one page at a time (fast even with lakhs of prospects).
+  // If that call ever fails we fall back to the old in-browser filtering.
+  const usingServer = !serverFailed;
+  const effectiveLimit = Number(pageSize) || 10;
+  const totalCount = usingServer ? serverTotal : clientFilteredLeads.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / effectiveLimit));
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -722,10 +730,72 @@ export default function ProspectBrowseSection({
   }, [currentPage, totalPages]);
 
   const visibleLeads = useMemo(() => {
-    if (showAllRows) return filteredLeads;
+    if (usingServer) return serverRows;
     const start = (currentPage - 1) * effectiveLimit;
-    return filteredLeads.slice(start, start + effectiveLimit);
-  }, [filteredLeads, showAllRows, currentPage, effectiveLimit]);
+    return clientFilteredLeads.slice(start, start + effectiveLimit);
+  }, [usingServer, serverRows, clientFilteredLeads, currentPage, effectiveLimit]);
+  const filteredLeads = usingServer ? serverRows : clientFilteredLeads;
+
+  function buildServerParams() {
+    const f = appliedFilters;
+    const p = new URLSearchParams();
+    p.set("paged", "1");
+    if (isSuperAdmin && selectedTenantScope) p.set("tenant_id", String(selectedTenantScope));
+    const projs = (activeProjects || []).map((x) => x?.id).filter(Boolean);
+    if (f.project_id) p.set("project_id", String(f.project_id));
+    else if (projs.length === 1) p.set("project_id", String(projs[0]));
+    else if (projs.length > 1) p.set("project_ids", projs.slice(0, 200).join(","));
+    if (f.search.trim()) p.set("q", f.search.trim());
+    if (f.contact.trim()) p.set("contact", f.contact.trim());
+    if (f.source.trim()) p.set("source", f.source.trim());
+    if (f.assignee !== "all") p.set("assignee", f.assignee);
+    if (f.status !== "all") p.set("st", f.status);
+    if (f.disposition !== "all") p.set("disp", f.disposition);
+    if (f.secondaryDisposition !== "all") p.set("disp2", f.secondaryDisposition);
+    if (f.dueDate) p.set("due", f.dueDate);
+    const cs = toStartOfDayMs(f.createdFrom), ce = toEndOfDayMs(f.createdTo);
+    const ls = toStartOfDayMs(f.lastCalledFrom), le = toEndOfDayMs(f.lastCalledTo);
+    if (cs !== null) p.set("created_from", new Date(cs).toISOString());
+    if (ce !== null) p.set("created_to", new Date(ce).toISOString());
+    if (ls !== null) p.set("called_from", new Date(ls).toISOString());
+    if (le !== null) p.set("called_to", new Date(le).toISOString());
+    if (f.onlyFreshCalls) p.set("fresh", "1");
+    if (f.onlyFollowUps) p.set("fu", "1");
+    if (f.otherKey && f.otherValue.trim()) {
+      p.set("ok", f.otherKey);
+      p.set("ov", f.otherValue.trim());
+    }
+    return p;
+  }
+  const serverParamsKey = buildServerParams().toString();
+
+  useEffect(() => {
+    if (!session?.access_token) return undefined;
+    let off = false;
+    const p = new URLSearchParams(serverParamsKey);
+    p.set("page", String(currentPage));
+    p.set("page_size", String(effectiveLimit));
+    safeJsonFetch(`/api/leads?${p.toString()}`, {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
+      .then((res) => {
+        if (off) return;
+        if (res.ok && Array.isArray(res.data?.leads)) {
+          setServerRows(res.data.leads);
+          setServerTotal(Number(res.data.total) || 0);
+          setServerFailed(false);
+        } else {
+          setServerFailed(true);
+        }
+      })
+      .catch(() => {
+        if (!off) setServerFailed(true);
+      });
+    return () => {
+      off = true;
+    };
+  }, [serverParamsKey, currentPage, effectiveLimit, session?.access_token, leads, refreshTick]);
 
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const visibleIdSet = useMemo(
@@ -734,9 +804,10 @@ export default function ProspectBrowseSection({
   );
   const allVisibleSelected =
     visibleLeads.length > 0 &&
-    visibleLeads.every((l) => selectedIdSet.has(l.id));
+    (selectAllMatching || visibleLeads.every((l) => selectedIdSet.has(l.id)));
 
-  const hasSelection = selectedIds.length > 0;
+  const selectionCount = selectAllMatching ? totalCount : selectedIds.length;
+  const hasSelection = selectionCount > 0;
   const isDeleteBulk = bulkAction === "delete";
 
   const handleOpenCallWorkspace = useCallback(
@@ -756,6 +827,7 @@ export default function ProspectBrowseSection({
     setAppliedFilters({ ...draftFilters });
     setCurrentPage(1);
     setSelectedIds([]);
+    setSelectAllMatching(false);
     onNotify?.("Applied prospect filters.");
   }
 
@@ -764,11 +836,13 @@ export default function ProspectBrowseSection({
     setAppliedFilters(emptyFilters);
     setCurrentPage(1);
     setSelectedIds([]);
+    setSelectAllMatching(false);
     onNotify?.("Cleared prospect filters.");
   }
 
   function toggleSelectAllVisible() {
     if (allVisibleSelected) {
+      setSelectAllMatching(false);
       setSelectedIds((prev) => prev.filter((id) => !visibleIdSet.has(id)));
     } else {
       setSelectedIds((prev) =>
@@ -778,12 +852,18 @@ export default function ProspectBrowseSection({
   }
 
   function toggleSelectRow(id) {
+    if (selectAllMatching) {
+      // Switch from "all matching" to the ticked rows of this page minus the one just unticked.
+      setSelectAllMatching(false);
+      setSelectedIds(visibleLeads.map((l) => l.id).filter((x) => x !== id));
+      return;
+    }
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   }
 
-  async function runBulkPatchApi(patchBody) {
+  async function runBulkPatchApi(ids, patchBody) {
     if (!session?.access_token) {
       return { ok: false, error: "Missing session token." };
     }
@@ -794,7 +874,7 @@ export default function ProspectBrowseSection({
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
-        lead_ids: selectedIds,
+        lead_ids: ids,
         ...patchBody,
         ...(isSuperAdmin && selectedTenantScope
           ? { tenant_id: selectedTenantScope }
@@ -807,7 +887,7 @@ export default function ProspectBrowseSection({
     if (!session?.access_token) {
       return { ok: false, error: "Missing session token." };
     }
-    const res = await safeJsonFetch("/api/leads", {
+    return safeJsonFetch("/api/leads", {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
@@ -820,138 +900,203 @@ export default function ProspectBrowseSection({
           : {}),
       }),
     });
-    if (res.ok) return res;
+  }
 
-    for (const id of idsToDelete) {
-      const params = new URLSearchParams({ id: String(id) });
-      if (isSuperAdmin && selectedTenantScope) {
-        params.set("tenant_id", String(selectedTenantScope));
+  // Sends ids to the server 500 at a time, with progress and a Cancel button.
+  async function runBatches(ids, label, sendChunk) {
+    cancelBulkRef.current = false;
+    let done = 0;
+    for (let i = 0; i < ids.length; i += 500) {
+      if (cancelBulkRef.current) return { ok: false, done, cancelled: true };
+      const chunk = ids.slice(i, i + 500);
+      const res = await sendChunk(chunk);
+      if (!res.ok) {
+        return { ok: false, done, error: res.data?.error || res.error || "Request failed." };
       }
-      await safeJsonFetch(`/api/leads?${params.toString()}`, {
-        method: "DELETE",
+      done += chunk.length;
+      setBulkProgress(`${label} ${done} / ${ids.length}`);
+    }
+    return { ok: true, done };
+  }
+
+  // "Select all N matching": fetch just the ids for the current filter (1000 per call).
+  async function collectMatchingIds() {
+    const base = buildServerParams();
+    base.set("ids_only", "1");
+    const fetchPage = async (offset) => {
+      const p = new URLSearchParams(base);
+      p.set("offset", String(offset));
+      p.set("limit", "1000");
+      const res = await safeJsonFetch(`/api/leads?${p.toString()}`, {
+        cache: "no-store",
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
+      if (!res.ok) throw new Error(res.data?.error || "Could not load matching prospects.");
+      return res.data;
+    };
+    const first = await fetchPage(0);
+    const ids = [...(first.ids || [])];
+    const total = Number(first.total) || ids.length;
+    const offsets = [];
+    for (let o = 1000; o < total; o += 1000) offsets.push(o);
+    for (let i = 0; i < offsets.length; i += 4) {
+      if (cancelBulkRef.current) break;
+      const parts = await Promise.all(offsets.slice(i, i + 4).map(fetchPage));
+      parts.forEach((r) => ids.push(...(r.ids || [])));
+      setBulkProgress(`Collecting ${Math.min(ids.length, total)} / ${total}`);
     }
-    return { ok: true };
+    return Array.from(new Set(ids));
   }
 
   async function handleExecuteBulkAction(e) {
     e.preventDefault();
     if (bulkSubmitting) return;
-    if (selectedIds.length === 0) {
+    if (!hasSelection) {
       onNotify?.("Select at least one prospect checkbox first.");
       return;
+    }
+    if (selectAllMatching && totalCount > MAX_BULK_ALL) {
+      onNotify?.(`Too many matching prospects (${totalCount}). Narrow the filter to ${MAX_BULK_ALL} or fewer.`);
+      return;
+    }
+
+    if (bulkAction === "assign") {
+      if (!canTransfer) {
+        onNotify?.("You are not authorized to transfer or assign leads.");
+        return;
+      }
+      const chosenUser = bulkAssigneeId ? userById[bulkAssigneeId] : null;
+      if (chosenUser && !canRoleBeAllocatedLeads(chosenUser.role)) {
+        onNotify?.("Leads cannot be allocated to Tenant Admin.");
+        return;
+      }
+      if (
+        bulkAssigneeId &&
+        !allocationUsers.some((u) => String(u.id) === String(bulkAssigneeId))
+      ) {
+        onNotify?.("You are not allowed to transfer leads to this user.");
+        return;
+      }
+    }
+    if (bulkAction === "disposition" && !bulkDisposition) {
+      onNotify?.("Choose a disposition before applying.");
+      return;
+    }
+    if (bulkAction === "delete") {
+      if (selectAllMatching) {
+        if (deleteConfirmText.trim() !== String(totalCount)) {
+          onNotify?.(`To delete all ${totalCount} matching prospects, type ${totalCount} in the confirm box.`);
+          return;
+        }
+      } else if (
+        typeof window !== "undefined" &&
+        !window.confirm(`Permanently delete ${selectedIds.length} selected prospect(s)? This cannot be undone.`)
+      ) {
+        return;
+      }
     }
 
     setBulkSubmitting(true);
     try {
+      const ids = selectAllMatching ? await collectMatchingIds() : selectedIds;
+      if (ids.length === 0) {
+        onNotify?.("No prospects matched.");
+        return;
+      }
+      const viaParent = !selectAllMatching && ids.length <= 500;
+
       if (bulkAction === "assign") {
-        if (!canTransfer) {
-          onNotify?.("You are not authorized to transfer or assign leads.");
-          return;
-        }
-        const chosenUser = bulkAssigneeId ? userById[bulkAssigneeId] : null;
-        if (chosenUser && !canRoleBeAllocatedLeads(chosenUser.role)) {
-          onNotify?.("Leads cannot be allocated to Tenant Admin.");
-          return;
-        }
-        if (
-          bulkAssigneeId &&
-          !allocationUsers.some((u) => String(u.id) === String(bulkAssigneeId))
-        ) {
-          onNotify?.("You are not allowed to transfer leads to this user.");
-          return;
-        }
-        if (onBulkAssign) {
-          await onBulkAssign(selectedIds, bulkAssigneeId || null);
+        const patch = { assigned_to: bulkAssigneeId || null };
+        if (viaParent && onBulkAssign) {
+          await onBulkAssign(ids, patch.assigned_to);
         } else {
-          const res = await runBulkPatchApi({
-            assigned_to: bulkAssigneeId || null,
-          });
-          if (!res.ok) {
-            onNotify?.(
-              res.data?.error || "Failed to assign selected prospects."
-            );
+          const r = await runBatches(ids, "Assigning", (c) => runBulkPatchApi(c, patch));
+          if (!r.ok) {
+            onNotify?.(r.cancelled ? `Stopped after ${r.done} prospect(s).` : r.error || "Failed to assign selected prospects.");
             return;
           }
-          onPatchLeads?.(selectedIds, { assigned_to: bulkAssigneeId || null });
+          if (viaParent) onPatchLeads?.(ids, patch);
         }
-        onNotify?.(
-          `Updated assignment for ${selectedIds.length} prospect(s).`
-        );
+        onNotify?.(`Updated assignment for ${ids.length} prospect(s).`);
       } else if (bulkAction === "disposition") {
-        if (!bulkDisposition) {
-          onNotify?.("Choose a disposition before applying.");
-          return;
-        }
         const bulkDispObj = (campaignDispositions || []).find(
           (d) =>
             String(d?.name || "").toLowerCase() ===
             String(bulkDisposition).trim().toLowerCase()
         );
-        // Status linked to the disposition wins; otherwise the old rule.
         const nextStatus =
           String(bulkDispObj?.linked_status || "").trim() ||
-          (String(bulkDisposition).trim().toLowerCase() === "close"
-            ? "closed"
-            : "contacted");
-        if (onBulkUpdateDisposition) {
-          await onBulkUpdateDisposition(selectedIds, bulkDisposition);
+          (String(bulkDisposition).trim().toLowerCase() === "close" ? "closed" : "contacted");
+        const patch = { disposition: bulkDisposition, status: nextStatus };
+        if (viaParent && onBulkUpdateDisposition) {
+          await onBulkUpdateDisposition(ids, bulkDisposition);
         } else {
-          const res = await runBulkPatchApi({
-            disposition: bulkDisposition,
-            status: nextStatus,
-          });
-          if (!res.ok) {
-            onNotify?.(res.data?.error || "Failed to update disposition.");
+          const r = await runBatches(ids, "Updating", (c) => runBulkPatchApi(c, patch));
+          if (!r.ok) {
+            onNotify?.(r.cancelled ? `Stopped after ${r.done} prospect(s).` : r.error || "Failed to update disposition.");
             return;
           }
-          onPatchLeads?.(selectedIds, {
-            disposition: bulkDisposition,
-            status: nextStatus,
-          });
+          if (viaParent) onPatchLeads?.(ids, patch);
         }
-        onNotify?.(
-          `Updated disposition to "${bulkDisposition}" for ${selectedIds.length} prospect(s).`
-        );
+        onNotify?.(`Updated disposition to "${bulkDisposition}" for ${ids.length} prospect(s).`);
       } else if (bulkAction === "delete") {
-        const confirmed =
-          typeof window === "undefined"
-            ? true
-            : window.confirm(
-                `Permanently delete ${selectedIds.length} selected prospect(s)? This cannot be undone.`
-              );
-        if (!confirmed) return;
-
-        if (onBulkDelete) {
-          await onBulkDelete(selectedIds);
+        if (viaParent && onBulkDelete) {
+          await onBulkDelete(ids);
         } else {
-          const res = await runBulkDeleteApi(selectedIds);
-          if (!res.ok) {
-            onNotify?.(
-              res.data?.error || "Failed to delete selected prospects."
-            );
+          const r = await runBatches(ids, "Deleting", (c) => runBulkDeleteApi(c));
+          if (!r.ok) {
+            onNotify?.(r.cancelled ? `Stopped after ${r.done} prospect(s).` : r.error || "Failed to delete selected prospects.");
             return;
           }
-          onDeleteLeads?.(selectedIds);
+          if (viaParent) onDeleteLeads?.(ids);
         }
-        onNotify?.(`Deleted ${selectedIds.length} prospect(s) permanently.`);
+        onNotify?.(`Deleted ${ids.length} prospect(s) permanently.`);
       }
 
       setSelectedIds([]);
+      setSelectAllMatching(false);
+      setDeleteConfirmText("");
       await onReload?.();
+    } catch (err) {
+      onNotify?.(err?.message || "Bulk action failed.");
     } finally {
+      setBulkProgress("");
       setBulkSubmitting(false);
+      setRefreshTick((t) => t + 1);
     }
   }
 
-  function handleExportCsvClick() {
+  async function handleExportCsvClick() {
     if (onDownloadCsv) {
       onDownloadCsv(filteredLeads);
       return;
     }
-    downloadFilteredCsv(filteredLeads, effectiveCallFields);
-    onNotify?.(`Downloaded CSV for ${filteredLeads.length} prospect(s).`);
+    if (!usingServer) {
+      downloadFilteredCsv(clientFilteredLeads, effectiveCallFields);
+      onNotify?.(`Downloaded CSV for ${clientFilteredLeads.length} prospect(s).`);
+      return;
+    }
+    const cap = 20000;
+    const rows = [];
+    const base = buildServerParams();
+    base.set("export", "1");
+    base.set("page_size", "1000");
+    for (let page = 1; rows.length < Math.min(totalCount, cap); page += 1) {
+      const p = new URLSearchParams(base);
+      p.set("page", String(page));
+      const res = await safeJsonFetch(`/api/leads?${p.toString()}`, {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (!res.ok || !Array.isArray(res.data?.leads) || res.data.leads.length === 0) break;
+      rows.push(...res.data.leads);
+    }
+    downloadFilteredCsv(rows, effectiveCallFields);
+    onNotify?.(
+      totalCount > cap
+        ? `Downloaded the first ${rows.length} of ${totalCount} prospects. Use a narrower filter for the rest.`
+        : `Downloaded CSV for ${rows.length} prospect(s).`
+    );
   }
 
   if (activeCallingLead && canCall) {
@@ -1010,7 +1155,7 @@ export default function ProspectBrowseSection({
       <div className="pb-head">
         <div className="pb-title-row">
           <h3 className="pb-title">Prospects Browse</h3>
-          <span className="pb-count">{filteredLeads.length} matching</span>
+          <span className="pb-count">{totalCount} matching</span>
         </div>
 
         <div className="pb-tools">
@@ -1049,41 +1194,18 @@ export default function ProspectBrowseSection({
 
       <div className="pb-bar">
         <div>
-          Displaying <strong>{visibleLeads.length}</strong> of <strong>{filteredLeads.length}</strong>{" "}
+          Displaying <strong>{visibleLeads.length}</strong> of <strong>{totalCount}</strong>{" "}
           prospect(s)
-          {!isAgent && hasSelection && <span className="pb-sel">· {selectedIds.length} selected</span>}
+          {!isAgent && hasSelection && <span className="pb-sel">· {selectionCount} selected</span>}
         </div>
 
         <div className="pb-view">
-          <button
-            type="button"
-            className="cp-btn ss-btn-sm"
-            aria-pressed={!showAllRows}
-            onClick={() => {
-              setShowAllRows(false);
-              setCurrentPage(1);
-            }}
-          >
-            Browse ({pageSize}/page)
-          </button>
-          <button
-            type="button"
-            className="cp-btn ss-btn-sm"
-            aria-pressed={showAllRows}
-            onClick={() => {
-              setShowAllRows(true);
-              setCurrentPage(1);
-            }}
-          >
-            Display All ({filteredLeads.length})
-          </button>
           <select
             className="cp-select"
             aria-label="Rows per page"
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
-              setShowAllRows(false);
               setCurrentPage(1);
             }}
           >
@@ -1094,6 +1216,26 @@ export default function ProspectBrowseSection({
           </select>
         </div>
       </div>
+
+      {!isAgent && allVisibleSelected && totalCount > visibleLeads.length && (
+        <div className="ss-hint" style={{ margin: "6px 0", padding: "8px 12px", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8 }}>
+          {selectAllMatching ? (
+            <>
+              All <strong>{totalCount}</strong> prospects matching this filter are selected.{" "}
+              <button type="button" className="cp-btn ss-btn-sm" onClick={() => { setSelectAllMatching(false); setSelectedIds([]); }}>
+                Clear selection
+              </button>
+            </>
+          ) : (
+            <>
+              All {visibleLeads.length} prospects on this page are selected.{" "}
+              <button type="button" className="cp-btn ss-btn-sm" onClick={() => setSelectAllMatching(true)}>
+                Select all {totalCount} matching this filter
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="pb-tablewrap">
         <table className="pb-table">
@@ -1129,7 +1271,7 @@ export default function ProspectBrowseSection({
               const remarkVal = getLeadFieldValue(lead, "remark") || lead.notes;
               const serialVal = getLeadFieldValue(lead, "serial_number");
               const secDispVal = getSecondaryDisposition(lead);
-              const isSelected = selectedIdSet.has(lead.id);
+              const isSelected = selectAllMatching || selectedIdSet.has(lead.id);
               const badgeStyle = getStatusBadgeStyle(lead.status);
               const followUpLabel = formatFollowUpLabel(lead);
 
@@ -1224,7 +1366,7 @@ export default function ProspectBrowseSection({
         </table>
       </div>
 
-      {!showAllRows && totalPages > 1 && (
+      {totalPages > 1 && (
         <div className="pb-pager">
           <button
             type="button"
@@ -1254,7 +1396,7 @@ export default function ProspectBrowseSection({
           onSubmit={handleExecuteBulkAction}
         >
           <div className="pb-bulk-fields">
-            <span className="pb-bulk-count">Selected: {selectedIds.length}</span>
+            <span className="pb-bulk-count">Selected: {selectionCount}</span>
 
             <select
               className="cp-select"
@@ -1302,12 +1444,30 @@ export default function ProspectBrowseSection({
               </select>
             )}
 
+            {bulkAction === "delete" && selectAllMatching && (
+              <input
+                className="cp-select"
+                aria-label="Type the number to confirm"
+                placeholder={`Type ${totalCount} to confirm`}
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                disabled={bulkSubmitting}
+              />
+            )}
+
+            {bulkSubmitting && bulkProgress && <span className="pb-sel">{bulkProgress}</span>}
+            {bulkSubmitting && (
+              <button type="button" className="cp-btn ss-btn-sm" onClick={() => { cancelBulkRef.current = true; }}>
+                Cancel
+              </button>
+            )}
+
             {hasSelection && (
               <button
                 type="button"
                 className="cp-btn ss-btn-sm"
                 disabled={bulkSubmitting}
-                onClick={() => setSelectedIds([])}
+                onClick={() => { setSelectedIds([]); setSelectAllMatching(false); }}
               >
                 Clear Selection
               </button>
