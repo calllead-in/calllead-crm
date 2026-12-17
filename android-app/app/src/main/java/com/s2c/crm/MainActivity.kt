@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity() {
         fileCallback = null
     }
 
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { Push.register(this) }
+
     private val callPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         val n = pendingDial ?: return@registerForActivityResult
         pendingDial = null
@@ -173,6 +175,12 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SetupActivity::class.java))
         }
         SyncScheduler.ensurePeriodic(this)
+
+        // Android 13+: ask once for notification permission (needed for the notification-bar actions).
+        if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS) && !prefs.getBoolean("notifAsked", false)) {
+            prefs.edit().putBoolean("notifAsked", true).apply()
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -189,6 +197,7 @@ class MainActivity : AppCompatActivity() {
         SyncScheduler.now(this, 3)                 // returning from a call: sync what is waiting
         if (Store.deviceToken(this) != null) syncCallLogs(auto = true)   // opening the app keeps call logs current
         refreshSyncBar()
+        Push.register(this)                        // keep the push token current
         warnIfAttentionNeeded()
     }
 
@@ -240,7 +249,7 @@ class MainActivity : AppCompatActivity() {
             if (Store.deviceToken(this) != null && Store.userId(this) == sub) return@evaluateJavascript   // already linked
             exec.execute {
                 val ok = Device.register(applicationContext, jwt, sub)
-                runOnUiThread { if (ok) syncCallLogs(auto = false) else retryLink() }   // just signed in: sync now
+                runOnUiThread { if (ok) { Push.register(this); syncCallLogs(auto = false) } else retryLink() }   // just signed in: sync now
             }
         }
     }

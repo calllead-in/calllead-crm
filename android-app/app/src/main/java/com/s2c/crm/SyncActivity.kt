@@ -131,7 +131,7 @@ class SyncActivity : AppCompatActivity() {
             val shown = if (digits.length > 4) "••••" + digits.takeLast(4) else digits
             val dur = e.optLong("durSec")
             val kind = when (e.optString("type")) { "in" -> "Incoming"; "missed" -> "Missed"; else -> "Outgoing" }
-            val callStatus = if (e.optString("type") == "missed" || dur == 0L) "Not connected" else if (dur <= 3) "Dropped" else "Connected"
+            val callStatus = if (e.optString("type") == "missed" || dur == 0L) "Not connected" else "Connected"
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundColor(0xFFF8FAFC.toInt())
