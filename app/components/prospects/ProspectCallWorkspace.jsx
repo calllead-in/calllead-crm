@@ -10,6 +10,7 @@ import { MobilePhoneCallModal } from "@/lib/commChannelHelper";
 import { logChannelSend } from "@/lib/logChannelSend";
 import { openChannelApp } from "@/lib/openChannel";
 import { placeCallSmart } from "@/lib/deviceHandoff";
+import { peekIncomingCallId, clearIncomingCallContext } from "@/lib/incomingCallContext";
 
 function getCustomFields(lead) {
   return lead?.custom_fields && typeof lead.custom_fields === "object"
@@ -157,6 +158,8 @@ function getInteractionHistory(lead) {
       source: item?.source || "",
       direction: item?.direction || "",
       call_outcome: item?.call_outcome || "",
+      call_direction: item?.call_direction || "",
+      call_status: item?.call_status || "",
     }));
   }
 
@@ -1092,6 +1095,8 @@ export default function ProspectCallWorkspace({
         disposition: selectedDisposition || null,
         notes: remark.trim() || null,
         duration_seconds: callDurationSec,
+        // opened from the incoming-call card: link to that exact phone call, no duplicate row
+        ...(peekIncomingCallId(lead.id) ? { android_call_id: peekIncomingCallId(lead.id) } : {}),
       };
 
       if (session?.access_token) {
@@ -1115,6 +1120,7 @@ export default function ProspectCallWorkspace({
           onNotify?.(res.data?.error || "Failed to save call details.");
           return;
         }
+        clearIncomingCallContext();
       }
 
       hydratedKeyRef.current = "";
@@ -1447,7 +1453,7 @@ export default function ProspectCallWorkspace({
                       <span>
                         {formattedDate} · <strong>{item.disposition}</strong>
                         {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""}
-                        <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} />
+                        <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} call_direction={item.call_direction} call_status={item.call_status} />
                       </span>
                       <span>{isOpen ? "Hide details ▲" : "View details ▼"}</span>
                     </button>
