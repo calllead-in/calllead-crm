@@ -1,6 +1,9 @@
+import { toWhatsAppDigits } from "@/lib/phoneIndia";
+
 export function normalizePhoneForWhatsApp(rawPhone, defaultCountryCode = "91") {
   const digitsOnly = String(rawPhone || "").replace(/\D/g, "");
   if (!digitsOnly) return "";
+  if (defaultCountryCode === "91") return toWhatsAppDigits(rawPhone);
 
   if (digitsOnly.length === 10 && defaultCountryCode) {
     return `${defaultCountryCode}${digitsOnly}`;
