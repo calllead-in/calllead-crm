@@ -4,6 +4,7 @@ import { globalStaffDenied } from "@/lib/accessControl";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 
 export const dynamic = "force-dynamic";
 
@@ -1080,11 +1081,58 @@ export async function PATCH(req) {
         duration_seconds: Math.max(0, Number(callLogInput.duration_seconds ?? 0) || 0),
         custom_fields: customFields,
         provider: callLogInput.provider || "smartcall",
+        call_direction: normalizeCallDirection({ call_direction: callLogInput.call_direction, direction: callLogInput.direction }),
+        call_status: normalizeCallStatus({
+          call_status: callLogInput.call_status,
+          status: callLogInput.status || "connected",
+          duration_seconds: callLogInput.duration_seconds,
+        }),
         lead_id: logLead.id,
         ...(logProjectId ? { project_id: logProjectId } : {}),
         ...(logTenantId ? { tenant_id: logTenantId } : {}),
         ...(user?.id ? { agent_id: user.id } : {}),
       };
+      // Link to the phone's own call-log row instead of creating a duplicate:
+      //  - incoming-call card: exact android_call_id
+      //  - otherwise: this agent's newest un-dispositioned Android call to this lead in the last 2 hours
+      const androidId = String(callLogInput.android_call_id || "").trim().slice(0, 128);
+      if (logTenantId && user?.id) {
+        let lookup = supabase
+          .from("call_logs")
+          .select("id,duration_seconds")
+          .eq("tenant_id", logTenantId)
+          .eq("agent_id", user.id);
+        lookup = androidId
+          ? lookup.eq("android_call_id", androidId)
+          : lookup
+              .eq("lead_id", logLead.id)
+              .eq("source", "android_app")
+              .is("disposition", null)
+              .gte("created_at", new Date(Date.now() - 2 * 3600e3).toISOString())
+              .order("created_at", { ascending: false });
+        const { data: linked } = await lookup.limit(1).maybeSingle();
+        if (linked?.id) {
+          const upd = await supabase
+            .from("call_logs")
+            .update({
+              disposition: payload.disposition,
+              status: payload.status,
+              ...(payload.notes ? { notes: payload.notes } : {}),
+              // the phone's call-log duration is authoritative; the laptop timer only fills a gap
+              ...(Number(linked.duration_seconds) > 0 ? {} : { duration_seconds: payload.duration_seconds }),
+            })
+            .eq("id", linked.id)
+            .select("id")
+            .single();
+          return { data: upd.data, error: upd.error, linked: true };
+        }
+      }
+      if (androidId) {
+        Object.assign(payload, {
+          android_call_id: androidId, source: "android_app", provider: "android",
+          direction: "inbound", call_direction: "incoming",
+        });
+      }
       return supabase.from("call_logs").insert(payload).select("id").single();
     };
 
@@ -1101,7 +1149,7 @@ export async function PATCH(req) {
 
     if (updErr) {
       // Lead was not saved -> do not leave an orphan call log behind.
-      if (callLogResult?.data?.id) {
+      if (callLogResult?.data?.id && !callLogResult.linked) {
         await supabase.from("call_logs").delete().eq("id", callLogResult.data.id);
       }
       return NextResponse.json({ error: updErr.message }, { status: 400 });
