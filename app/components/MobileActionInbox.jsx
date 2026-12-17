@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { toWhatsAppDigits } from "@/lib/phoneIndia";
 
 // Runs ONLY inside the Android app (its WebView user agent contains "S2CApp/").
 // Polls /api/mobile/device-actions for Call / SMS / WhatsApp / Email alerts the agent sent from the
@@ -20,7 +21,7 @@ const maskPhone = (p) => {
 
 function buildUrl(a) {
   const phone = String(a.phone || "").replace(/[^+\d]/g, "");
-  const digits = phone.replace(/\D/g, "");
+  const digits = toWhatsAppDigits(phone);
   const p = a.payload || {};
   if (a.action_type === "call") return `tel:${phone}`;
   if (a.action_type === "sms") return `sms:${phone}?body=${encodeURIComponent(p.message || "")}`;
