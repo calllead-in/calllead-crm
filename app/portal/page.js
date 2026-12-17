@@ -1848,7 +1848,8 @@ export default function HomePage() {
 
       if (
         targetLead.project_id &&
-        String(targetLead.project_id) !== String(selectedProjectIdRef.current)
+        (targetLead.__forceReload ||
+          String(targetLead.project_id) !== String(selectedProjectIdRef.current))
       ) {
         const token = await getBearerToken(
           null,
