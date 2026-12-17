@@ -451,6 +451,7 @@ export default function ProspectCallWorkspace({
   const [customFieldEdits, setCustomFieldEdits] = useState({});
   const [editingFieldKeys, setEditingFieldKeys] = useState({});
   const [expandedHistoryIds, setExpandedHistoryIds] = useState({});
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const [selectedDisposition, setSelectedDisposition] = useState("");
   const [selectedSecondaryDisposition, setSelectedSecondaryDisposition] =
     useState("");
@@ -1142,7 +1143,7 @@ export default function ProspectCallWorkspace({
   const existingCustom = getCustomFields(lead);
   const savedFormData = getSavedFormDataMap(lead);
   const allHistory = getInteractionHistory(lead);
-  const latestThreeHistory = allHistory.slice(0, 3);
+  const latestThreeHistory = showAllHistory ? allHistory : allHistory.slice(0, 3);
   const uploadTypeText = getUploadTypeLabel(lead);
   const createdAtText = formatCreatedDateTime(lead);
   const activeFollowUpLabel = formatFollowUpLabel(lead);
@@ -1423,9 +1424,14 @@ export default function ProspectCallWorkspace({
           >
             <strong className="cw-title">History</strong>
             <span className="cw-muted-sm">
-              {allHistory.length} total interaction(s) · showing latest{" "}
-              {Math.min(3, allHistory.length)} (click to expand)
+              {allHistory.length} total interaction(s) · showing{" "}
+              {showAllHistory ? "all" : `latest ${Math.min(3, allHistory.length)}`} (click to expand)
             </span>
+            {allHistory.length > 3 && (
+              <button type="button" className="cw-history-toggle" onClick={() => setShowAllHistory((v) => !v)}>
+                {showAllHistory ? "Show latest 3" : `Show all ${allHistory.length} interactions`}
+              </button>
+            )}
           </div>
 
           {latestThreeHistory.length > 0 ? (
