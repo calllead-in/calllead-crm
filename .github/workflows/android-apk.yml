@@ -128,7 +128,11 @@ jobs:
             git reset --hard origin/main
             mkdir -p public/downloads
             cp "$SRC" public/downloads/s2c-crm.apk
-            git add -f public/downloads/s2c-crm.apk
+            # version.json drives the in-app "Update available" prompt. minVersionCode is kept
+            # from the existing file: raise it by hand to FORCE everyone below that build to update.
+            MIN=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync("public/downloads/version.json","utf8")).minVersionCode||0)}catch(e){console.log(0)}')
+            printf '{ "versionCode": %s, "versionName": "1.0.%s", "minVersionCode": %s }\n' "${{ github.run_number }}" "${{ github.run_number }}" "$MIN" > public/downloads/version.json
+            git add -f public/downloads/s2c-crm.apk public/downloads/version.json
             git commit -m "Update Android APK (build ${{ github.run_number }})" || { echo "no change"; exit 0; }
             if git push origin HEAD:main; then exit 0; fi
             echo "push rejected, retrying ($i/3)"; sleep 5
