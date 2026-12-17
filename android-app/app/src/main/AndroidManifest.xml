@@ -8,6 +8,8 @@
     <!-- Know when a call rings or ends (incoming-call pop-up on the laptop, and to start the background sync).
          The app never records audio and needs no storage / media permission. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Android 13+: needed to show the Call / SMS / WhatsApp notification-bar actions. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!--
         Permissions that trigger Play Protect / banking & UPI app "risky app" warnings.
@@ -47,6 +49,13 @@
 
         <activity android:name=".SetupActivity" android:exported="false" />
         <activity android:name=".SyncActivity" android:exported="false" />
+
+        <!-- Push from the laptop (FCM data message) -> notification with Call / SMS / WhatsApp buttons. -->
+        <service android:name=".CrmMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!-- Fires when a call rings / is answered / ends: tells the CRM, and starts a background sync job. -->
         <receiver
