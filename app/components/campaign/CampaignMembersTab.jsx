@@ -8,6 +8,32 @@ import {
   HIERARCHY_ADMIN_ROLES,
 } from "@/lib/hierarchy";
 
+// The server accepts at most 500 leads per PATCH, so big lists are sent in batches.
+// Returns how many leads the server really saved (and the first error, if any).
+const ASSIGN_BATCH = 400;
+async function assignInBatches(token, leadIds, assigneeId, onSaved) {
+  let saved = 0;
+  let error = "";
+  for (let i = 0; i < leadIds.length; i += ASSIGN_BATCH) {
+    const chunk = leadIds.slice(i, i + ASSIGN_BATCH);
+    const res = await safeJsonFetch("/api/leads", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ lead_ids: chunk, assigned_to: assigneeId }),
+    });
+    if (!res.ok) {
+      error = res.data?.error || "Server rejected the update.";
+      break;
+    }
+    saved += chunk.length;
+    onSaved?.(chunk);
+  }
+  return { saved, error };
+}
+
 export default function CampaignMembersTab({
   session,
   profile,
@@ -109,19 +135,23 @@ export default function CampaignMembersTab({
 
       if (userAssignedLeads.length > 0 && transferTo) {
         const leadIds = userAssignedLeads.map((l) => l.id);
-        onPatchLeads?.(leadIds, { assigned_to: transferTo });
         if (session?.access_token) {
-          await safeJsonFetch("/api/leads", {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({
-              lead_ids: leadIds,
-              assigned_to: transferTo,
-            }),
-          });
+          const r = await assignInBatches(
+            session.access_token,
+            leadIds,
+            transferTo,
+            (chunk) => onPatchLeads?.(chunk, { assigned_to: transferTo })
+          );
+          if (r.saved < leadIds.length) {
+            // Do not remove the member while some leads are still on them.
+            onNotify?.(
+              `Transfer stopped: ${r.saved} of ${leadIds.length} lead(s) moved. ${r.error} Member was not removed.`
+            );
+            await onReloadAll?.();
+            return;
+          }
+        } else {
+          onPatchLeads?.(leadIds, { assigned_to: transferTo });
         }
       }
     }
@@ -210,36 +240,29 @@ export default function CampaignMembersTab({
 
       for (let i = 0; i < pendingCallLeads.length; i += 1) {
         const assigneeId = memberIds[i % memberIds.length];
-        const lead = pendingCallLeads[i];
-        perMemberCounts.set(
-          assigneeId,
-          (perMemberCounts.get(assigneeId) || 0) + 1
-        );
-        updatesByAssignee.get(assigneeId).push(lead.id);
-        onPatchLeads?.(lead.id, { assigned_to: assigneeId });
+        updatesByAssignee.get(assigneeId).push(pendingCallLeads[i].id);
       }
 
-      if (session?.access_token) {
-        const patchPromises = [];
-        for (const [assigneeId, leadIds] of updatesByAssignee.entries()) {
-          if (leadIds.length === 0) continue;
-          patchPromises.push(
-            safeJsonFetch("/api/leads", {
-              method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${session.access_token}`,
-              },
-              body: JSON.stringify({
-                lead_ids: leadIds,
-                assigned_to: assigneeId,
-              }),
-            })
-          );
+      // Save on the server first, in batches; the screen only changes for what was really saved.
+      let failure = "";
+      for (const [assigneeId, leadIds] of updatesByAssignee.entries()) {
+        if (leadIds.length === 0) continue;
+        if (!session?.access_token) {
+          onPatchLeads?.(leadIds, { assigned_to: assigneeId });
+          perMemberCounts.set(assigneeId, leadIds.length);
+          continue;
         }
-        await Promise.all(patchPromises);
+        const r = await assignInBatches(
+          session.access_token,
+          leadIds,
+          assigneeId,
+          (chunk) => onPatchLeads?.(chunk, { assigned_to: assigneeId })
+        );
+        perMemberCounts.set(assigneeId, r.saved);
+        if (r.error && !failure) failure = r.error;
       }
 
+      const savedTotal = Array.from(perMemberCounts.values()).reduce((a, b) => a + b, 0);
       const breakdown = memberIds
         .map((id) => {
           const u = (teamUsers || []).find((x) => String(x.id) === String(id));
@@ -251,7 +274,9 @@ export default function CampaignMembersTab({
         .join(", ");
 
       onNotify?.(
-        `Equally distributed ${pendingCallLeads.length} pending lead(s) (${breakdown}).`
+        failure
+          ? `Only ${savedTotal} of ${pendingCallLeads.length} lead(s) were saved (${breakdown}). Error: ${failure}`
+          : `Equally distributed ${savedTotal} pending lead(s) (${breakdown}).`
       );
       await onReloadAll?.();
     } finally {
