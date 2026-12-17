@@ -4,3 +4,8 @@ node_modules/
 *.log
 .DS_Store
 .vercel
+
+# Android signing - NEVER commit these
+*.jks
+*.keystore
+s2c-signing-secrets.txt
