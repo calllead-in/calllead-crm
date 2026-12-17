@@ -2,7 +2,7 @@
 
 import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
 import CallSourceBadge, { DirectionPill, StatusPill } from "@/app/components/CallSourceBadge";
-import { normalizeCallDirection, normalizeCallStatus, formatDuration } from "@/lib/callClassification";
+import { normalizeCallDirection, normalizeCallStatus, formatDuration as formatCallDuration } from "@/lib/callClassification";
 import { exportRowsToCsv, formatDuration } from "@/app/components/reports/reportHelpers";
 
 export default function ReportTablesAndExports({
@@ -877,7 +877,7 @@ export default function ReportTablesAndExports({
                     )}
                   </td>
                   <td>{c.disposition || "-"}</td>
-                  <td title={`${c.duration_seconds || 0}s`}>{formatDuration(c.duration_seconds)}</td>
+                  <td title={`${c.duration_seconds || 0}s`}>{formatCallDuration(c.duration_seconds)}</td>
                   <td>{c.notes || "-"}</td>
                 </tr>
               );
