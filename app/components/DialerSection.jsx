@@ -1,5 +1,6 @@
 "use client";
 
+import { historyForSave } from "@/lib/mergeHistory";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { resolveLinkedStatus } from "@/lib/dispositionConfig";
@@ -1007,7 +1008,7 @@ export default function DialerSection({
       delete existingCf.secondary_disposition;
       delete existingCf.sub_disposition;
 
-      const existingHistory = getLeadHistory(currentLead);
+      const existingHistory = historyForSave(currentLead, getLeadHistory(currentLead));
       const newHistoryEntry = {
         id: `call-${Date.now()}`,
         timestamp: new Date().toISOString(),
