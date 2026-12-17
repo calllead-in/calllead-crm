@@ -74,11 +74,22 @@ jobs:
           echo "KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$KS_KEY_PASS" >> "$GITHUB_ENV"
 
+      - name: Check Android project files
+        run: |
+          missing=0
+          for f in android-app/settings.gradle.kts android-app/build.gradle.kts android-app/app/build.gradle.kts \
+                   android-app/app/src/main/AndroidManifest.xml android-app/app/src/main/java/com/s2c/crm/MainActivity.kt; do
+            if [ ! -f "$f" ]; then echo "::error file=$f::Missing in the repository (not committed?)"; missing=1; fi
+          done
+          ls -la android-app android-app/app
+          if [ "$missing" = "1" ]; then exit 1; fi
+          gradle -p android-app projects --stacktrace
+
       - name: Build APK
         run: |
           EXTRA=""
           if [ "$ALLOW_DEBUG_SIGNING" = "true" ] && [ "$HAS_KEYSTORE" != "true" ]; then EXTRA="-PallowDebugSigning=true"; fi
-          gradle -p android-app assembleRelease \
+          gradle -p android-app :app:assembleRelease \
             -PapiBaseUrl="$CRM_BASE_URL" \
             -PappVersionCode="${{ github.run_number }}" \
             -PappVersionName="1.0.${{ github.run_number }}" \
@@ -103,15 +114,23 @@ jobs:
           name: s2c-crm-apk
           path: android-app/app/build/outputs/apk/release/*.apk
 
-      # Only a properly signed build is published to the website.
+      # Every successful build replaces public/downloads/s2c-crm.apk on main (Vercel then redeploys the site).
+      # Without a release keystore the APK is debug-signed: fine for testing, but Play Protect may warn.
       - name: Publish APK to website
-        if: env.HAS_KEYSTORE == 'true'
+        if: success()
         run: |
-          mkdir -p public/downloads
-          cp android-app/app/build/outputs/apk/release/*.apk public/downloads/s2c-crm.apk
+          if [ "$HAS_KEYSTORE" != "true" ]; then echo "::warning::Publishing a DEBUG-signed APK (no release keystore secret)."; fi
+          SRC=$(ls android-app/app/build/outputs/apk/release/*.apk | head -1)
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add public/downloads/s2c-crm.apk
-          git commit -m "Update Android APK" || echo "no change"
-          git pull --rebase origin main || true
-          git push origin HEAD:main
+          for i in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            mkdir -p public/downloads
+            cp "$SRC" public/downloads/s2c-crm.apk
+            git add -f public/downloads/s2c-crm.apk
+            git commit -m "Update Android APK (build ${{ github.run_number }})" || { echo "no change"; exit 0; }
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push rejected, retrying ($i/3)"; sleep 5
+          done
+          exit 1
