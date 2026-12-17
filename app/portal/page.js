@@ -21,6 +21,8 @@ import {
 } from "@/lib/leadSampleHelpers";
 import PortalHeader from "@/app/components/PortalHeader";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
+import AppUpdateBanner from "@/app/components/AppUpdateBanner";
+import { isChunkLoadError, reloadOnceForChunkError, installChunkErrorListener } from "@/lib/chunkReload";
 import IncomingCallBanner from "@/app/components/IncomingCallBanner";
 import ChannelHandoffHost from "@/app/components/ChannelHandoffHost";
 import MobileActionInbox from "@/app/components/MobileActionInbox";
@@ -280,6 +282,15 @@ class SectionErrorBoundary extends React.Component {
 
   static getDerivedStateFromError(error) {
     return { errorMessage: error?.message || "Failed to render section." };
+  }
+
+  componentDidCatch(error) {
+    // Old tab after a new deploy: reload once to pick up the new build.
+    if (isChunkLoadError(error)) reloadOnceForChunkError();
+  }
+
+  componentDidMount() {
+    installChunkErrorListener();
   }
 
   render() {
@@ -2360,6 +2371,8 @@ export default function HomePage() {
           {statusMessage}
         </div>
       )}
+
+      <AppUpdateBanner />
 
       {profile?.id && !isGlobalStaff && !hasZeroLicenseForTenantAdmin && canRoleMakeCalls(profile.role) && (
         <IncomingCallBanner
