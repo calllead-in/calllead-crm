@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import HelpGuideModal from "@/app/components/HelpGuideModal";
 
 const ROLE_META = {
   super_admin: { label: "Super Admin", bg: "#ede9fe", color: "#5b21b6", border: "#c4b5fd", icon: "🛡️" },
@@ -46,6 +47,7 @@ export default function PortalHeader({
   mobileOnline = false,
 }) {
   const [signingOut, setSigningOut] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const stripRef = useRef(null);
   const roleKey = profile?.role || "agent";
   const meta = ROLE_META[roleKey] || ROLE_META.agent;
@@ -73,68 +75,88 @@ export default function PortalHeader({
   }
 
   return (
-    <header className="s2c-hdr">
-      <div className="s2c-hdr-top">
-        <span className="s2c-avatar" aria-hidden="true">
-          {initialsOf(profile)}
-        </span>
+    <>
+      <header className="s2c-hdr">
+        <div className="s2c-hdr-top">
+          <span className="s2c-avatar" aria-hidden="true">
+            {initialsOf(profile)}
+          </span>
 
-        <div className="s2c-hdr-id">
-          <span className="s2c-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
-          <div className="s2c-hdr-meta">
-            <span
-              className="s2c-role"
-              style={{
-                "--role-bg": meta.bg,
-                "--role-color": meta.color,
-                "--role-border": meta.border,
-              }}
-            >
-              <span aria-hidden="true">{meta.icon}</span>
-              <span>{meta.label}</span>
-            </span>
-            {mobileOnline && (
-              <span className="s2c-mobile-pill" title="Your Android phone is signed in and ready to receive actions">
-                <span className="s2c-mobile-dot" aria-hidden="true" />
-                Mobile Online
+          <div className="s2c-hdr-id">
+            <span className="s2c-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
+            <div className="s2c-hdr-meta">
+              <span
+                className="s2c-role"
+                style={{
+                  "--role-bg": meta.bg,
+                  "--role-color": meta.color,
+                  "--role-border": meta.border,
+                }}
+              >
+                <span aria-hidden="true">{meta.icon}</span>
+                <span>{meta.label}</span>
               </span>
-            )}
-            {profile?.email && <span className="s2c-hdr-email">{profile.email}</span>}
+              {mobileOnline && (
+                <span className="s2c-mobile-pill" title="Your Android phone is signed in and ready to receive actions">
+                  <span className="s2c-mobile-dot" aria-hidden="true" />
+                  Mobile Online
+                </span>
+              )}
+              {profile?.email && <span className="s2c-hdr-email">{profile.email}</span>}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button
+              type="button"
+              className="s2c-logout"
+              onClick={() => setHelpOpen(true)}
+              aria-label="Open Help Guide"
+            >
+              <span aria-hidden="true">❓</span>
+              <span className="s2c-logout-label">Help</span>
+            </button>
+
+            <button
+              type="button"
+              className="s2c-logout"
+              onClick={handleLogout}
+              disabled={signingOut}
+              aria-label="Logout"
+            >
+              <span aria-hidden="true">🚪</span>
+              <span className="s2c-logout-label">{signingOut ? "Signing out..." : "Logout"}</span>
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          className="s2c-logout"
-          onClick={handleLogout}
-          disabled={signingOut}
-          aria-label="Logout"
-        >
-          <span aria-hidden="true">🚪</span>
-          <span className="s2c-logout-label">{signingOut ? "Signing out..." : "Logout"}</span>
-        </button>
-      </div>
+        <nav className="s2c-tabs" ref={stripRef} aria-label="Workspace sections">
+          {(tabs || []).map((tab) => {
+            const isActive = activeTab === tab;
+            const isLocked = disabledSet.has(tab);
+            const icon = TAB_ICONS[tab] || "•";
+            return (
+              <button
+                key={tab}
+                type="button"
+                className="s2c-tab"
+                aria-current={isActive ? "page" : undefined}
+                aria-disabled={isLocked}
+                onClick={() => onSelectTab?.(tab)}
+              >
+                <span aria-hidden="true">{isLocked ? "🔒" : icon}</span>
+                <span>{tab}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </header>
 
-      <nav className="s2c-tabs" ref={stripRef} aria-label="Workspace sections">
-        {(tabs || []).map((tab) => {
-          const isActive = activeTab === tab;
-          const isLocked = disabledSet.has(tab);
-          const icon = TAB_ICONS[tab] || "•";
-          return (
-            <button
-              key={tab}
-              type="button"
-              className="s2c-tab"
-              aria-current={isActive ? "page" : undefined}
-              aria-disabled={isLocked}
-              onClick={() => onSelectTab?.(tab)}
-            >
-              <span aria-hidden="true">{isLocked ? "🔒" : icon}</span>
-              <span>{tab}</span>
-            </button>
-          );
-        })}
-      </nav>
-    </header>
+      <HelpGuideModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        role={roleKey}
+      />
+    </>
   );
 }
