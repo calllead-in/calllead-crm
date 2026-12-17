@@ -1,5 +1,6 @@
 "use client";
 
+import { historyForSave } from "@/lib/mergeHistory";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import useCampaignStatuses from "@/lib/useCampaignStatuses";
@@ -853,7 +854,7 @@ export default function CampaignPendingCallsTab({
           : lead.assigned_to || null;
 
       const existingCustom = getCustomFields(lead);
-      const existingHistory = getInteractionHistory(lead);
+      const existingHistory = historyForSave(lead, getInteractionHistory(lead));
       const cleanedFormData = Object.fromEntries(
         Object.entries(dynamicFormValues || {}).filter(
           ([k, v]) =>
