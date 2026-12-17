@@ -30,6 +30,46 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     }
 }
 
+/** User-triggered sync with a result message (runs on a worker thread, reports on the main thread). */
+object ManualSync {
+    @Volatile var running = false
+        private set
+
+    fun start(c: Context, onStart: () -> Unit = {}, onDone: (message: String, ok: Boolean) -> Unit) {
+        if (running) return
+        running = true
+        val app = c.applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        main.post { onStart() }
+        Thread {
+            var msg: String
+            var ok = false
+            try {
+                if (!app.granted(android.Manifest.permission.READ_CALL_LOG)) {
+                    msg = "Call log permission is off. Open Setup and tap Allow."
+                } else {
+                    val out = CallSync.run(app)
+                    when {
+                        out.needLogin -> msg = "Sign in to the CRM on this phone first."
+                        out.waiting > 0 -> msg = "${out.waiting} call${if (out.waiting == 1) "" else "s"} could not sync yet (will retry automatically)."
+                        else -> { msg = "Call logs synced."; ok = true }
+                    }
+                }
+            } catch (e: Exception) {
+                msg = "Sync failed. Check your internet connection and try again."
+            }
+            running = false
+            main.post { onDone(msg, ok) }
+        }.start()
+    }
+
+    fun lastSyncText(c: Context): String {
+        val t = Store.lastSync(c)
+        return if (t <= 0L) "Last synced: never"
+        else "Last synced: " + java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
+    }
+}
+
 object SyncScheduler {
     private val onlineOnly = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 

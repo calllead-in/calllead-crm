@@ -23,7 +23,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.FrameLayout
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private val baseHost: String = Uri.parse(BuildConfig.API_BASE_URL).host ?: ""
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingDial: String? = null
+    private lateinit var syncLabel: TextView
+    private lateinit var syncBtn: Button
     private var linkAttempt = 0
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -63,10 +67,29 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         web = WebView(this)
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.WHITE)
-            addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Slim bar above the CRM: "Sync Call Logs" button + last-synced time.
+        val density = resources.displayMetrics.density
+        syncLabel = TextView(this).apply { textSize = 12f; setTextColor(0xFF475569.toInt()) }
+        syncBtn = Button(this).apply {
+            text = "Sync Call Logs"; isAllCaps = false; textSize = 12f
+            minHeight = 0; minimumHeight = 0
+            setOnClickListener { syncCallLogs(auto = false) }
         }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setBackgroundColor(0xFFF1F5F9.toInt())
+            setPadding((12 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
+            addView(syncLabel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(syncBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (36 * density).toInt()))
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        refreshSyncBar()
         setContentView(root)
         // Android 15 draws edge-to-edge; keep the page clear of status/navigation bars and keyboard.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -164,6 +187,8 @@ class MainActivity : AppCompatActivity() {
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ linkDevice() }, 1500)
         SyncScheduler.now(this, 3)                 // returning from a call: sync what is waiting
+        if (Store.deviceToken(this) != null) syncCallLogs(auto = true)   // opening the app keeps call logs current
+        refreshSyncBar()
         warnIfAttentionNeeded()
     }
 
@@ -215,7 +240,7 @@ class MainActivity : AppCompatActivity() {
             if (Store.deviceToken(this) != null && Store.userId(this) == sub) return@evaluateJavascript   // already linked
             exec.execute {
                 val ok = Device.register(applicationContext, jwt, sub)
-                runOnUiThread { if (ok) SyncScheduler.now(this, 0) else retryLink() }
+                runOnUiThread { if (ok) syncCallLogs(auto = false) else retryLink() }   // just signed in: sync now
             }
         }
     }
@@ -235,6 +260,20 @@ class MainActivity : AppCompatActivity() {
             toast("$bad call${if (bad == 1) "" else "s"} not synced yet. Open Call sync to retry.")
         }
         prefs.edit().putInt("warnedCount", bad).apply()
+    }
+
+    private fun refreshSyncBar() {
+        syncLabel.text = ManualSync.lastSyncText(this)
+        syncBtn.isEnabled = !ManualSync.running
+        syncBtn.text = if (ManualSync.running) "Syncing…" else "Sync Call Logs"
+    }
+
+    /** auto = true: quiet background refresh (only errors are shown). auto = false: always shows the result. */
+    private fun syncCallLogs(auto: Boolean) {
+        ManualSync.start(this, onStart = { refreshSyncBar() }, onDone = { msg, ok ->
+            refreshSyncBar()
+            if (!auto || !ok) if (!auto) toast(msg)
+        })
     }
 
     private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()

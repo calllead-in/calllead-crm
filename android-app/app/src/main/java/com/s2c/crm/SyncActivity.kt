@@ -23,6 +23,8 @@ import java.util.Locale
 class SyncActivity : AppCompatActivity() {
     private lateinit var summary: TextView
     private lateinit var notice: TextView
+    private lateinit var lastSynced: TextView
+    private lateinit var syncBtn: Button
     private lateinit var list: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -55,10 +57,10 @@ class SyncActivity : AppCompatActivity() {
         col.addView(label("Call sync", 22f, true))
         col.addView(summary)
         col.addView(notice)
-        col.addView(button("Sync now") {
-            SyncScheduler.now(this, 0)
-            render()
-        })
+        lastSynced = label("", 13f, color = 0xFF64748B.toInt())
+        col.addView(lastSynced)
+        syncBtn = button("Sync Call Logs") { runManualSync() }
+        col.addView(syncBtn)
         col.addView(button("Retry all failed") {
             Store.requeue(this)
             SyncScheduler.now(this, 0)
@@ -79,6 +81,16 @@ class SyncActivity : AppCompatActivity() {
         }
     }
 
+    private fun runManualSync() {
+        ManualSync.start(this,
+            onStart = { syncBtn.isEnabled = false; syncBtn.text = "Syncing…"; render() },
+            onDone = { msg, ok ->
+                syncBtn.isEnabled = true; syncBtn.text = "Sync Call Logs"
+                android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
+                render()
+            })
+    }
+
     override fun onResume() { super.onResume(); handler.post(ticker) }
     override fun onPause() { handler.removeCallbacks(ticker); super.onPause() }
 
@@ -96,6 +108,8 @@ class SyncActivity : AppCompatActivity() {
     private fun render() {
         val n = Store.counts(this)
         summary.text = "Synced ${n[0]}  ·  Waiting ${n[1] + n[3]}  ·  Failed ${n[2] + n[4]}"
+        lastSynced.text = ManualSync.lastSyncText(this)
+        if (!ManualSync.running) { syncBtn.isEnabled = true; syncBtn.text = "Sync Call Logs" }
 
         notice.text = when {
             Store.deviceToken(this) == null -> "This phone is not linked to your account yet. Open the CRM and sign in; syncing starts automatically."
@@ -117,6 +131,7 @@ class SyncActivity : AppCompatActivity() {
             val shown = if (digits.length > 4) "••••" + digits.takeLast(4) else digits
             val dur = e.optLong("durSec")
             val kind = when (e.optString("type")) { "in" -> "Incoming"; "missed" -> "Missed"; else -> "Outgoing" }
+            val callStatus = if (e.optString("type") == "missed" || dur == 0L) "Not connected" else if (dur <= 3) "Dropped" else "Connected"
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundColor(0xFFF8FAFC.toInt())
@@ -125,7 +140,7 @@ class SyncActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { setMargins(0, 0, 0, dp(8)) }
             }
-            card.addView(label("${fmt.format(Date(e.optLong("dateMs")))}  ·  $shown  ·  ${dur / 60}:${(dur % 60).toString().padStart(2, '0')}  ·  $kind", 14f, true))
+            card.addView(label("${fmt.format(Date(e.optLong("dateMs")))}  ·  $shown  ·  ${dur / 60}:${(dur % 60).toString().padStart(2, '0')}  ·  $kind  ·  $callStatus", 14f, true))
             card.addView(label(text, 13f, color = color))
             val s = e.optString("state")
             if (s == State.FAILED || s == State.NOT_FOUND || s == State.BLOCKED) {

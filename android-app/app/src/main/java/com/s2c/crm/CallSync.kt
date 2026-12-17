@@ -125,6 +125,7 @@ object CallSync {
                 }
             }
         }
+        if (waiting == 0) Store.setLastSync(c, System.currentTimeMillis())
         Outcome(waiting, false)
     }
 
@@ -140,6 +141,7 @@ object CallSync {
             .put("android_call_id", e.optString("id"))
             .put("phone", e.optString("number"))
             .put("direction", if (type == "out") "outgoing" else if (type == "in") "incoming" else "missed")
+            .put("call_direction", if (type == "out") "outgoing" else if (type == "in") "incoming" else "missed")
             .put("call_outcome", outcome)
             .put("duration_seconds", dur)
             .put("called_at", e.optLong("dateMs").toString())
@@ -179,21 +181,28 @@ object CallSync {
     private fun scanCallLog(c: Context, me: String) {
         if (!c.granted(Manifest.permission.READ_CALL_LOG)) return
         val now = System.currentTimeMillis()
-        val since = Store.lastScan(c).let { if (it <= 0L) now - 5 * 60_000L else it }
-        val known = Store.ledger(c).map { it.optString("id") }.toHashSet()
+        // First run after login: pick up the last 24 h so the CRM is current straight away.
+        val since = Store.lastScan(c).let { if (it <= 0L) now - 24 * 3600_000L else it }
+        val ledger = Store.ledger(c)
+        val known = ledger.map { it.optString("id") }.toHashSet()
+        val byId = ledger.associateBy { it.optString("id") }
         var newest = since
+        // Some phones write a call's duration to the call log a little after it ends. Look back 30 min so a
+        // call first read with 0:00 is re-sent with its real duration.
+        val lookback = minOf(since, now - 30 * 60_000L)
         try {
             c.contentResolver.query(
                 CallLog.Calls.CONTENT_URI,
                 arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.TYPE),
                 "${CallLog.Calls.DATE} > ?",
-                arrayOf(since.toString()),
+                arrayOf(lookback.toString()),
                 "${CallLog.Calls.DATE} ASC"
             )?.use { cur ->
                 var n = 0
                 while (cur.moveToNext() && n < 300) {
                     val number = cur.getString(1) ?: ""
                     val date = cur.getLong(2)
+                    val dur = cur.getLong(3)
                     if (date > newest) newest = date
                     val type = when (cur.getInt(4)) {
                         CallLog.Calls.INCOMING_TYPE -> "in"
@@ -203,12 +212,20 @@ object CallSync {
                     }
                     if (last10(number).length < 10) continue                                   // private / short codes
                     val id = "${cur.getLong(0)}-$date"
-                    if (known.contains(id)) continue
+                    if (known.contains(id)) {
+                        val old = byId[id]
+                        if (old != null && old.optLong("durSec") != dur && now - date < 30 * 60_000L) {
+                            Store.updateEntry(c, id) {                         // duration arrived late: send it again
+                                it.put("durSec", dur).put("state", State.PENDING).put("attempts", 0).put("err", "")
+                            }
+                        }
+                        continue
+                    }
                     known.add(id); n++
                     Store.addEntry(
                         c, JSONObject()
                             .put("id", id).put("user", me).put("type", type)
-                            .put("number", number).put("dateMs", date).put("durSec", cur.getLong(3))
+                            .put("number", number).put("dateMs", date).put("durSec", dur)
                             .put("state", State.PENDING).put("attempts", 0).put("err", "")
                             .put("updatedMs", now)
                     )

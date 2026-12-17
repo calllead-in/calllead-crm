@@ -52,6 +52,10 @@ object Store {
     fun lastScan(c: Context): Long = p(c).getLong("lastScanMs", 0L)
     fun setLastScan(c: Context, ms: Long) = p(c).edit().putLong("lastScanMs", ms).apply()
 
+    // ---------- last successful sync (shown next to the "Sync Call Logs" button) ----------
+    fun lastSync(c: Context): Long = p(c).getLong("lastSyncMs", 0L)
+    fun setLastSync(c: Context, ms: Long) = p(c).edit().putLong("lastSyncMs", ms).apply()
+
     /** The three permissions are granted. (A recordings folder is no longer required: recording was removed.) */
     fun setupComplete(c: Context): Boolean =
         c.granted(Manifest.permission.CALL_PHONE) &&
