@@ -1,10 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { exportCampaignCsv } from "@/lib/campaignCsv";
+import { exportCallCsv } from "@/lib/callCsv";
 
-// "Download CSV" for one campaign: every prospect the signed-in user may see, with call-related fields.
-export default function CampaignDownloadButton({ session, campaign, callFields = [], teamUsers = [], selectedTenantScope = "", isSuperAdmin = false, onNotify }) {
+// "Download Call CSV": one row per call (a customer called 4 times = 4 rows), only for customers that were called.
+export default function CampaignDownloadButton({ session, campaign, callFields = [], selectedTenantScope = "", isSuperAdmin = false, onNotify }) {
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [state, setState] = useState(null); // { done, total }
   const cancelRef = useRef(false);
 
@@ -12,29 +15,23 @@ export default function CampaignDownloadButton({ session, campaign, callFields =
     if (!session?.access_token || !campaign?.id) return;
     cancelRef.current = false;
     setState({ done: 0, total: 0 });
-    const params = new URLSearchParams({ project_id: String(campaign.id) });
-    if (isSuperAdmin && selectedTenantScope) params.set("tenant_id", String(selectedTenantScope));
-    const userById = {};
-    for (const u of teamUsers || []) userById[u.id] = u;
     try {
-      const r = await exportCampaignCsv({
+      const r = await exportCallCsv({
         token: session.access_token,
-        params,
+        projectId: campaign.id,
+        tenantId: isSuperAdmin ? selectedTenantScope || "" : "",
+        from: from ? new Date(`${from}T00:00:00`).toISOString() : "",
+        to: to ? new Date(`${to}T23:59:59.999`).toISOString() : "",
         callFields,
-        userById,
         campaignName: campaign.name || "campaign",
-        hiddenProjectIds: campaign.hide_phone_numbers ? new Set([String(campaign.id)]) : null,
         cancelRef,
         onProgress: (done, total) => setState({ done, total }),
       });
       if (r.ok) {
-        onNotify?.(
-          r.truncated
-            ? `Downloaded the first ${r.count} of ${r.total} prospects. Use filters in Prospects for the rest.`
-            : `Downloaded ${r.count} prospect(s) from "${campaign.name}".`
-        );
+        setOpen(false);
+        onNotify?.(`Downloaded ${r.count} call(s) of ${r.customers} customer(s) from "${campaign.name}".`);
       } else {
-        onNotify?.(r.cancelled ? `Download cancelled after ${r.count} prospect(s).` : `Download failed: ${r.error}`);
+        onNotify?.(r.cancelled ? `Download cancelled.` : `Download failed: ${r.error}`);
       }
     } catch (e) {
       onNotify?.(`Download failed: ${e?.message || "network error"}`);
@@ -46,14 +43,28 @@ export default function CampaignDownloadButton({ session, campaign, callFields =
   if (state) {
     return (
       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13 }}>
-        Preparing CSV… {state.done}{state.total ? ` / ${state.total}` : ""}
+        Preparing call CSV… {state.done}{state.total ? ` / ${state.total}` : ""}
         <button type="button" className="cp-btn" onClick={() => { cancelRef.current = true; }}>Cancel</button>
       </span>
     );
   }
   return (
-    <button type="button" className="cp-btn" onClick={run}>
-      Download CSV
-    </button>
+    <span style={{ position: "relative", display: "inline-block" }}>
+      <button type="button" className="cp-btn" onClick={() => setOpen((v) => !v)} title="Every call made in this campaign, one row per call">
+        Download Call CSV
+      </button>
+      {open && (
+        <div style={{ position: "absolute", right: 0, top: "110%", zIndex: 20, background: "#fff", border: "1px solid #cbd5e1", borderRadius: 10, padding: 12, width: 260, boxShadow: "0 8px 24px rgba(15,23,42,.15)", display: "grid", gap: 8, fontSize: 13 }}>
+          <strong>All calls in this campaign</strong>
+          <span style={{ color: "#64748b" }}>One row per call, with agent, disposition and prospect details. Leave dates empty for everything.</span>
+          <label>From date <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: "100%" }} /></label>
+          <label>To date <input type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: "100%" }} /></label>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="cp-btn" onClick={run}>Download</button>
+            <button type="button" className="cp-btn" onClick={() => setOpen(false)}>Close</button>
+          </div>
+        </div>
+      )}
+    </span>
   );
 }
