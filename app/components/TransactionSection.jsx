@@ -11,6 +11,17 @@ import {
 
 const APPROVER_ROLES = new Set(["super_admin", "billing", "billing_admin"]);
 
+function getTxDate(tx) {
+  return tx?.transaction_date || tx?.paid_at || tx?.created_at || "";
+}
+
+function fmtTxDate(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
 function getTrackingId(tx) {
   return (
     tx?.tracking_id ||
@@ -162,7 +173,7 @@ export default function TransactionSection({
         return false;
       }
       if (statusFilter !== "all" && tx.status !== statusFilter) return false;
-      if (!matchesDateFilter(tx.created_at, dateFilter)) return false;
+      if (!matchesDateFilter(getTxDate(tx), dateFilter)) return false;
       if (!q) return true;
       const trackingId = getTrackingId(tx);
       const haystack = [
@@ -454,7 +465,7 @@ export default function TransactionSection({
                       <strong className="s8-text-18">
                         Tenant: {getTenantLabel(pt, tenants)}
                       </strong>{" "}
-                      · ID: <code>{trackingId}</code> · +{pt.seats_added} users (
+                      · Date: <strong>{fmtTxDate(getTxDate(pt))}</strong> · ID: <code>{trackingId}</code> · +{pt.seats_added} users (
                       {pt.duration_days}d) ·{" "}
                       <strong>{formatINR(Number(pt.amount || 0) / 100)}</strong>
                     </div>
@@ -837,6 +848,7 @@ export default function TransactionSection({
                   </th>
                 )}
                 <th className="s8-cell-7">Tenant</th>
+                <th className="s8-cell-7">Transaction Date</th>
                 <th className="s8-cell-7">Tracking / Receipt ID</th>
                 <th className="s8-cell-7">Users / Duration</th>
                 <th className="s8-cell-7">Amount</th>
@@ -850,7 +862,7 @@ export default function TransactionSection({
             <tbody>
               {filteredTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="s8-cell-8">
+                  <td colSpan={11} className="s8-cell-8">
                     No matching license transactions found.
                   </td>
                 </tr>
@@ -882,6 +894,7 @@ export default function TransactionSection({
                       <td className="s8-cell-10">
                         {getTenantLabel(tx, tenants)}
                       </td>
+                      <td className="s8-cell-11">{fmtTxDate(getTxDate(tx))}</td>
                       <td className="s8-cell-9">
                         {trackingId}
                       </td>
@@ -1025,7 +1038,7 @@ export default function TransactionSection({
               const f = { mode: "range", day: "", from, to };
               const list = (transactions || []).filter(
                 (t) =>
-                  matchesDateFilter(t.created_at, f) &&
+                  matchesDateFilter(getTxDate(t), f) &&
                   (status === "paid" ? t.status === "paid" : status === "rejected" ? t.status === "rejected" : ["paid", "rejected"].includes(t.status)) &&
                   (tenantFilter === "all" || String(t.tenant_id) === tenantFilter)
               );
@@ -1178,9 +1191,7 @@ export default function TransactionSection({
             </div>
             <div>
               <strong>Approved At:</strong>{" "}
-              {activeInvoiceTx.paid_at
-                ? new Date(activeInvoiceTx.paid_at).toLocaleString()
-                : "Approved"}
+              {activeInvoiceTx.paid_at ? fmtTxDate(activeInvoiceTx.paid_at) : "Approved"}
             </div>
           </div>
 
