@@ -5,23 +5,23 @@ import { resolveTenantNameFromRecord } from "@/app/components/account-setup/Lice
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import { DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, downloadRecords } from "@/lib/billingRecords";
 
+function formatDateTime(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString();
+}
+
 function formatKycApproverCell(item, viewerIsPrivileged) {
   const statusVal = String(item?.status || "").toLowerCase();
   if (!["approved", "verified"].includes(statusVal)) {
     return statusVal === "rejected" ? "Rejected" : "Pending approval";
   }
-
   const roleRaw = String(item?.approved_by_role || "").toLowerCase();
   const deptLabel =
     item?.approved_by_department ||
-    (roleRaw === "super_admin"
-      ? "Super Admin"
-      : roleRaw === "billing" || roleRaw === "billing_admin"
-      ? "Billing"
-      : item?.approved_by_role || "Billing");
-
+    (roleRaw === "super_admin" ? "Super Admin" : roleRaw === "billing" || roleRaw === "billing_admin" ? "Billing" : item?.approved_by_role || "Billing");
   if (!viewerIsPrivileged) return deptLabel;
-
   const name = item?.approved_by_name || "Approved";
   const userId = item?.approved_by_user_id || item?.approved_by || "—";
   return `${name} · ID: ${userId} · ${deptLabel}`;
@@ -45,9 +45,7 @@ export default function KycVerificationTab({
   onNotify,
 }) {
   const [kycTenantSearch, setKycTenantSearch] = useState("");
-  const [kycTenantId, setKycTenantId] = useState(
-    selectedTenantScope || profile?.tenant_id || ""
-  );
+  const [kycTenantId, setKycTenantId] = useState(selectedTenantScope || profile?.tenant_id || "");
   const [legalName, setLegalName] = useState("");
   const [panNumber, setPanNumber] = useState("");
   const [gstin, setGstin] = useState("");
@@ -67,11 +65,8 @@ export default function KycVerificationTab({
   }, [statusFilterProp]);
 
   useEffect(() => {
-    if (!isGlobalStaff && selectedTenantScope) {
-      setKycTenantId(selectedTenantScope);
-    } else if (!isGlobalStaff && profile?.tenant_id && !kycTenantId) {
-      setKycTenantId(profile.tenant_id);
-    }
+    if (!isGlobalStaff && selectedTenantScope) setKycTenantId(selectedTenantScope);
+    else if (!isGlobalStaff && profile?.tenant_id && !kycTenantId) setKycTenantId(profile.tenant_id);
   }, [isGlobalStaff, selectedTenantScope, profile?.tenant_id, kycTenantId]);
 
   useEffect(() => {
@@ -86,12 +81,9 @@ export default function KycVerificationTab({
     const q = kycTenantSearch.trim().toLowerCase();
     const list = Array.isArray(tenants) ? tenants : [];
     if (!q) return list;
-    return list.filter((t) => {
-      const name = String(t.name || "").toLowerCase();
-      const id = String(t.id || "").toLowerCase();
-      const pan = String(t.pan_number || "").toLowerCase();
-      return name.includes(q) || id.includes(q) || pan.includes(q);
-    });
+    return list.filter((t) =>
+      [t.name, t.id, t.pan_number].filter(Boolean).join(" ").toLowerCase().includes(q)
+    );
   }, [tenants, kycTenantSearch]);
 
   const filteredKycSubmissions = useMemo(() => {
@@ -101,18 +93,10 @@ export default function KycVerificationTab({
       if (kycStatusFilter === "pending" && !["pending", "submitted"].includes(st)) return false;
       if (kycStatusFilter === "approved" && !["approved", "verified"].includes(st)) return false;
       if (kycStatusFilter === "rejected" && st !== "rejected") return false;
-      if (!matchesDateFilter(item?.updated_at || item?.created_at, kycDateFilter)) return false;
+      if (!matchesDateFilter(item?.transaction_date || item?.updated_at || item?.created_at, kycDateFilter)) return false;
       if (!q) return true;
       const tenantName = resolveTenantNameFromRecord(item, tenants);
-      return [
-        tenantName,
-        item?.legal_name,
-        item?.pan_number,
-        item?.gstin,
-        item?.approved_by_name,
-        item?.approved_by_user_id,
-        item?.approved_by_department,
-      ]
+      return [tenantName, item?.legal_name, item?.pan_number, item?.gstin, item?.approved_by_name, item?.approved_by_user_id, item?.approved_by_department]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
@@ -120,29 +104,24 @@ export default function KycVerificationTab({
     });
   }, [kycSubmissions, kycStatusFilter, kycSearchQuery, kycDateFilter, tenants]);
 
-  const canDownloadKyc =
-    isSuperAdmin || ["billing", "billing_admin"].includes(String(profile?.role || ""));
+  const canDownloadKyc = isSuperAdmin || ["billing", "billing_admin"].includes(String(profile?.role || ""));
   const kycRowKey = (item) => String(item.id || item.tenant_id);
 
   async function runKycDownload(list, label = "") {
     setKycDlBusy(true);
     setKycDlProgress("Preparing…");
     try {
-      const enriched = list.map((item) => ({
-        ...item,
-        tenant_name: resolveTenantNameFromRecord(item, tenants),
-      }));
+      const enriched = list.map((item) => ({ ...item, tenant_name: resolveTenantNameFromRecord(item, tenants) }));
       const r = await downloadRecords({
         kind: "kyc",
         items: enriched,
         tenants,
         filterLabel: label,
-        groupBy: "tenant",
         onProgress: (d, n) => setKycDlProgress(`Preparing ${d} / ${n}…`),
       });
       onNotify?.(
         r.ok
-          ? `Downloaded ${r.count} KYC record(s)${r.failed ? ` (${r.failed} document(s) could not be fetched, see notes.txt)` : ""}.`
+          ? `Downloaded ${r.count} KYC record(s)${r.failed ? ` (${r.failed} file(s) failed, see _notes.txt)` : ""}.`
           : r.error
       );
     } catch (e) {
@@ -161,10 +140,7 @@ export default function KycVerificationTab({
     try {
       const res = await fetch("/api/kyc", {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({
           id: kycItem.id,
           tenant_id: kycItem.tenant_id,
@@ -180,10 +156,7 @@ export default function KycVerificationTab({
         onNotify?.(msg);
         return;
       }
-      const tenantLabel = resolveTenantNameFromRecord(kycItem, tenants);
-      onNotify?.(
-        `KYC ${decision === "approve" ? "approved" : "rejected"} for ${tenantLabel}. Tenant user will be notified.`
-      );
+      onNotify?.(`KYC ${decision === "approve" ? "approved" : "rejected"} for ${resolveTenantNameFromRecord(kycItem, tenants)}.`);
       await onLoadKyc?.();
       await onReloadWorkspace?.();
     } finally {
@@ -194,14 +167,11 @@ export default function KycVerificationTab({
   async function handleSaveKyc(e) {
     e.preventDefault();
     if (!session?.access_token) return;
-    const effectiveTenantId = isGlobalStaff
-      ? kycTenantId
-      : kycTenantId || profile?.tenant_id || "";
+    const effectiveTenantId = isGlobalStaff ? kycTenantId : kycTenantId || profile?.tenant_id || "";
     if (!effectiveTenantId) {
       setKycError("Please select or search a tenant before saving KYC details.");
       return;
     }
-
     setKycSaving(true);
     setKycError("");
     try {
@@ -225,7 +195,6 @@ export default function KycVerificationTab({
         onNotify?.(msg);
         return;
       }
-
       setKycFile(null);
       if (isGlobalStaff) {
         setKycTenantId("");
@@ -234,17 +203,9 @@ export default function KycVerificationTab({
         setPanNumber("");
         setGstin("");
       }
-      onNotify?.(
-        isGlobalStaff
-          ? "Manual reference KYC saved for the selected tenant."
-          : "KYC details and PAN document saved."
-      );
+      onNotify?.("KYC details saved.");
       await onLoadKyc?.();
       await onReloadWorkspace?.();
-    } catch (err) {
-      const msg = err?.message || "Failed to save KYC details.";
-      setKycError(msg);
-      onNotify?.(msg);
     } finally {
       setKycSaving(false);
     }
@@ -257,39 +218,10 @@ export default function KycVerificationTab({
           <h3 className="s8-heading-8">KYC &amp; PAN Verification</h3>
           <p className="s8-text">
             {isAuditViewer
-              ? "Review all-tenant KYC submissions, inspect uploaded PAN/documents, and approve or reject to notify the tenant user."
+              ? "Review all-tenant KYC submissions, inspect uploaded PAN/documents, and approve or reject."
               : "Upload PAN card and billing KYC details for account compliance and receipts."}
           </p>
         </div>
-
-        {!isAuditViewer && kycRecord?.status && (
-          <div className="s8-row-15">
-            <span
-              className="s8-text-40"
-              style={{
-                "--s8-background":
-                  kycRecord.status === "verified" || kycRecord.status === "approved"
-                    ? "#dcfce7"
-                    : kycRecord.status === "rejected"
-                    ? "#fee2e2"
-                    : "#eff6ff",
-                "--s8-color":
-                  kycRecord.status === "verified" || kycRecord.status === "approved"
-                    ? "#166534"
-                    : kycRecord.status === "rejected"
-                    ? "#991b1b"
-                    : "#1d4ed8",
-              }}
-            >
-              KYC Status: {kycRecord.status}
-            </span>
-            {["approved", "verified"].includes(String(kycRecord.status || "").toLowerCase()) && (
-              <span className="s8-text-41">
-                ({formatKycApproverCell(kycRecord, false)})
-              </span>
-            )}
-          </div>
-        )}
       </div>
 
       {isAuditViewer && (
@@ -307,11 +239,7 @@ export default function KycVerificationTab({
                 onChange={(e) => setKycSearchQuery(e.target.value)}
                 className="s8-control-24"
               />
-              <select
-                value={kycStatusFilter}
-                onChange={(e) => setKycStatusFilter(e.target.value)}
-                className="s8-control-21"
-              >
+              <select value={kycStatusFilter} onChange={(e) => setKycStatusFilter(e.target.value)} className="s8-control-21">
                 <option value="all">All ({kycSubmissions.length})</option>
                 <option value="pending">Pending ({pendingKycCount})</option>
                 <option value="approved">Approved</option>
@@ -334,9 +262,7 @@ export default function KycVerificationTab({
                   kycPicked.length
                     ? filteredKycSubmissions.filter((k) => kycPicked.includes(kycRowKey(k)))
                     : filteredKycSubmissions,
-                  kycPicked.length
-                    ? "selected"
-                    : `${kycStatusFilter}_${dateFilterLabel(kycDateFilter)}`
+                  kycPicked.length ? "selected" : `${kycStatusFilter}_${dateFilterLabel(kycDateFilter)}`
                 )
               }
             />
@@ -351,19 +277,13 @@ export default function KycVerificationTab({
                       <input
                         type="checkbox"
                         aria-label="Select all shown"
-                        checked={
-                          filteredKycSubmissions.length > 0 &&
-                          kycPicked.length === filteredKycSubmissions.length
-                        }
-                        onChange={(e) =>
-                          setKycPicked(
-                            e.target.checked ? filteredKycSubmissions.map(kycRowKey) : []
-                          )
-                        }
+                        checked={filteredKycSubmissions.length > 0 && kycPicked.length === filteredKycSubmissions.length}
+                        onChange={(e) => setKycPicked(e.target.checked ? filteredKycSubmissions.map(kycRowKey) : [])}
                       />
                     </th>
                   )}
                   <th className="s8-cell-7">Tenant</th>
+                  <th className="s8-cell-7">Transaction Date</th>
                   <th className="s8-cell-7">Legal Name</th>
                   <th className="s8-cell-7">PAN / GSTIN</th>
                   <th className="s8-cell-7">Document</th>
@@ -375,9 +295,7 @@ export default function KycVerificationTab({
               <tbody>
                 {filteredKycSubmissions.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="s8-cell-14">
-                      No matching tenant KYC submissions found.
-                    </td>
+                    <td colSpan={9} className="s8-cell-14">No matching tenant KYC submissions found.</td>
                   </tr>
                 ) : (
                   filteredKycSubmissions.map((item, i) => {
@@ -392,21 +310,17 @@ export default function KycVerificationTab({
                           <td className="s8-cell-7">
                             <input
                               type="checkbox"
-                              aria-label="Select row"
                               checked={kycPicked.includes(kycRowKey(item))}
                               onChange={(e) =>
                                 setKycPicked((p) =>
-                                  e.target.checked
-                                    ? [...p, kycRowKey(item)]
-                                    : p.filter((x) => x !== kycRowKey(item))
+                                  e.target.checked ? [...p, kycRowKey(item)] : p.filter((x) => x !== kycRowKey(item))
                                 )
                               }
                             />
                           </td>
                         )}
-                        <td className="s8-cell-15">
-                          {resolveTenantNameFromRecord(item, tenants)}
-                        </td>
+                        <td className="s8-cell-15">{resolveTenantNameFromRecord(item, tenants)}</td>
+                        <td className="s8-cell-11">{formatDateTime(item.transaction_date || item.updated_at || item.created_at)}</td>
                         <td className="s8-cell-7">{item.legal_name || "—"}</td>
                         <td className="s8-cell-11">
                           <div>PAN: {item.pan_number || "—"}</div>
@@ -414,12 +328,7 @@ export default function KycVerificationTab({
                         </td>
                         <td className="s8-cell-11">
                           {item.document_url ? (
-                            <a
-                              href={item.document_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="s8-text-42"
-                            >
+                            <a href={item.document_url} target="_blank" rel="noreferrer" className="s8-text-42">
                               {item.document_name || "View Document"}
                             </a>
                           ) : (
@@ -430,50 +339,24 @@ export default function KycVerificationTab({
                           <span
                             className="s8-text-13"
                             style={{
-                              "--s8-background": isApproved
-                                ? "#dcfce7"
-                                : isRejected
-                                ? "#fee2e2"
-                                : "#fef9c3",
-                              "--s8-color": isApproved
-                                ? "#166534"
-                                : isRejected
-                                ? "#991b1b"
-                                : "#854d0e",
+                              "--s8-background": isApproved ? "#dcfce7" : isRejected ? "#fee2e2" : "#fef9c3",
+                              "--s8-color": isApproved ? "#166534" : isRejected ? "#991b1b" : "#854d0e",
                             }}
                           >
                             {statusVal}
                           </span>
                         </td>
-                        <td className="s8-cell-17">
-                          {formatKycApproverCell(item, true)}
-                        </td>
+                        <td className="s8-cell-17">{formatKycApproverCell(item, true)}</td>
                         <td className="s8-cell-7">
                           <div className="s8-row-16">
-                            <button
-                              type="button"
-                              disabled={isBusy || isApproved}
-                              onClick={() => handleKycDecision(item, "approve")}
-                              className={`s8-btn-40${isApproved ? " s8-btn-40-on" : ""}`}
-                            >
+                            <button type="button" disabled={isBusy || isApproved} onClick={() => handleKycDecision(item, "approve")} className={`s8-btn-40${isApproved ? " s8-btn-40-on" : ""}`}>
                               {isApproved ? "Approved" : "Approve"}
                             </button>
-                            <button
-                              type="button"
-                              disabled={isBusy || isRejected}
-                              onClick={() => handleKycDecision(item, "reject")}
-                              className={`s8-btn-41${isRejected ? " s8-btn-41-on" : ""}`}
-                            >
+                            <button type="button" disabled={isBusy || isRejected} onClick={() => handleKycDecision(item, "reject")} className={`s8-btn-41${isRejected ? " s8-btn-41-on" : ""}`}>
                               Reject
                             </button>
                             {canDownloadKyc && (
-                              <button
-                                type="button"
-                                disabled={kycDlBusy}
-                                onClick={() => runKycDownload([item])}
-                                className="s8-btn-40"
-                                title="ZIP: tenant folder with CSV + KYC file"
-                              >
+                              <button type="button" disabled={kycDlBusy} onClick={() => runKycDownload([item])} className="s8-btn-40">
                                 Download
                               </button>
                             )}
@@ -490,144 +373,49 @@ export default function KycVerificationTab({
       )}
 
       {!isSuperAdmin && (
-        <form
-          onSubmit={handleSaveKyc}
-          className="s8-form-3"
-          style={
-            isGlobalStaff
-              ? { paddingTop: 14, borderTop: "1px solid #e2e8f0" }
-              : undefined
-          }
-        >
-          {isGlobalStaff && (
-            <div>
-              <strong className="s8-text-20">
-                Manual KYC Reference Entry (Customer-Provided Details)
-              </strong>
-              <p className="s8-text-2">
-                Search and pick a specific tenant only when adding customer-shared KYC details for reference.
-              </p>
-            </div>
-          )}
-
+        <form onSubmit={handleSaveKyc} className="s8-form-3" style={isGlobalStaff ? { paddingTop: 14, borderTop: "1px solid #e2e8f0" } : undefined}>
           <div className="s8-grid-9">
             {isGlobalStaff && (
               <>
                 <label className="s8-label-3">
                   Search Tenant
-                  <input
-                    type="text"
-                    name="kyc_tenant_search"
-                    autoComplete="off"
-                    placeholder="Search tenant name or ID..."
-                    value={kycTenantSearch}
-                    onChange={(e) => setKycTenantSearch(e.target.value)}
-                    className="s8-control-25"
-                  />
+                  <input type="text" value={kycTenantSearch} onChange={(e) => setKycTenantSearch(e.target.value)} className="s8-control-25" />
                 </label>
-
                 <label className="s8-label-3">
                   Select Tenant *
-                  <select
-                    value={kycTenantId}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      setKycTenantId(nextId);
-                      const foundTenant = (tenants || []).find(
-                        (t) => String(t.id) === String(nextId)
-                      );
-                      if (foundTenant?.name && !legalName) setLegalName(foundTenant.name);
-                    }}
-                    required
-                    className="s8-control-26"
-                  >
-                    <option value="">
-                      {matchingTenantsForKyc.length > 0
-                        ? "Select matching tenant"
-                        : "No matching tenant"}
-                    </option>
+                  <select value={kycTenantId} onChange={(e) => setKycTenantId(e.target.value)} required className="s8-control-26">
+                    <option value="">{matchingTenantsForKyc.length > 0 ? "Select matching tenant" : "No matching tenant"}</option>
                     {matchingTenantsForKyc.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name || t.id}
-                      </option>
+                      <option key={t.id} value={t.id}>{t.name || t.id}</option>
                     ))}
                   </select>
                 </label>
               </>
             )}
-
             <label className="s8-label-3">
               Account / Legal Name
-              <input
-                type="text"
-                placeholder="Enter legal or business name"
-                value={legalName}
-                onChange={(e) => setLegalName(e.target.value)}
-                className="s8-control-19"
-              />
+              <input type="text" value={legalName} onChange={(e) => setLegalName(e.target.value)} className="s8-control-19" />
             </label>
-
             <label className="s8-label-3">
               PAN Card Number *
-              <input
-                type="text"
-                placeholder="e.g. ABCDE1234F"
-                value={panNumber}
-                onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                required
-                className="s8-control-19"
-              />
+              <input type="text" value={panNumber} onChange={(e) => setPanNumber(e.target.value.toUpperCase())} required className="s8-control-19" />
             </label>
-
             <label className="s8-label-3">
               GSTIN (Optional)
-              <input
-                type="text"
-                placeholder="e.g. 27ABCDE1234F1Z5"
-                value={gstin}
-                onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                className="s8-control-19"
-              />
+              <input type="text" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} className="s8-control-19" />
             </label>
-
             <label className="s8-label-3">
-              PAN Card / KYC Document (Image or PDF)
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                onChange={(e) => setKycFile(e.target.files?.[0] || null)}
-                className="s8-control-20"
-              />
+              PAN Card / KYC Document
+              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setKycFile(e.target.files?.[0] || null)} className="s8-control-20" />
             </label>
           </div>
-
           <div className="s8-row-17">
-            <button
-              type="submit"
-              disabled={kycSaving || kycLoading}
-              className="s8-btn-28"
-            >
-              {kycSaving
-                ? "Saving KYC..."
-                : isGlobalStaff
-                ? "Add Reference KYC"
-                : "Save KYC Details"}
+            <button type="submit" disabled={kycSaving || kycLoading} className="s8-btn-28">
+              {kycSaving ? "Saving KYC..." : isGlobalStaff ? "Add Reference KYC" : "Save KYC Details"}
             </button>
-
-            {!isGlobalStaff && kycRecord?.document_url && (
-              <a
-                href={kycRecord.document_url}
-                target="_blank"
-                rel="noreferrer"
-                className="s8-text-43"
-              >
-                View Uploaded Document ({kycRecord.document_name || "PAN File"})
-              </a>
-            )}
           </div>
         </form>
       )}
-
       {kycError && <div className="s8-card-25">{kycError}</div>}
     </div>
   );
