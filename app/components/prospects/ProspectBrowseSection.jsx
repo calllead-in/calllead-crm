@@ -5,6 +5,7 @@ import { safeJsonFetch } from "@/lib/crmHelpers";
 import { guardDownload } from "@/lib/downloadGuard";
 import ProspectCallWorkspace from "./ProspectCallWorkspace";
 import ProspectEditForm from "./ProspectEditForm";
+import RecycleBinModal from "./RecycleBinModal";
 import dynamic from "next/dynamic";
 
 const ProspectFilterDrawer = dynamic(() => import("./ProspectFilterDrawer"));
@@ -309,6 +310,7 @@ export default function ProspectBrowseSection({
   const [selectAllMatching, setSelectAllMatching] = useState(false);
   const [bulkProgress, setBulkProgress] = useState("");
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [recycleOpen, setRecycleOpen] = useState(false);
   const cancelBulkRef = useRef(false);
 
   const [selectedIds, setSelectedIds] = useState([]);
@@ -990,7 +992,7 @@ export default function ProspectBrowseSection({
         }
       } else if (
         typeof window !== "undefined" &&
-        !window.confirm(`Permanently delete ${selectedIds.length} selected prospect(s)? This cannot be undone.`)
+        !window.confirm(`Delete ${selectedIds.length} selected prospect(s)? They move to the Recycle Bin and an admin can restore them.`)
       ) {
         return;
       }
@@ -1050,7 +1052,7 @@ export default function ProspectBrowseSection({
           }
           if (viaParent) onDeleteLeads?.(ids);
         }
-        onNotify?.(`Deleted ${ids.length} prospect(s) permanently.`);
+        onNotify?.(`Deleted ${ids.length} prospect(s). An admin can restore them from the Recycle Bin.`);
       }
 
       setSelectedIds([]);
@@ -1174,8 +1176,22 @@ export default function ProspectBrowseSection({
           <button type="button" className="cp-btn" onClick={handleExportCsvClick}>
             Download Leads + Calling CSV
           </button>
+          {(isSuperAdmin || isTenantAdminRole(normalizedRole)) && (
+            <button type="button" className="cp-btn" onClick={() => setRecycleOpen(true)}>
+              Recycle Bin
+            </button>
+          )}
         </div>
       </div>
+
+      {recycleOpen && (
+        <RecycleBinModal
+          token={session?.access_token}
+          tenantId={isSuperAdmin ? selectedTenantScope : ""}
+          onClose={() => setRecycleOpen(false)}
+          onRestored={() => onReload?.()}
+        />
+      )}
 
       {filterDrawerOpen && (
         <ProspectFilterDrawer
@@ -1407,7 +1423,7 @@ export default function ProspectBrowseSection({
             >
               {canTransfer && <option value="assign">Transfer / Assign Handler</option>}
               <option value="disposition">Update Disposition</option>
-              <option value="delete">Delete Selected (Permanent)</option>
+              <option value="delete">Delete Selected (Recycle Bin)</option>
             </select>
 
             {bulkAction === "assign" && canTransfer && (
@@ -1483,7 +1499,7 @@ export default function ProspectBrowseSection({
           {!hasSelection && <div className="ss-hint">Tick one or more prospects above to enable bulk actions.</div>}
 
           <button type="submit" className="cp-btn pb-bulk-go" disabled={bulkSubmitting || !hasSelection}>
-            {bulkSubmitting ? "Working..." : isDeleteBulk ? "Delete Permanently" : "Apply"}
+            {bulkSubmitting ? "Working..." : isDeleteBulk ? "Delete" : "Apply"}
           </button>
         </form>
       )}
