@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { computeLicenseQuote, PRICING_SLABS } from "@/lib/pricing";
 import { getCompanyDetailsAsync } from "@/lib/companyDetails.server";
+import { approverFromProfile, cleanApproverDisplay, personName, roleLabel } from "@/lib/approverLabel";
 
 export const dynamic = "force-dynamic";
 
@@ -107,15 +108,7 @@ function fallbackTenantName(tenantId, email) {
 
 function formatApproverLabel(profile) {
   if (!profile) return "Approver";
-  const name = profile.full_name || profile.user_id || profile.email || "Staff";
-  const roleLabel =
-    profile.role === "super_admin"
-      ? "Super Admin"
-      : profile.role === "billing" || profile.role === "billing_admin"
-      ? "Billing"
-      : profile.role || "Admin";
-  const shortId = String(profile.id || "").slice(0, 8);
-  return `${roleLabel} — ${name}${shortId ? ` (ID: ${shortId})` : ""}`;
+  return approverFromProfile(profile) || "Staff";
 }
 
 function normalizePan(val) {
@@ -190,7 +183,7 @@ async function enrichTransactions(supabase, rows = []) {
   const profileIds = [
     ...new Set(
       (rows || [])
-        .flatMap((r) => [r.created_by, r.metadata?.approved_by])
+        .flatMap((r) => [r.created_by, r.metadata?.approved_by, r.metadata?.rejected_by])
         .filter(Boolean)
     ),
   ];
@@ -242,11 +235,19 @@ async function enrichTransactions(supabase, rows = []) {
       tx?.metadata?.tenant_name ||
       fallbackTenantName(resolvedTenantId, creator?.email);
     const trackingId = resolveTrackingId(tx);
+    const rejecter = tx.metadata?.rejected_by ? profileMap.get(String(tx.metadata.rejected_by)) : null;
+    // Prefer the live profile (so the NAME shows); fall back to stored text with any ID stripped.
     const approvedByDisplay =
-      tx?.metadata?.approved_by_display ||
       (approver ? formatApproverLabel(approver) : "") ||
-      tx?.metadata?.approved_by_email ||
+      cleanApproverDisplay(tx?.metadata?.approved_by_display) ||
+      tx?.metadata?.approved_by_name ||
       "";
+    const rejectedByDisplay =
+      (rejecter ? formatApproverLabel(rejecter) : "") ||
+      cleanApproverDisplay(tx?.metadata?.rejected_by_display) ||
+      "";
+    const approvedByName = (approver ? personName(approver) : "") || tx?.metadata?.approved_by_name || "";
+    const approvedByRole = (approver ? roleLabel(approver.role) : "") || roleLabel(tx?.metadata?.approved_by_role);
 
     enriched.push({
       ...tx,
@@ -254,6 +255,12 @@ async function enrichTransactions(supabase, rows = []) {
       receipt_number: trackingId,
       tenant_name: tenantName,
       approved_by_display: approvedByDisplay || null,
+      approved_by_name: approvedByName || null,
+      approved_by_role: approvedByRole || null,
+      rejected_by_display: rejectedByDisplay || null,
+      rejection_reason: tx?.metadata?.rejection_reason || null,
+      rejected_at: tx?.metadata?.rejected_at || null,
+      license_starts_at: tx?.metadata?.license_starts_at || null,
       proof_path: proofPath || null,
       proof_name: proofName || null,
       proof_type: proofType || null,
@@ -265,6 +272,7 @@ async function enrichTransactions(supabase, rows = []) {
         invoice_number: trackingId,
         tenant_name: tenantName,
         approved_by_display: approvedByDisplay || null,
+        rejected_by_display: rejectedByDisplay || null,
         proof_path: proofPath || null,
         proof_name: proofName || null,
         proof_type: proofType || null,
@@ -283,7 +291,8 @@ async function applySeatLicenseGrant(
   durationDays,
   reasonText,
   taxDetails = {},
-  approverMeta = {}
+  approverMeta = {},
+  startsAt = null
 ) {
   const { data: tenant, error: tenantFetchErr } = await supabase
     .from("tenants")
@@ -297,7 +306,8 @@ async function applySeatLicenseGrant(
 
   const currentMax = Number(tenant.max_licenses || 0);
   const nextMax = currentMax + Number(seatsAdded || 0);
-  const now = new Date();
+  // Licence runs from the chosen activation date (default: now) for `durationDays`.
+  const now = startsAt instanceof Date && !Number.isNaN(startsAt.getTime()) ? startsAt : new Date();
   const endsAt = new Date(now.getTime() + Number(durationDays || 30) * 24 * 60 * 60 * 1000);
 
   const periodInsert = {
@@ -604,6 +614,28 @@ export async function PATCH(req) {
     const trackingId = resolveTrackingId(tx) || generateTrackingId();
     const approverDisplay = formatApproverLabel(caller.profile);
 
+    if (action === "reject" && String(body.reason || "").trim().length < 3) {
+      return NextResponse.json(
+        { error: "Please enter the reason for declining this payment." },
+        { status: 400 }
+      );
+    }
+
+    // Activation date chosen by the approver (YYYY-MM-DD, India time). Today / empty = activate now.
+    let licenseStart = null;
+    if (action === "approve" && body.start_date) {
+      const raw = String(body.start_date).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        return NextResponse.json({ error: "Activation date must be a valid date." }, { status: 400 });
+      }
+      const picked = new Date(`${raw}T00:00:00+05:30`);
+      if (Number.isNaN(picked.getTime())) {
+        return NextResponse.json({ error: "Activation date must be a valid date." }, { status: 400 });
+      }
+      const todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+      licenseStart = raw === todayIst ? new Date() : picked;
+    }
+
     if (action === "reject") {
       const { data: rejectedTx, error: rejErr } = await supabase
         .from("transactions")
@@ -622,9 +654,7 @@ export async function PATCH(req) {
             rejected_by_role: caller.profile.role || null,
             rejected_by_display: approverDisplay,
             rejected_at: new Date().toISOString(),
-            rejection_reason:
-              String(body.reason || "").trim() ||
-              "Payment proof / UTR could not be verified",
+            rejection_reason: String(body.reason || "").trim().slice(0, 500),
           },
         })
         .eq("id", tx.id)
@@ -664,7 +694,7 @@ export async function PATCH(req) {
     const durationDays = Number(claimedTx.duration_days || 30);
     const panNumber = normalizePan(claimedTx.pan_number || claimedTx.metadata?.pan_number);
     const gstin = normalizeGstin(claimedTx.gstin || claimedTx.metadata?.gstin);
-    const reasonText = `Approved by ${approverDisplay} (${tenantName}) +${seatsAdded} seats, ${durationDays}d · Receipt: ${trackingId}`;
+    const reasonText = `Approved by ${approverDisplay} (${tenantName}) +${seatsAdded} seats, ${durationDays}d · Receipt: ${trackingId}${licenseStart ? ` · Starts ${licenseStart.toISOString().slice(0, 10)}` : ""}`;
 
     const grant = await applySeatLicenseGrant(
       supabase,
@@ -673,7 +703,8 @@ export async function PATCH(req) {
       durationDays,
       reasonText,
       { pan_number: panNumber, gstin },
-      { approved_by_id: caller.profile.id, approved_by_display: approverDisplay, transaction_id: claimedTx.id }
+      { approved_by_id: caller.profile.id, approved_by_display: approverDisplay, transaction_id: claimedTx.id },
+      licenseStart
     );
 
     if (grant.error) {
@@ -710,6 +741,7 @@ export async function PATCH(req) {
           approved_by_role: caller.profile.role || null,
           approved_by_display: approverDisplay,
           approved_at: nowIso,
+          license_starts_at: (licenseStart || new Date(nowIso)).toISOString(),
           gst_applicable: false,
           gst_rate_percent: 18,
         },
