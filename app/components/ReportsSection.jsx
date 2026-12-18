@@ -30,6 +30,7 @@ import {
   resolveHierarchyVisibleUsers,
 } from "@/app/components/reports/reportHelpers";
 import AgentTrackingTab from "@/app/components/reports/AgentTrackingTab";
+import AgentDurationReport from "@/app/components/reports/AgentDurationReport";
 import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 import ReportTablesAndExports from "@/app/components/reports/ReportTablesAndExports";
 import ChannelSendsReport from "@/app/components/reports/ChannelSendsReport";
@@ -1991,6 +1992,15 @@ export default function ReportsSection({
     },
   ];
 
+  // Agents shown in the duration report: the people who make calls (admins never do), narrowed by the user filter.
+  const durationAgents = useMemo(() => {
+    const NON_CALLERS = new Set(["tenant_admin", "admin", "super_admin"]);
+    return (visibleUsers || [])
+      .filter((u) => u?.id && !NON_CALLERS.has(String(u.role || "").trim().toLowerCase()))
+      .filter((u) => selectedUserId === "all" || String(u.id) === String(selectedUserId))
+      .map((u) => ({ id: String(u.id), name: u.full_name || u.email || String(u.id), role: u.role || "" }));
+  }, [visibleUsers, selectedUserId]);
+
   const reportTabs = [
     { id: "overview", label: "Overview & Summary" },
     { id: "graphical_charts", label: "Graphical Charts" },
@@ -2004,6 +2014,7 @@ export default function ReportsSection({
       id: "agent",
       label: isAgentRole ? "My Performance" : `Team & Agent Detail (${agentBreakdown.length})`,
     },
+    { id: "duration", label: isAgentRole ? "My Call Duration" : "Agent Duration & AHT" },
     { id: "in_out", label: `Inbound / Outbound (${inOutBreakdown.length})` },
     { id: "source", label: `Source-Wise (${sourceBreakdown.length})` },
     { id: "disposition", label: `Dispositions (${dispositionBreakdown.length})` },
@@ -2298,6 +2309,13 @@ export default function ReportsSection({
           rangeStart={activeRange.start}
           rangeEnd={activeRange.end}
           userById={userById}
+        />
+      ) : activeReportTab === "duration" ? (
+        <AgentDurationReport
+          calls={normalizedCallRecords}
+          agents={durationAgents}
+          isAgentRole={isAgentRole}
+          dateStamp={dateStamp}
         />
       ) : activeReportTab === "agent_tracking" ? (
         <AgentTrackingTab
