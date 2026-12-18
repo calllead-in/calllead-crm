@@ -12,6 +12,8 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
   const [picked, setPicked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [confirm, setConfirm] = useState(null); // { body, text }
+  const [typed, setTyped] = useState("");
   const size = 25;
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
@@ -36,30 +38,47 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
   async function restore(ids) {
     if (!ids.length) return;
     setBusy(true);
-    const r = await safeJsonFetch("/api/leads/restore", { method: "POST", headers, body: JSON.stringify({ ids }) });
-    setBusy(false);
-    if (!r.ok) return setMsg(r.data?.error || r.error || "Restore failed.");
-    const d = r.data;
-    setMsg(
-      `Restored ${d.restored}.` +
-        (d.skipped?.length ? ` Skipped ${d.skipped.length}: ${d.skipped[0].reason}` : "") +
-        (d.history_failed ? ` ${d.history_failed} call/follow-up record(s) could not be restored (${d.history_error || "unknown"}).` : "")
-    );
-    if (d.restored) onRestored?.();
-    load(true);
+    try {
+      const r = await safeJsonFetch("/api/leads/restore", { method: "POST", headers: hdr(), body: JSON.stringify({ ids }) });
+      if (!r.ok) return setMsg(r.data?.error || "Restore failed (" + r.status + ").");
+      const d = r.data;
+      setMsg(
+        `Restored ${d.restored}.` +
+          (d.skipped?.length ? ` Skipped ${d.skipped.length}: ${d.skipped[0].reason}` : "") +
+          (d.history_failed ? ` ${d.history_failed} call/follow-up record(s) could not be restored (${d.history_error || "unknown"}).` : "")
+      );
+      if (d.restored) onRestored?.();
+      await load(true);
+    } catch (e) {
+      setMsg("Restore failed: " + (e?.message || "network error"));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function purge(body, confirmText) {
-    const typed = window.prompt(`${confirmText}\n\nThis cannot be undone. Type DELETE to confirm.`);
-    if (typed !== "DELETE") return;
+  function askPurge(body, text) {
+    setTyped("");
+    setConfirm({ body, text });
+  }
+
+  async function runPurge() {
+    if (!confirm || typed.trim().toUpperCase() !== "DELETE") return;
     setBusy(true);
-    const r = await safeJsonFetch("/api/leads/restore", {
-      method: "DELETE", headers: hdr(), body: JSON.stringify({ ...body, ...(tenantId ? { tenant_id: tenantId } : {}) }),
-    });
-    setBusy(false);
-    if (!r.ok) return setMsg(r.data?.error || r.error || "Permanent delete failed.");
-    setMsg(`Permanently deleted ${r.data.purged} prospect(s).`);
-    load(true);
+    try {
+      const r = await safeJsonFetch("/api/leads/restore", {
+        method: "DELETE",
+        headers: hdr(),
+        body: JSON.stringify({ ...confirm.body, ...(tenantId ? { tenant_id: tenantId } : {}) }),
+      });
+      if (!r.ok) return setMsg(r.data?.error || "Permanent delete failed (" + r.status + ").");
+      setMsg(`Permanently deleted ${r.data.purged} prospect(s).`);
+      setConfirm(null);
+      await load(true);
+    } catch (e) {
+      setMsg("Permanent delete failed: " + (e?.message || "network error"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const allOnPage = items.length > 0 && picked.length === items.length;
@@ -78,6 +97,20 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
             style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 8 }} />
           <button type="button" className="cp-btn" onClick={onClose}>Close</button>
         </div>
+        {confirm && (
+          <div style={{ border: "1px solid #fecaca", background: "#fef2f2", borderRadius: 8, padding: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 13 }}>
+            <span style={{ flex: 1, minWidth: 200 }}>
+              <strong>{confirm.text}</strong> This cannot be undone. Type <strong>DELETE</strong> to confirm.
+            </span>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE"
+              style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 8, width: 110 }} />
+            <button type="button" className="cp-btn" disabled={busy || typed.trim().toUpperCase() !== "DELETE"}
+              style={{ color: "#b91c1c", borderColor: "#fecaca" }} onClick={runPurge}>
+              {busy ? "Deleting..." : "Confirm delete"}
+            </button>
+            <button type="button" className="cp-btn" disabled={busy} onClick={() => setConfirm(null)}>Cancel</button>
+          </div>
+        )}
         {msg && <div style={{ fontSize: 13, background: "#f1f5f9", padding: "6px 10px", borderRadius: 8 }}>{msg}</div>}
         <div style={{ overflow: "auto", border: "1px solid #e2e8f0", borderRadius: 8 }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
@@ -113,12 +146,12 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
           </button>
           <button type="button" className="cp-btn" disabled={busy || !picked.length}
             style={{ color: "#b91c1c", borderColor: "#fecaca" }}
-            onClick={() => purge({ ids: picked }, `Permanently delete ${picked.length} selected prospect(s)?`)}>
+            onClick={() => askPurge({ ids: picked }, `Permanently delete ${picked.length} selected prospect(s)?`)}>
             Delete permanently ({picked.length})
           </button>
           <button type="button" className="cp-btn" disabled={busy || !total}
             style={{ color: "#b91c1c", borderColor: "#fecaca" }}
-            onClick={() => purge({ all: true }, `Empty the whole Recycle Bin (${total} prospect(s))?`)}>
+            onClick={() => askPurge({ all: true }, `Empty the whole Recycle Bin (${total} prospect(s))?`)}>
             Empty bin
           </button>
           <span style={{ flex: 1 }} />
