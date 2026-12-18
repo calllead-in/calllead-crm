@@ -87,3 +87,44 @@ export async function POST(req) {
     return NextResponse.json({ error: err?.message || "Failed to restore." }, { status: 500 });
   }
 }
+
+// Permanently remove entries from the Recycle Bin (admin only; this cannot be undone).
+// body: { ids: [bin entry ids] } or { all: true } to empty the bin.
+export async function DELETE(req) {
+  try {
+    const a = await authorize(req);
+    if (a.error) return a.error;
+    const body = await req.json().catch(() => ({}));
+    const sp = new URL(req.url).searchParams;
+    const tenant = a.isSuper ? body?.tenant_id || sp.get("tenant_id") || null : a.profile.tenant_id;
+    if (!a.isSuper && !tenant) return NextResponse.json({ error: "Tenant not found." }, { status: 400 });
+
+    let query = a.supabase.from("deleted_leads").delete({ count: "exact" }).is("restored_at", null);
+    if (tenant) query = query.eq("tenant_id", tenant);
+    if (body?.all === true) {
+      if (a.isSuper && !tenant) return NextResponse.json({ error: "Select a tenant first." }, { status: 400 });
+    } else {
+      const ids = [...new Set((Array.isArray(body?.ids) ? body.ids : []).map((x) => String(x || "").trim()).filter(Boolean))];
+      if (!ids.length) return NextResponse.json({ error: "Select at least one prospect." }, { status: 400 });
+      if (ids.length > 500) return NextResponse.json({ error: "Delete at most 500 at a time." }, { status: 400 });
+      query = query.in("id", ids);
+    }
+    const { count, error } = await query;
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    try {
+      await recordAdminActivity({
+        supabaseClient: a.supabase,
+        tenantId: tenant || a.profile.tenant_id || null,
+        actor: a.profile,
+        category: "leads",
+        action: "leads_purged",
+        entityType: "lead",
+        entityName: `${count || 0} lead(s) permanently deleted`,
+        details: { purged_count: count || 0, emptied_bin: body?.all === true },
+      });
+    } catch {}
+    return NextResponse.json({ ok: true, purged: count || 0 });
+  } catch (err) {
+    return NextResponse.json({ error: err?.message || "Failed to delete." }, { status: 500 });
+  }
+}
