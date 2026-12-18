@@ -185,8 +185,15 @@ export default function LicenseHistoryTab({
             <option value="expired">Expired</option>
             <option value="scheduled">Scheduled</option>
           </select>
-          <input type="date" aria-label="License period from" value={periodFrom} onChange={(e) => setPeriodFrom(e.target.value)} className="s8-control-21" />
-          <input type="date" aria-label="License period to" value={periodTo} onChange={(e) => setPeriodTo(e.target.value)} className="s8-control-21" />
+          <span className="s8-text" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} title="Shows licences whose validity overlaps these dates">
+            <span>License period:</span>
+            <input type="date" aria-label="License period from" value={periodFrom} onChange={(e) => setPeriodFrom(e.target.value)} className="s8-control-21" />
+            <span>to</span>
+            <input type="date" aria-label="License period to" value={periodTo} onChange={(e) => setPeriodTo(e.target.value)} className="s8-control-21" />
+            {(periodFrom || periodTo) && (
+              <button type="button" className="s8-btn-29" onClick={() => { setPeriodFrom(""); setPeriodTo(""); }}>Clear</button>
+            )}
+          </span>
         </div>
       </div>
 
@@ -248,7 +255,9 @@ export default function LicenseHistoryTab({
                         {status.label}
                       </span>
                     </td>
-                    <td className="s8-cell-11">{formatDateTime(item.transaction_date || item.created_at)}</td>
+                    <td className="s8-cell-11" title={item.transaction_date ? "Payment / transaction date" : "No linked payment (manual or trial licence) - showing when this licence was created"}>
+                      {item.transaction_date ? formatDateTime(item.transaction_date) : <span style={{ opacity: 0.6 }}>{formatDateTime(item.created_at)} *</span>}
+                    </td>
                     <td className="s8-cell-11">{formatDateTime(item.starts_at)}</td>
                     <td className="s8-cell-11">{formatDateTime(item.ends_at)}</td>
                     <td className="s8-cell-18">{status.tone === "expired" ? "Expired" : getRemainingDays(item.ends_at)}</td>
@@ -261,6 +270,9 @@ export default function LicenseHistoryTab({
           </tbody>
         </table>
       </div>
+      <p className="s8-text" style={{ marginTop: 8, fontSize: 12 }}>
+        * No linked payment (manual or trial licence): the date shown is when the licence was created.
+      </p>
     </div>
   );
 }
