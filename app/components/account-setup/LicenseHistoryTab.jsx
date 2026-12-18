@@ -86,12 +86,24 @@ function resolveApproverDisplay(item, { isCustomerView = false } = {}) {
   return "—";
 }
 
+const REMINDER_WINDOW_MS = 5 * 24 * 60 * 60 * 1000;
+
+function isWithinReminderWindow(period) {
+  if (!period?.ends_at) return false;
+  const diff = new Date(period.ends_at).getTime() - Date.now();
+  return diff > 0 && diff <= REMINDER_WINDOW_MS;
+}
+
 export default function LicenseHistoryTab({
   tenants = [],
   licenseHistory = [],
   isAuditViewer,
   isCustomerView,
+  session,
+  onNotify,
 }) {
+  const [remindingId, setRemindingId] = useState(null);
+  const [reminderNote, setReminderNote] = useState({});
   const [historySearch, setHistorySearch] = useState("");
   const [historyFilter, setHistoryFilter] = useState("all");
   const [historyTenantFilter, setHistoryTenantFilter] = useState("all");
@@ -140,6 +152,28 @@ export default function LicenseHistoryTab({
       return hay.includes(q);
     });
   }, [licenseHistory, historySearch, historyFilter, historyTenantFilter, dateFilter, periodFrom, periodTo, tenants, isCustomerView]);
+
+  async function sendExpiryReminder(period) {
+    if (!session?.access_token || remindingId) return;
+    setRemindingId(period.id);
+    try {
+      const res = await fetch("/api/license-expiry-reminder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ license_period_id: period.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const msg = res.ok ? data.message || "Reminder sent." : data.error || "Could not send reminder.";
+      setReminderNote((prev) => ({ ...prev, [period.id]: { ok: res.ok, skipped: !!data.skipped, msg } }));
+      onNotify?.(msg);
+    } catch (e) {
+      const msg = e?.message || "Could not send reminder.";
+      setReminderNote((prev) => ({ ...prev, [period.id]: { ok: false, msg } }));
+      onNotify?.(msg);
+    } finally {
+      setRemindingId(null);
+    }
+  }
 
   return (
     <div className="s8-card-17">
@@ -262,7 +296,26 @@ export default function LicenseHistoryTab({
                     <td className="s8-cell-11">{formatDateTime(item.ends_at)}</td>
                     <td className="s8-cell-18">{status.tone === "expired" ? "Expired" : getRemainingDays(item.ends_at)}</td>
                     <td className="s8-cell-17">{approverLabel}</td>
-                    <td className="s8-cell-19">{item.reason || "License allocation"}</td>
+                    <td className="s8-cell-19">
+                      {item.reason || "License allocation"}
+                      {isAuditViewer && isWithinReminderWindow(item) && (
+                        <div className="lh-remind">
+                          <button
+                            type="button"
+                            className="lh-remind-btn"
+                            disabled={remindingId === item.id}
+                            onClick={() => sendExpiryReminder(item)}
+                          >
+                            {remindingId === item.id ? "Sending…" : "Send Expiry Reminder"}
+                          </button>
+                          {reminderNote[item.id] && (
+                            <span className={`lh-remind-note ${reminderNote[item.id].ok ? "is-ok" : "is-err"}`}>
+                              {reminderNote[item.id].msg}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 );
               })
