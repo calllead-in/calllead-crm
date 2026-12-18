@@ -8,6 +8,9 @@ import {
   isGlobalStaffProfile,
 } from "@/lib/accessControl";
 import dynamic from "next/dynamic";
+import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
+import { isoBounds, saveBlob } from "@/lib/billingRecords";
+import { csvCell } from "@/lib/campaignCsv";
 
 const tabLoading = () => <div className="s8-loading" role="status">Loading…</div>;
 const TeamLicensesSection = dynamic(() => import("@/app/components/TeamLicensesSection"), { loading: tabLoading });
@@ -997,6 +1000,35 @@ export default function AccountSetupSection({
                 </tbody>
               </table>
             </div>
+          )}
+
+          {isSuperAdmin && (
+            <RecordsDeletePanel
+              type="activity_logs"
+              token={session?.access_token}
+              tenantId={effectiveTenantId ? String(effectiveTenantId) : ""}
+              onNotify={onNotify}
+              onDone={loadActivityLogs}
+              onBackup={async ({ from, to }) => {
+                const b = isoBounds({ mode: "range", from, to });
+                const res = await safeJsonFetch("/api/billing/records", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+                  body: JSON.stringify({ action: "export", type: "activity_logs", from: b.from, to: b.to, tenant_id: effectiveTenantId || undefined }),
+                });
+                if (!res.ok) return onNotify?.(res.data?.error || "Backup failed.");
+                const head = ["Time", "Tenant ID", "User", "Role", "Category", "Action", "Entity", "Details"];
+                const lines = (res.data.rows || []).map((r) =>
+                  [r.created_at, r.tenant_id, r.actor_name || r.actor_email, r.actor_role, r.category, r.action, r.entity_name || r.entity_id, JSON.stringify(r.details || {})]
+                    .map((v) => csvCell(v ?? "")).join(",")
+                );
+                saveBlob(
+                  new Blob(["\uFEFF" + [head.map((h) => csvCell(h, true)).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8;" }),
+                  `S2C-activity-logs-backup_${new Date().toISOString().slice(0, 10)}.csv`
+                );
+                onNotify?.(`Backup downloaded: ${lines.length} log(s).`);
+              }}
+            />
           )}
         </div>
       )}

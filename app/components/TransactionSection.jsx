@@ -2,84 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
-
-const DURATION_OPTIONS = [
-  { months: 1, label: "1 Month" },
-  { months: 3, label: "3 Months" },
-  { months: 6, label: "6 Months" },
-  { months: 12, label: "12 Months" },
-];
-
-const PRICING_SLABS = [
-  { minUsers: 1, maxUsers: 9, label: "1–9 Users", rates: { 1: 1000, 3: 900, 6: 800, 12: 700 } },
-  { minUsers: 10, maxUsers: 49, label: "10–49 Users", rates: { 1: 950, 3: 850, 6: 750, 12: 650 } },
-  { minUsers: 50, maxUsers: 99, label: "50–99 Users", rates: { 1: 900, 3: 800, 6: 700, 12: 600 } },
-  { minUsers: 100, maxUsers: Infinity, label: "100+ Users", rates: { 1: 800, 3: 750, 6: 650, 12: 550 } },
-];
+import { DURATION_OPTIONS, computeLicenseQuote as computeQuote, formatINR } from "@/lib/pricing";
+import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
+import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
+import {
+  DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptHtml,
+} from "@/lib/billingRecords";
 
 const APPROVER_ROLES = new Set(["super_admin", "billing", "billing_admin"]);
-
-const PAYMENT_DESTINATIONS = {
-  neft: {
-    accountName: "Mr. Sachin Subhash Waghmare",
-    accountNumber: "10060571752",
-    ifsc: "IDFB0040112",
-    swift: "IDFBINBBMUM",
-    bankName: "IDFC FIRST",
-    branch: "Thane Branch",
-  },
-  upi: {
-    payeeName: "Mr. Sachin Subhash Waghmare",
-    upiId: "mesachin38-1@oksbi",
-    upiNumber: "+91 8452066097",
-  },
-};
-
-function computeQuote(usersInput, monthsInput) {
-  const users = Math.max(1, Math.floor(Number(usersInput) || 1));
-  const months = Math.max(1, Math.floor(Number(monthsInput) || 1));
-  const slab =
-    PRICING_SLABS.find((s) => users >= s.minUsers && users <= s.maxUsers) ||
-    PRICING_SLABS[PRICING_SLABS.length - 1];
-
-  const ratePerMonth =
-    slab.rates[months] ??
-    (() => {
-      const tiers = [1, 3, 6, 12];
-      const lower = [...tiers].reverse().find((m) => m <= months) || 1;
-      const upper = tiers.find((m) => m >= months) || 12;
-      if (lower === upper) return slab.rates[lower];
-      const ratio = (months - lower) / (upper - lower);
-      return Math.round(
-        slab.rates[lower] + (slab.rates[upper] - slab.rates[lower]) * ratio
-      );
-    })();
-
-  const perUserTotal = ratePerMonth * months;
-  const totalAmount = perUserTotal * users;
-
-  return {
-    users,
-    months,
-    durationDays: months * 30,
-    slabLabel: slab.label,
-    ratePerMonth,
-    perUserTotal,
-    totalAmount,
-  };
-}
-
-function formatINR(amount = 0) {
-  try {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 0,
-    }).format(Number(amount || 0));
-  } catch {
-    return `₹${Number(amount || 0).toLocaleString("en-IN")}`;
-  }
-}
 
 function getTrackingId(tx) {
   return (
@@ -137,6 +67,11 @@ export default function TransactionSection({
   const [tenantFilter, setTenantFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
+  const [pickedIds, setPickedIds] = useState([]);
+  const [company, setCompany] = useState({});
+  const [dlBusy, setDlBusy] = useState(false);
+  const [dlProgress, setDlProgress] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -168,6 +103,32 @@ export default function TransactionSection({
     () => computeQuote(usersCount, durationMonths),
     [usersCount, durationMonths]
   );
+
+  // Bank / UPI details and the QR come from the server after login (they are not in the page code).
+  const [payInfo, setPayInfo] = useState(null);
+  const [payInfoError, setPayInfoError] = useState("");
+  const accessToken = session?.access_token || "";
+  useEffect(() => {
+    if (hasGlobalView || !accessToken) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const res = await safeJsonFetch(
+        `/api/billing/pay-info?users=${quote.users}&months=${quote.months}`,
+        { cache: "no-store", headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (cancelled) return;
+      if (res.ok) {
+        setPayInfo(res.data);
+        setPayInfoError("");
+      } else {
+        setPayInfoError(res.data?.error || "Could not load payment details.");
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hasGlobalView, accessToken, quote.users, quote.months]);
 
   const tenantOptions = useMemo(() => {
     const map = new Map();
@@ -201,6 +162,7 @@ export default function TransactionSection({
         return false;
       }
       if (statusFilter !== "all" && tx.status !== statusFilter) return false;
+      if (!matchesDateFilter(tx.created_at, dateFilter)) return false;
       if (!q) return true;
       const trackingId = getTrackingId(tx);
       const haystack = [
@@ -222,7 +184,34 @@ export default function TransactionSection({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [transactions, hasGlobalView, tenantFilter, statusFilter, searchQuery, tenants, scopedTenantId]);
+  }, [transactions, hasGlobalView, tenantFilter, statusFilter, searchQuery, dateFilter, tenants, scopedTenantId]);
+
+  const canDownloadRecords = hasGlobalView && (canApprove || profile?.role === "super_admin");
+
+  async function runDownload(list, label = "") {
+    setDlBusy(true);
+    setDlProgress("Preparing…");
+    try {
+      const r = await downloadRecords({
+        kind: "payment",
+        items: list,
+        tenants,
+        company,
+        filterLabel: label,
+        onProgress: (d, n) => setDlProgress(`Preparing ${d} / ${n}…`),
+      });
+      onNotify?.(
+        r.ok
+          ? `Downloaded ${r.count} payment record(s)${r.failed ? ` (${r.failed} attachment(s) could not be fetched, see notes.txt)` : ""}.`
+          : r.error
+      );
+    } catch (e) {
+      onNotify?.(`Download failed: ${e?.message || "error"}`);
+    } finally {
+      setDlBusy(false);
+      setDlProgress("");
+    }
+  }
 
   const loadTransactions = useCallback(async () => {
     if (!session?.access_token) return;
@@ -241,6 +230,8 @@ export default function TransactionSection({
       setTransactions(
         Array.isArray(res.data?.transactions) ? res.data.transactions : []
       );
+      if (res.data?.company) setCompany(res.data.company);
+      setPickedIds([]);
     } finally {
       setLoading(false);
     }
@@ -515,58 +506,57 @@ export default function TransactionSection({
         </div>
       )}
 
-      {/* NEFT & UPI Payment Details Card (Hidden for Global Approvers) */}
+      {/* Pay by UPI / QR or bank transfer. Details come from the server after login (not published on the website). */}
       {!hasGlobalView && (
-        <div
-          className="s8-grid-4"
-        >
-          <div
-            className="s8-card-22"
-          >
-            <strong className="s8-text-20">
-              🏦 NEFT / Bank Transfer Details
-            </strong>
-            <div>
-              <strong>Name:</strong> {PAYMENT_DESTINATIONS.neft.accountName}
-            </div>
-            <div>
-              <strong>Account Number:</strong>{" "}
-              <code>{PAYMENT_DESTINATIONS.neft.accountNumber}</code>
-            </div>
-            <div>
-              <strong>IFSC:</strong> <code>{PAYMENT_DESTINATIONS.neft.ifsc}</code>
-            </div>
-            <div>
-              <strong>SWIFT Code:</strong>{" "}
-              <code>{PAYMENT_DESTINATIONS.neft.swift}</code>
-            </div>
-            <div>
-              <strong>Bank Name:</strong> {PAYMENT_DESTINATIONS.neft.bankName}
-            </div>
-            <div>
-              <strong>Branch:</strong> {PAYMENT_DESTINATIONS.neft.branch}
-            </div>
+        <div className="s8-grid-4">
+          <div className="s8-card-22">
+            <strong className="s8-text-20">📱 Pay by UPI / QR</strong>
+            {payInfo?.upi ? (
+              <>
+                <div className="s8-text-21">
+                  Amount for {quote.users} user(s) × {quote.months} month(s): <strong>{formatINR(quote.totalAmount)}</strong>
+                </div>
+                {payInfo.upi.qr_svg ? (
+                  <img
+                    alt={`UPI QR for ${formatINR(quote.totalAmount)}`}
+                    width={200}
+                    height={200}
+                    style={{ background: "#fff", padding: 6, borderRadius: 8, border: "1px solid #e2e8f0" }}
+                    src={`data:image/svg+xml;utf8,${encodeURIComponent(payInfo.upi.qr_svg)}`}
+                  />
+                ) : null}
+                <div><strong>Payee Name:</strong> {payInfo.upi.payeeName}</div>
+                <div><strong>UPI ID:</strong> <code>{payInfo.upi.upiId}</code></div>
+                {payInfo.upi.upiNumber ? <div><strong>UPI Number:</strong> <code>{payInfo.upi.upiNumber}</code></div> : null}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+                  <a href={payInfo.upi.link} className="rpt-btn-white" style={{ textDecoration: "none" }}>Open UPI app (phone)</a>
+                  {payInfo.payment_link ? (
+                    <a href={payInfo.payment_link} target="_blank" rel="noopener noreferrer" className="rpt-btn-white" style={{ textDecoration: "none" }}>Pay online</a>
+                  ) : null}
+                </div>
+                <div className="s8-text-21">
+                  After paying, enter the UTR / transaction ID and upload the screenshot below. Seats are added after approval.
+                </div>
+              </>
+            ) : (
+              <div className="s8-text-21">{payInfoError || "Loading payment details…"}</div>
+            )}
           </div>
 
-          <div
-            className="s8-card-22"
-          >
-            <strong className="s8-text-20">
-              📱 UPI Payment Details
-            </strong>
-            <div>
-              <strong>Payee Name:</strong> {PAYMENT_DESTINATIONS.upi.payeeName}
-            </div>
-            <div>
-              <strong>UPI ID:</strong> <code>{PAYMENT_DESTINATIONS.upi.upiId}</code>
-            </div>
-            <div>
-              <strong>UPI Number:</strong>{" "}
-              <code>{PAYMENT_DESTINATIONS.upi.upiNumber}</code>
-            </div>
-            <div className="s8-text-21">
-              After paying, enter UTR / transaction ID and upload screenshot or NEFT PDF below.
-            </div>
+          <div className="s8-card-22">
+            <strong className="s8-text-20">🏦 NEFT / Bank Transfer Details</strong>
+            {payInfo?.neft ? (
+              <>
+                <div><strong>Name:</strong> {payInfo.neft.accountName}</div>
+                <div><strong>Account Number:</strong> <code>{payInfo.neft.accountNumber}</code></div>
+                <div><strong>IFSC:</strong> <code>{payInfo.neft.ifsc}</code></div>
+                {payInfo.neft.swift ? <div><strong>SWIFT Code:</strong> <code>{payInfo.neft.swift}</code></div> : null}
+                <div><strong>Bank Name:</strong> {payInfo.neft.bankName}</div>
+                <div><strong>Branch:</strong> {payInfo.neft.branch}</div>
+              </>
+            ) : (
+              <div className="s8-text-21">{payInfoError || "Loading payment details…"}</div>
+            )}
           </div>
         </div>
       )}
@@ -810,12 +800,42 @@ export default function TransactionSection({
           </div>
         </div>
 
+        {canDownloadRecords && (
+          <RecordsToolbar
+            filter={dateFilter}
+            onFilter={setDateFilter}
+            selectedCount={pickedIds.length}
+            totalCount={filteredTransactions.length}
+            busy={dlBusy}
+            progress={dlProgress}
+            downloadLabel="Download ZIP"
+            onDownload={() =>
+              runDownload(
+                pickedIds.length
+                  ? filteredTransactions.filter((t) => pickedIds.includes(t.id))
+                  : filteredTransactions,
+                pickedIds.length ? "selected" : `${statusFilter}_${dateFilterLabel(dateFilter)}`
+              )
+            }
+          />
+        )}
+
         <div className="s8-scroll">
           <table
             className="s8-table-2"
           >
             <thead>
               <tr className="s8-thead-2">
+                {canDownloadRecords && (
+                  <th className="s8-cell-7">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all shown"
+                      checked={filteredTransactions.length > 0 && pickedIds.length === filteredTransactions.length}
+                      onChange={(e) => setPickedIds(e.target.checked ? filteredTransactions.map((t) => t.id) : [])}
+                    />
+                  </th>
+                )}
                 <th className="s8-cell-7">Tenant</th>
                 <th className="s8-cell-7">Tracking / Receipt ID</th>
                 <th className="s8-cell-7">Users / Duration</th>
@@ -830,7 +850,7 @@ export default function TransactionSection({
             <tbody>
               {filteredTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="s8-cell-8">
+                  <td colSpan={10} className="s8-cell-8">
                     No matching license transactions found.
                   </td>
                 </tr>
@@ -847,6 +867,18 @@ export default function TransactionSection({
 
                   return (
                     <tr key={tx.id} className="s8-thead-5">
+                      {canDownloadRecords && (
+                        <td className="s8-cell-7">
+                          <input
+                            type="checkbox"
+                            aria-label="Select row"
+                            checked={pickedIds.includes(tx.id)}
+                            onChange={(e) =>
+                              setPickedIds((p) => (e.target.checked ? [...p, tx.id] : p.filter((x) => x !== tx.id)))
+                            }
+                          />
+                        </td>
+                      )}
                       <td className="s8-cell-10">
                         {getTenantLabel(tx, tenants)}
                       </td>
@@ -948,6 +980,27 @@ export default function TransactionSection({
                               View Receipt
                             </button>
                           )}
+                          {canDownloadRecords && (
+                            <button
+                              type="button"
+                              disabled={dlBusy}
+                              onClick={() => runDownload([tx])}
+                              className="s8-btn-33"
+                              title="ZIP: customer file + CSV details (+ receipt when paid)"
+                            >
+                              Download
+                            </button>
+                          )}
+                          {isPaid && (
+                            <button
+                              type="button"
+                              onClick={() => downloadReceiptHtml(describeRecord("payment", tx, tenants), company)}
+                              className="s8-btn-33"
+                              title="Designed receipt: open it and press Print / Save as PDF"
+                            >
+                              Receipt file
+                            </button>
+                          )}
                           {!isPending && !isPaid && (
                             <span className="s8-text-31">—</span>
                           )}
@@ -960,6 +1013,27 @@ export default function TransactionSection({
             </tbody>
           </table>
         </div>
+
+        {hasGlobalView && profile?.role === "super_admin" && (
+          <RecordsDeletePanel
+            type="payments"
+            token={session?.access_token}
+            tenantId={tenantFilter !== "all" ? tenantFilter : ""}
+            onNotify={onNotify}
+            onDone={loadTransactions}
+            onBackup={({ from, to, status }) => {
+              const f = { mode: "range", day: "", from, to };
+              const list = (transactions || []).filter(
+                (t) =>
+                  matchesDateFilter(t.created_at, f) &&
+                  (status === "paid" ? t.status === "paid" : status === "rejected" ? t.status === "rejected" : ["paid", "rejected"].includes(t.status)) &&
+                  (tenantFilter === "all" || String(t.tenant_id) === tenantFilter)
+              );
+              if (!list.length) return onNotify?.("No records to back up for this filter.");
+              runDownload(list, "backup");
+            }}
+          />
+        )}
 
         {Array.isArray(licenseHistory) && licenseHistory.length > 0 && (
           <div className="s8-text-32">
