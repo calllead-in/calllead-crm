@@ -2258,3 +2258,11 @@ body:has(.s2c-shell) {
 .s2c-act-name { font-size: 18px; font-weight: 700; color: #0f172a; }
 .s2c-act-meta { font-size: 13px; color: #475569; overflow-wrap: anywhere; }
 .s2c-act-go { margin-top: 6px; padding: 13px; border-radius: 10px; border: 0; background: #16a34a; color: #fff; font-size: 16px; font-weight: 700; }
+
+/* License History: expiry reminder */
+.lh-remind { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lh-remind-btn { padding: 5px 10px; border-radius: 7px; border: 1px solid #b45309; background: #f59e0b; color: #1f2937; font-size: 12px; font-weight: 700; cursor: pointer; }
+.lh-remind-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.lh-remind-note { font-size: 12px; }
+.lh-remind-note.is-ok { color: #166534; }
+.lh-remind-note.is-err { color: #991b1b; }
