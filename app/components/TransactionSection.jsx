@@ -6,7 +6,7 @@ import { DURATION_OPTIONS, computeLicenseQuote as computeQuote, formatINR } from
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
 import {
-  DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptHtml,
+  DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptPdf, viewReceipt,
 } from "@/lib/billingRecords";
 
 const APPROVER_ROLES = new Set(["super_admin", "billing", "billing_admin"]);
@@ -974,7 +974,7 @@ export default function TransactionSection({
                           {isPaid && (
                             <button
                               type="button"
-                              onClick={() => setActiveInvoiceTx(tx)}
+                              onClick={() => viewReceipt(describeRecord("payment", tx, tenants), company)}
                               className="s8-btn-33"
                             >
                               View Receipt
@@ -994,9 +994,9 @@ export default function TransactionSection({
                           {isPaid && (
                             <button
                               type="button"
-                              onClick={() => downloadReceiptHtml(describeRecord("payment", tx, tenants), company)}
+                              onClick={() => downloadReceiptPdf(describeRecord("payment", tx, tenants), company)}
                               className="s8-btn-33"
-                              title="Designed receipt: open it and press Print / Save as PDF"
+                              title="Download the receipt as a PDF"
                             >
                               Receipt file
                             </button>
