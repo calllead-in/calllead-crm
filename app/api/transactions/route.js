@@ -532,9 +532,7 @@ export async function POST(req) {
       requested_by_role: caller.profile.role || null,
     };
 
-    const { data: createdTx, error: insErr } = await supabase
-      .from("transactions")
-      .insert({
+    const insertRow = {
         tenant_id: tenantId,
         created_by: caller.profile.id,
         gateway: paymentMethod,
@@ -547,15 +545,20 @@ export async function POST(req) {
         currency: "INR",
         status,
         paid_at: null,
+        transaction_date: new Date().toISOString(),
         proof_path: rawProofPath || null,
         proof_name: proofName || null,
         proof_type: proofType || null,
         pan_number: panNumber || null,
         gstin: gstin || null,
         metadata: metaPayload,
-      })
-      .select("*")
-      .single();
+    };
+    let { data: createdTx, error: insErr } = await supabase.from("transactions").insert(insertRow).select("*").single();
+    if (insErr && /transaction_date/i.test(insErr.message || "")) {
+      // Column not migrated yet: still save the request.
+      const { transaction_date: _skip, ...withoutDate } = insertRow;
+      ({ data: createdTx, error: insErr } = await supabase.from("transactions").insert(withoutDate).select("*").single());
+    }
 
     if (insErr) return NextResponse.json({ error: insErr.message }, { status: 400 });
 
@@ -719,11 +722,10 @@ export async function PATCH(req) {
       );
     }
 
-    const { data: approvedTx, error: appErr } = await supabase
-      .from("transactions")
-      .update({
+    const approveRow = {
         status: "paid",
         paid_at: nowIso,
+        transaction_date: nowIso,
         pan_number: panNumber || null,
         gstin: gstin || null,
         metadata: {
@@ -745,11 +747,21 @@ export async function PATCH(req) {
           gst_applicable: false,
           gst_rate_percent: 18,
         },
-      })
-      .eq("id", claimedTx.id)
-      .eq("status", "processing")
-      .select("*")
-      .single();
+      };
+    const runApprove = (row) =>
+      supabase
+        .from("transactions")
+        .update(row)
+        .eq("id", claimedTx.id)
+        .eq("status", "processing")
+        .select("*")
+        .single();
+    let { data: approvedTx, error: appErr } = await runApprove(approveRow);
+    if (appErr && /transaction_date/i.test(appErr.message || "")) {
+      // Column not migrated yet: still approve.
+      const { transaction_date: _skip, ...withoutDate } = approveRow;
+      ({ data: approvedTx, error: appErr } = await runApprove(withoutDate));
+    }
 
     if (appErr) return NextResponse.json({ error: appErr.message }, { status: 400 });
 
