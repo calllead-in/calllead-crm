@@ -96,17 +96,13 @@ function resolveApproverDisplay(item, { isCustomerView = false } = {}) {
   if (roleTitle && approverName && idPart) {
     return `${roleTitle} — ${approverName} (ID: ${idPart})`;
   }
-  if (roleTitle && idPart) {
-    return `${roleTitle} (ID: ${idPart})`;
-  }
+  if (roleTitle && idPart) return `${roleTitle} (ID: ${idPart})`;
   if (explicitDisplay) {
     return idPart && !explicitDisplay.includes(idPart)
       ? `${explicitDisplay} (ID: ${idPart})`
       : explicitDisplay;
   }
-  if (approverName && idPart) {
-    return `${approverName} (ID: ${idPart})`;
-  }
+  if (approverName && idPart) return `${approverName} (ID: ${idPart})`;
   if (idPart) return `ID: ${idPart}`;
   if (roleTitle) return roleTitle;
   if (/trial/i.test(reason)) return "System Trial";
@@ -123,6 +119,8 @@ export default function LicenseHistoryTab({
   const [historyFilter, setHistoryFilter] = useState("all");
   const [historyTenantFilter, setHistoryTenantFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
+  const [periodFrom, setPeriodFrom] = useState("");
+  const [periodTo, setPeriodTo] = useState("");
 
   const historyTenantOptions = useMemo(() => {
     const map = new Map();
@@ -136,64 +134,65 @@ export default function LicenseHistoryTab({
 
   const filteredHistory = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
-    return (Array.isArray(licenseHistory) ? licenseHistory : []).filter(
-      (item) => {
-        const status = getLicenseValidityStatus(item);
-        if (historyFilter !== "all" && status.tone !== historyFilter) {
-          return false;
-        }
-        const tenantName = resolveTenantNameFromRecord(item, tenants);
-        const tenantKey = String(item.tenant_id || tenantName);
-        if (
-          historyTenantFilter !== "all" &&
-          tenantKey !== historyTenantFilter
-        ) {
-          return false;
-        }
-        if (!matchesDateFilter(item.starts_at || item.created_at, dateFilter)) return false;
-        if (!q) return true;
-        const approverText = resolveApproverDisplay(item, {
-          isCustomerView,
-        });
-        const hay = [
-          tenantName,
-          approverText,
-          item.reason,
-          item.id,
-          item.tenant_id,
-          item.seat_count,
-        ]
-          .filter((v) => v !== undefined && v !== null)
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(q);
+    const fromMs = periodFrom ? new Date(`${periodFrom}T00:00:00`).getTime() : null;
+    const toMs = periodTo ? new Date(`${periodTo}T23:59:59.999`).getTime() : null;
+
+    return (Array.isArray(licenseHistory) ? licenseHistory : []).filter((item) => {
+      const status = getLicenseValidityStatus(item);
+      if (historyFilter !== "all" && status.tone !== historyFilter) return false;
+
+      const tenantName = resolveTenantNameFromRecord(item, tenants);
+      const tenantKey = String(item.tenant_id || tenantName);
+      if (historyTenantFilter !== "all" && tenantKey !== historyTenantFilter) return false;
+
+      const txDate = item.transaction_date || item.starts_at || item.created_at;
+      if (!matchesDateFilter(txDate, dateFilter)) return false;
+
+      if (fromMs || toMs) {
+        const s = item.starts_at ? new Date(item.starts_at).getTime() : -Infinity;
+        const e = item.ends_at ? new Date(item.ends_at).getTime() : Infinity;
+        if (fromMs && e < fromMs) return false;
+        if (toMs && s > toMs) return false;
       }
-    );
+
+      if (!q) return true;
+      const approverText = resolveApproverDisplay(item, { isCustomerView });
+      const hay = [
+        tenantName,
+        approverText,
+        item.reason,
+        item.id,
+        item.tenant_id,
+        item.seat_count,
+      ]
+        .filter((v) => v !== undefined && v !== null)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
   }, [
     licenseHistory,
     historySearch,
     historyFilter,
     historyTenantFilter,
     dateFilter,
+    periodFrom,
+    periodTo,
     tenants,
     isCustomerView,
   ]);
 
   return (
-    <div
-      className="s8-card-17"
-    >
-      <div
-        className="s8-bar-4"
-      >
+    <div className="s8-card-17">
+      <div className="s8-bar-4">
         <div>
           <h3 className="s8-heading-8">
             License History &amp; Validity ({filteredHistory.length})
           </h3>
           <p className="s8-text">
             {isAuditViewer
-              ? "Inspect tenant name, seat allocations, validity dates, approver details (ID, name & role), and receipt/tracking IDs."
-              : "Inspect your tenant seat allocations, validity dates, approval status, and receipt/tracking IDs."}
+              ? "Inspect tenant name, seat allocations, transaction dates, validity periods, approver details, and receipt/tracking IDs."
+              : "Inspect your tenant seat allocations, transaction dates, validity periods, approval status, and receipt/tracking IDs."}
           </p>
         </div>
 
@@ -231,6 +230,20 @@ export default function LicenseHistoryTab({
             <option value="expired">Expired</option>
             <option value="scheduled">Scheduled</option>
           </select>
+          <input
+            type="date"
+            aria-label="License period from"
+            value={periodFrom}
+            onChange={(e) => setPeriodFrom(e.target.value)}
+            className="s8-control-21"
+          />
+          <input
+            type="date"
+            aria-label="License period to"
+            value={periodTo}
+            onChange={(e) => setPeriodTo(e.target.value)}
+            className="s8-control-21"
+          />
         </div>
       </div>
 
@@ -245,16 +258,13 @@ export default function LicenseHistoryTab({
       )}
 
       <div className="s8-scroll">
-        <table
-          className="s8-table-2"
-        >
+        <table className="s8-table-2">
           <thead>
-            <tr
-              className="s8-thead-2"
-            >
+            <tr className="s8-thead-2">
               <th className="s8-cell-7">Tenant</th>
               <th className="s8-cell-7">Seats</th>
               <th className="s8-cell-7">Validity Status</th>
+              <th className="s8-cell-7">Transaction Date</th>
               <th className="s8-cell-7">Valid From</th>
               <th className="s8-cell-7">Valid Till</th>
               <th className="s8-cell-7">Remaining</th>
@@ -267,62 +277,55 @@ export default function LicenseHistoryTab({
           <tbody>
             {filteredHistory.length === 0 ? (
               <tr>
-                <td colSpan={8} className="s8-cell-8">
+                <td colSpan={9} className="s8-cell-8">
                   No license history entries match your filter.
                 </td>
               </tr>
             ) : (
               filteredHistory.map((item, idx) => {
                 const status = getLicenseValidityStatus(item);
-                const seats = Number(
-                  item.seat_count ?? item.seats_added ?? 0
-                );
-                const tenantName = resolveTenantNameFromRecord(
-                  item,
-                  tenants
-                );
-                const approverLabel = resolveApproverDisplay(item, {
-                  isCustomerView,
-                });
+                const seats = Number(item.seat_count ?? item.seats_added ?? 0);
+                const tenantName = resolveTenantNameFromRecord(item, tenants);
+                const approverLabel = resolveApproverDisplay(item, { isCustomerView });
                 return (
-                  <tr
-                    key={item.id || idx}
-                    className="s8-thead-5"
-                  >
-                    <td className="s8-cell-15">
-                      {tenantName}
-                    </td>
+                  <tr key={item.id || idx} className="s8-thead-5">
+                    <td className="s8-cell-15">{tenantName}</td>
                     <td className="s8-cell-15">
                       {seats >= 0 ? `+${seats}` : seats} seats
                     </td>
                     <td className="s8-cell-7">
                       <span
-                        className="s8-text-13" style={{ "--s8-background": status.tone === "active" ? "#dcfce7" : status.tone === "expired" ? "#fee2e2" : "#fef9c3", "--s8-color": status.tone === "active" ? "#166534" : status.tone === "expired" ? "#991b1b" : "#854d0e" }}
+                        className="s8-text-13"
+                        style={{
+                          "--s8-background":
+                            status.tone === "active"
+                              ? "#dcfce7"
+                              : status.tone === "expired"
+                              ? "#fee2e2"
+                              : "#fef9c3",
+                          "--s8-color":
+                            status.tone === "active"
+                              ? "#166534"
+                              : status.tone === "expired"
+                              ? "#991b1b"
+                              : "#854d0e",
+                        }}
                       >
                         {status.label}
                       </span>
                     </td>
                     <td className="s8-cell-11">
-                      {formatDateTime(item.starts_at)}
+                      {formatDateTime(item.transaction_date || item.created_at)}
                     </td>
-                    <td className="s8-cell-11">
-                      {formatDateTime(item.ends_at)}
-                    </td>
-                    <td
-                      className="s8-cell-18"
-                    >
+                    <td className="s8-cell-11">{formatDateTime(item.starts_at)}</td>
+                    <td className="s8-cell-11">{formatDateTime(item.ends_at)}</td>
+                    <td className="s8-cell-18">
                       {status.tone === "expired"
                         ? "Expired"
                         : getRemainingDays(item.ends_at)}
                     </td>
-                    <td
-                      className="s8-cell-17"
-                    >
-                      {approverLabel}
-                    </td>
-                    <td
-                      className="s8-cell-19"
-                    >
+                    <td className="s8-cell-17">{approverLabel}</td>
+                    <td className="s8-cell-19">
                       {item.reason || "License allocation"}
                     </td>
                   </tr>
