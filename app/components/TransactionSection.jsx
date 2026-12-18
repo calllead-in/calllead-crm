@@ -11,6 +11,17 @@ import {
 
 const APPROVER_ROLES = new Set(["super_admin", "billing", "billing_admin"]);
 
+function todayIstYmd() {
+  return new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+}
+
+function endDateLabel(startYmd, days) {
+  const d = new Date(`${startYmd}T00:00:00+05:30`);
+  if (Number.isNaN(d.getTime())) return "—";
+  d.setDate(d.getDate() + Number(days || 0));
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 function getTxDate(tx) {
   return tx?.transaction_date || tx?.paid_at || tx?.created_at || "";
 }
@@ -367,11 +378,48 @@ export default function TransactionSection({
     }
   }
 
-  async function handleApprovalAction(txId, action) {
-    if (!session?.access_token || !txId) return;
+  const [decision, setDecision] = useState(null); // { tx, action }
+  const [decisionReason, setDecisionReason] = useState("");
+  const [decisionDate, setDecisionDate] = useState("");
+  const [decisionMode, setDecisionMode] = useState("date"); // "renewal" | "date"
+
+  function openDecision(tx, action) {
+    setErrorMsg("");
+    setDecisionReason("");
+    setDecisionDate(todayIstYmd());
+    setDecisionMode(tx?.renewal_base_ends_at ? "renewal" : "date");
+    setDecision({ tx, action });
+  }
+
+  function closeDecision() {
+    if (decision && actionId === decision.tx.id) return;
+    setDecision(null);
+  }
+
+  async function submitDecision() {
+    if (!decision) return;
+    const { tx, action } = decision;
+    if (action === "reject" && decisionReason.trim().length < 3) {
+      setErrorMsg("Please enter the reason for declining this payment.");
+      return;
+    }
+    if (action === "approve" && decisionMode === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(decisionDate)) {
+      setErrorMsg("Please choose the license start date.");
+      return;
+    }
+    const ok = await handleApprovalAction(tx.id, action, {
+      reason: decisionReason.trim(),
+      start_mode: decisionMode,
+      start_date: decisionDate,
+    });
+    if (ok) setDecision(null);
+  }
+
+  async function handleApprovalAction(txId, action, extra = {}) {
+    if (!session?.access_token || !txId) return false;
     if (!canApprove) {
       setErrorMsg("You do not have payment approval access.");
-      return;
+      return false;
     }
 
     setActionId(txId);
@@ -387,6 +435,9 @@ export default function TransactionSection({
         body: JSON.stringify({
           transaction_id: txId,
           action,
+          ...(action === "reject" ? { reason: extra.reason || "" } : {}),
+          ...(action === "approve" && extra.start_mode === "renewal" ? { start_mode: "renewal" } : {}),
+          ...(action === "approve" && extra.start_mode !== "renewal" && extra.start_date ? { start_date: extra.start_date } : {}),
         }),
       });
 
@@ -394,7 +445,7 @@ export default function TransactionSection({
         const msg = res.data?.error || `Failed to ${action} payment.`;
         setErrorMsg(msg);
         onNotify?.(msg);
-        return;
+        return false;
       }
 
       const updatedTx = res.data?.transaction;
@@ -414,6 +465,7 @@ export default function TransactionSection({
 
       await loadTransactions();
       await onReloadWorkspace?.();
+      return true;
     } finally {
       setActionId("");
     }
@@ -496,7 +548,7 @@ export default function TransactionSection({
                     <button
                       type="button"
                       disabled={actionId === pt.id}
-                      onClick={() => handleApprovalAction(pt.id, "approve")}
+                      onClick={() => openDecision(pt, "approve")}
                       className="s8-btn-26"
                     >
                       {actionId === pt.id ? "Approving..." : "Approve & Add Seats"}
@@ -504,7 +556,7 @@ export default function TransactionSection({
                     <button
                       type="button"
                       disabled={actionId === pt.id}
-                      onClick={() => handleApprovalAction(pt.id, "reject")}
+                      onClick={() => openDecision(pt, "reject")}
                       className="s8-btn-27"
                     >
                       Reject
@@ -964,7 +1016,7 @@ export default function TransactionSection({
                               <button
                                 type="button"
                                 disabled={actionId === tx.id}
-                                onClick={() => handleApprovalAction(tx.id, "approve")}
+                                onClick={() => openDecision(tx, "approve")}
                                 className="s8-btn-31"
                               >
                                 {actionId === tx.id ? "Approving..." : "Approve"}
@@ -972,7 +1024,7 @@ export default function TransactionSection({
                               <button
                                 type="button"
                                 disabled={actionId === tx.id}
-                                onClick={() => handleApprovalAction(tx.id, "reject")}
+                                onClick={() => openDecision(tx, "reject")}
                                 className="s8-btn-32"
                               >
                                 Reject
@@ -1198,6 +1250,99 @@ export default function TransactionSection({
           <p className="s8-text-35">
             GST Note: GST is additional on pricing. Currently GST is not collected so no GST invoice is issued; once GST starts, 18% GST will apply with a GST invoice.
           </p>
+        </div>
+      )}
+
+      {decision && (
+        <div className="tx-modal-back" role="dialog" aria-modal="true" onClick={closeDecision}>
+          <div className="tx-modal" onClick={(e) => e.stopPropagation()}>
+            <h4 className="tx-modal-title">
+              {decision.action === "approve" ? "Approve payment" : "Decline payment"}
+            </h4>
+            <p className="tx-modal-sub">
+              {getTenantLabel(decision.tx, tenants)} · {getTrackingId(decision.tx)} · +{decision.tx.seats_added} users ({decision.tx.duration_days}d) ·{" "}
+              {formatINR(Number(decision.tx.amount || 0) / 100)}
+            </p>
+
+            {decision.action === "approve" ? (
+              <>
+                {decision.tx.renewal_base_ends_at ? (
+                  <div className="tx-modal-opts">
+                    <label className="tx-modal-opt">
+                      <input type="radio" name="tx-start-mode" checked={decisionMode === "renewal"} onChange={() => setDecisionMode("renewal")} />
+                      <span>
+                        <b>Renew (extend running license)</b>
+                        <small>
+                          Same user count ({decision.tx.renewal_active_seats}). Current license ends {fmtTxDate(decision.tx.renewal_base_ends_at)}; the new period starts then and runs {decision.tx.duration_days} days, until{" "}
+                          {endDateLabel(new Date(new Date(decision.tx.renewal_base_ends_at).getTime() + 5.5 * 3600000).toISOString().slice(0, 10), decision.tx.duration_days)}.
+                        </small>
+                      </span>
+                    </label>
+                    <label className="tx-modal-opt">
+                      <input type="radio" name="tx-start-mode" checked={decisionMode === "date"} onChange={() => setDecisionMode("date")} />
+                      <span><b>Start on a specific date instead</b></span>
+                    </label>
+                  </div>
+                ) : decision.tx.renewal_active_seats ? (
+                  <p className="tx-modal-note">
+                    The tenant has a running license for {decision.tx.renewal_active_seats} users. This payment is for {decision.tx.seats_added}, so it is added as a separate new license from the date below (not a renewal).
+                  </p>
+                ) : null}
+
+                {decisionMode === "date" && (
+                  <>
+                    <label className="tx-modal-label" htmlFor="tx-start-date">License start date</label>
+                    <input
+                      id="tx-start-date"
+                      type="date"
+                      className="tx-modal-input"
+                      min={todayIstYmd()}
+                      value={decisionDate}
+                      onChange={(e) => setDecisionDate(e.target.value)}
+                    />
+                    <p className="tx-modal-note">
+                      Licenses start on {decisionDate ? endDateLabel(decisionDate, 0) : "—"} and stay valid for {decision.tx.duration_days} days,
+                      until {decisionDate ? endDateLabel(decisionDate, decision.tx.duration_days) : "—"}. Today = starts now.
+                    </p>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <label className="tx-modal-label" htmlFor="tx-reject-reason">Reason for declining (required)</label>
+                <textarea
+                  id="tx-reject-reason"
+                  className="tx-modal-input tx-modal-text"
+                  rows={3}
+                  maxLength={500}
+                  placeholder="e.g. UTR not found, amount mismatch, proof unclear"
+                  value={decisionReason}
+                  onChange={(e) => setDecisionReason(e.target.value)}
+                />
+                <p className="tx-modal-note">The tenant will see this reason.</p>
+              </>
+            )}
+
+            {errorMsg && <p className="tx-modal-err">{errorMsg}</p>}
+
+            <div className="tx-modal-actions">
+              <button type="button" className="s8-btn-29" onClick={closeDecision} disabled={actionId === decision.tx.id}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={decision.action === "approve" ? "s8-btn-26" : "s8-btn-27"}
+                onClick={submitDecision}
+                disabled={actionId === decision.tx.id}
+              >
+                {actionId === decision.tx.id
+                  ? "Saving..."
+                  : decision.action === "approve"
+                  ? "Approve & Add Seats"
+                  : "Decline payment"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
