@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import { DEFAULT_DATE_FILTER, matchesDateFilter, downloadRecords } from "@/lib/billingRecords";
 
@@ -86,14 +86,6 @@ function resolveApproverDisplay(item, { isCustomerView = false } = {}) {
   return "—";
 }
 
-const REMINDER_WINDOW_MS = 5 * 24 * 60 * 60 * 1000;
-
-function isWithinReminderWindow(period) {
-  if (!period?.ends_at) return false;
-  const diff = new Date(period.ends_at).getTime() - Date.now();
-  return diff > 0 && diff <= REMINDER_WINDOW_MS;
-}
-
 export default function LicenseHistoryTab({
   tenants = [],
   licenseHistory = [],
@@ -102,31 +94,111 @@ export default function LicenseHistoryTab({
   session,
   onNotify,
 }) {
-  const [remindingId, setRemindingId] = useState(null);
-  const [reminderNote, setReminderNote] = useState({});
   const [historySearch, setHistorySearch] = useState("");
   const [historyFilter, setHistoryFilter] = useState("all");
   const [historyTenantFilter, setHistoryTenantFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
   const [periodFrom, setPeriodFrom] = useState("");
   const [periodTo, setPeriodTo] = useState("");
+  const [reminderFilter, setReminderFilter] = useState("all");
+  const [remote, setRemote] = useState(null);
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [busyId, setBusyId] = useState("");
+  const [emailOverride, setEmailOverride] = useState({});
+  const token = session?.access_token || "";
+
+  // Platform staff: load licences of ALL tenants (not just the tenant picked in the header) + reminder state.
+  const loadAll = useCallback(async () => {
+    if (!isAuditViewer || !token) return;
+    setLoadingAll(true);
+    try {
+      const res = await fetch("/api/license-expiry-reminder?include=licenses", {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      setRemote(res.ok && Array.isArray(json.licenses) ? json : null);
+    } catch {
+      setRemote(null);
+    } finally {
+      setLoadingAll(false);
+    }
+  }, [isAuditViewer, token]);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  const reminderById = useMemo(
+    () => new Map((remote?.items || []).map((i) => [String(i.license_period_id), i])),
+    [remote]
+  );
+  const rows = remote?.licenses || licenseHistory;
+  const summary = remote?.summary || { needs_action: 0, sent: 0, covered: 0, total: 0 };
+
+  const sendReminder = useCallback(
+    async (rem) => {
+      const id = String(rem.license_period_id);
+      setBusyId(id);
+      try {
+        const res = await fetch("/api/license-expiry-reminder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ license_period_id: id, to_email: emailOverride[id] || "" }),
+        });
+        const json = await res.json().catch(() => ({}));
+        onNotify?.(res.ok ? json.message || "Reminder sent." : json.error || "Could not send reminder.");
+        await loadAll();
+        if (typeof window !== "undefined") window.dispatchEvent(new Event("license-reminders-changed"));
+        return res.ok;
+      } catch (e) {
+        onNotify?.(e?.message || "Could not send reminder.");
+        return false;
+      } finally {
+        setBusyId("");
+      }
+    },
+    [token, emailOverride, onNotify, loadAll]
+  );
+
+  const sendAllPending = useCallback(async () => {
+    const pending = (remote?.items || []).filter((i) => i.state === "needs" && (emailOverride[i.license_period_id] || i.recipient?.email));
+    if (pending.length === 0) return;
+    if (typeof window !== "undefined" && !window.confirm(`Send today's reminder to ${pending.length} tenant(s)?`)) return;
+    let ok = 0;
+    for (const rem of pending) {
+      if (await sendReminder(rem)) ok += 1;
+    }
+    onNotify?.(`Reminders sent: ${ok} of ${pending.length}.`);
+  }, [remote, emailOverride, sendReminder, onNotify]);
+
+  const editEmail = (rem) => {
+    const id = String(rem.license_period_id);
+    const current = emailOverride[id] || rem.recipient?.email || "";
+    const next = typeof window !== "undefined" ? window.prompt("Send the reminder to this email:", current) : null;
+    if (next === null) return;
+    setEmailOverride((m) => ({ ...m, [id]: next.trim() }));
+  };
 
   const historyTenantOptions = useMemo(() => {
     const map = new Map();
-    for (const item of Array.isArray(licenseHistory) ? licenseHistory : []) {
+    for (const item of Array.isArray(rows) ? rows : []) {
       const label = resolveTenantNameFromRecord(item, tenants);
       const key = String(item.tenant_id || label);
       map.set(key, label);
     }
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [licenseHistory, tenants]);
+  }, [rows, tenants]);
 
   const filteredHistory = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
     const fromMs = periodFrom ? new Date(`${periodFrom}T00:00:00`).getTime() : null;
     const toMs = periodTo ? new Date(`${periodTo}T23:59:59.999`).getTime() : null;
 
-    return (Array.isArray(licenseHistory) ? licenseHistory : []).filter((item) => {
+    return (Array.isArray(rows) ? rows : []).filter((item) => {
+      if (reminderFilter !== "all") {
+        const rem = reminderById.get(String(item.id));
+        if (!rem) return false;
+        if (reminderFilter !== "expiring" && rem.state !== reminderFilter) return false;
+      }
       const status = getLicenseValidityStatus(item);
       if (historyFilter !== "all" && status.tone !== historyFilter) return false;
       const tenantName = resolveTenantNameFromRecord(item, tenants);
@@ -151,29 +223,7 @@ export default function LicenseHistoryTab({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [licenseHistory, historySearch, historyFilter, historyTenantFilter, dateFilter, periodFrom, periodTo, tenants, isCustomerView]);
-
-  async function sendExpiryReminder(period) {
-    if (!session?.access_token || remindingId) return;
-    setRemindingId(period.id);
-    try {
-      const res = await fetch("/api/license-expiry-reminder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ license_period_id: period.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      const msg = res.ok ? data.message || "Reminder sent." : data.error || "Could not send reminder.";
-      setReminderNote((prev) => ({ ...prev, [period.id]: { ok: res.ok, skipped: !!data.skipped, msg } }));
-      onNotify?.(msg);
-    } catch (e) {
-      const msg = e?.message || "Could not send reminder.";
-      setReminderNote((prev) => ({ ...prev, [period.id]: { ok: false, msg } }));
-      onNotify?.(msg);
-    } finally {
-      setRemindingId(null);
-    }
-  }
+  }, [rows, reminderFilter, reminderById, historySearch, historyFilter, historyTenantFilter, dateFilter, periodFrom, periodTo, tenants, isCustomerView]);
 
   return (
     <div className="s8-card-17">
@@ -230,6 +280,40 @@ export default function LicenseHistoryTab({
           </span>
         </div>
       </div>
+
+      {isAuditViewer && remote && (
+        <div className="rm-panel">
+          <div className="rm-chips">
+            {[
+              ["all", "All licenses", null],
+              ["needs", "Reminder pending", summary.needs_action],
+              ["sent", "Sent for today's stage", summary.sent],
+              ["covered", "Renewed (no reminder)", summary.covered],
+              ["expiring", "All expiring in 5 days", summary.total],
+            ].map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                className={`rm-chip${reminderFilter === key ? " rm-chip-on" : ""}${key === "needs" && count > 0 ? " rm-chip-warn" : ""}`}
+                onClick={() => setReminderFilter(key)}
+              >
+                {label}{count === null ? "" : ` (${count})`}
+              </button>
+            ))}
+          </div>
+          <div className="rm-panel-row">
+            <span className="s8-text">
+              Auto emails go out at 5 days and in the last 24 hours. Days 4, 3 and 2 can be sent manually. Each day is sent only once per license.
+            </span>
+            {summary.needs_action > 0 && (
+              <button type="button" className="rm-btn" disabled={Boolean(busyId)} onClick={sendAllPending}>
+                Send all pending ({summary.needs_action})
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {isAuditViewer && loadingAll && !remote && <p className="s8-text">Loading licenses of all tenants…</p>}
 
       {isAuditViewer && (
         <RecordsToolbar
@@ -298,23 +382,44 @@ export default function LicenseHistoryTab({
                     <td className="s8-cell-17">{approverLabel}</td>
                     <td className="s8-cell-19">
                       {item.reason || "License allocation"}
-                      {isAuditViewer && isWithinReminderWindow(item) && (
-                        <div className="lh-remind">
-                          <button
-                            type="button"
-                            className="lh-remind-btn"
-                            disabled={remindingId === item.id}
-                            onClick={() => sendExpiryReminder(item)}
-                          >
-                            {remindingId === item.id ? "Sending…" : "Send Expiry Reminder"}
-                          </button>
-                          {reminderNote[item.id] && (
-                            <span className={`lh-remind-note ${reminderNote[item.id].ok ? "is-ok" : "is-err"}`}>
-                              {reminderNote[item.id].msg}
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      {isAuditViewer && reminderById.get(String(item.id)) && (() => {
+                        const rem = reminderById.get(String(item.id));
+                        const rid = String(rem.license_period_id);
+                        const to = emailOverride[rid] || rem.recipient?.email || "";
+                        return (
+                          <div className="rm-box">
+                            {rem.covered ? (
+                              <span className="rm-note">Renewal already added, no reminder needed.</span>
+                            ) : (
+                              <>
+                                <div className="rm-stage">
+                                  {rem.stage === 1 ? "Final 24 hours" : `${rem.stage} days left`}
+                                </div>
+                                {rem.current_stage_sent ? (
+                                  <span className="rm-sent">
+                                    ✓ Day {rem.stage} reminder sent {formatDateTime(rem.sent_stages.find((x) => x.stage === rem.stage)?.sent_at)}
+                                  </span>
+                                ) : (
+                                  <button type="button" className="rm-btn" disabled={busyId === rid || !to} onClick={() => sendReminder(rem)}>
+                                    {busyId === rid ? "Sending…" : rem.stage === 1 ? "Send final reminder" : `Send day-${rem.stage} reminder`}
+                                  </button>
+                                )}
+                                <div className="rm-to">
+                                  {to ? `To: ${to}` : "No email on file"}{" "}
+                                  <button type="button" className="rm-link" onClick={() => editEmail(rem)}>change</button>
+                                </div>
+                              </>
+                            )}
+                            {rem.sent_stages.length > 0 && (
+                              <ul className="rm-log">
+                                {rem.sent_stages.map((x, i) => (
+                                  <li key={i}>Day {x.stage}: {formatDateTime(x.sent_at)} ({x.mode === "auto" ? "auto" : "manual"})</li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                   </tr>
                 );
