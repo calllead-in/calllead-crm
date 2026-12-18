@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+import { computeLicenseQuote, PRICING_SLABS } from "@/lib/pricing";
+import { getCompanyDetails } from "@/lib/companyDetails.server";
 
 export const dynamic = "force-dynamic";
 
@@ -123,15 +125,6 @@ function formatApproverLabel(profile) {
   return `${roleLabel} — ${name}${shortId ? ` (ID: ${shortId})` : ""}`;
 }
 
-const DURATION_TIERS = [1, 3, 6, 12];
-
-const PRICING_MATRIX = [
-  { minUsers: 1, maxUsers: 9, label: "1–9 Users", rates: { 1: 1000, 3: 900, 6: 800, 12: 700 } },
-  { minUsers: 10, maxUsers: 49, label: "10–49 Users", rates: { 1: 950, 3: 850, 6: 750, 12: 650 } },
-  { minUsers: 50, maxUsers: 99, label: "50–99 Users", rates: { 1: 900, 3: 800, 6: 700, 12: 600 } },
-  { minUsers: 100, maxUsers: Infinity, label: "100+ Users", rates: { 1: 800, 3: 750, 6: 650, 12: 550 } },
-];
-
 function normalizePan(val) {
   const cleaned = String(val || "").trim().toUpperCase();
   return cleaned ? cleaned.slice(0, 15) : "";
@@ -143,49 +136,22 @@ function normalizeGstin(val) {
 }
 
 export function calculateLicenseQuote(seatsCount, monthsCount) {
-  const seats = Math.max(1, Math.floor(Number(seatsCount || 1)));
-  const months = Math.max(1, Math.floor(Number(monthsCount || 1)));
-
-  const bracket =
-    PRICING_MATRIX.find((b) => seats >= b.minUsers && seats <= b.maxUsers) ||
-    PRICING_MATRIX[PRICING_MATRIX.length - 1];
-
-  let ratePerUserPerMonth = bracket.rates[1];
-  if (DURATION_TIERS.includes(months)) {
-    ratePerUserPerMonth = bracket.rates[months];
-  } else {
-    const lowerSlab =
-      [...DURATION_TIERS].reverse().find((m) => m <= months) || 1;
-    const upperSlab = DURATION_TIERS.find((m) => m >= months) || 12;
-    if (lowerSlab === upperSlab) {
-      ratePerUserPerMonth = bracket.rates[lowerSlab];
-    } else {
-      const ratio = (months - lowerSlab) / (upperSlab - lowerSlab);
-      ratePerUserPerMonth = Math.round(
-        bracket.rates[lowerSlab] +
-          (bracket.rates[upperSlab] - bracket.rates[lowerSlab]) * ratio
-      );
-    }
-  }
-
-  const perUserTotalRupees = ratePerUserPerMonth * months;
-  const subtotalRupees = perUserTotalRupees * seats;
-  const durationDays = months * 30;
-
+  // prices live in lib/pricing.js (shared with the website and the portal calculator)
+  const q = computeLicenseQuote(seatsCount, monthsCount);
   return {
-    seats,
-    months,
-    duration_days: durationDays,
-    slab_label: bracket.label,
-    rate_per_user_per_month_rupees: ratePerUserPerMonth,
-    per_user_total_rupees: perUserTotalRupees,
-    subtotal_rupees: subtotalRupees,
-    subtotal_paise: Math.round(subtotalRupees * 100),
+    seats: q.users,
+    months: q.months,
+    duration_days: q.durationDays,
+    slab_label: q.slabLabel,
+    rate_per_user_per_month_rupees: q.ratePerMonth,
+    per_user_total_rupees: q.perUserTotal,
+    subtotal_rupees: q.totalAmount,
+    subtotal_paise: Math.round(q.totalAmount * 100),
     gst_applicable: false,
     gst_rate_percent: 18,
     gst_amount_rupees: 0,
-    total_payable_rupees: subtotalRupees,
-    total_payable_paise: Math.round(subtotalRupees * 100),
+    total_payable_rupees: q.totalAmount,
+    total_payable_paise: Math.round(q.totalAmount * 100),
   };
 }
 
@@ -476,7 +442,8 @@ export async function GET(req) {
 
     return NextResponse.json({
       ok: true,
-      pricing_matrix: PRICING_MATRIX,
+      pricing_matrix: PRICING_SLABS,
+      company: getCompanyDetails(), // printed on receipts
       can_approve: canApproveTransaction(caller.profile),
       pending_count: pendingCount,
       transactions: rowsEnriched,
