@@ -3,8 +3,7 @@
 import { useMemo, useState } from "react";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import { resolveTenantNameFromRecord } from "@/app/components/account-setup/LicenseHistoryTab";
-import { DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, downloadRecords, sanitizeFolderName } from "@/lib/billingRecords";
-import { buildReceiptPdfBytes, triggerPdfDownload } from "@/lib/pdfReceipt";
+import { DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, downloadRecords, describeRecord, downloadReceiptPdf } from "@/lib/billingRecords";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -47,7 +46,7 @@ export default function PaymentsTab({
         tenant_name: resolveTenantNameFromRecord(tx, tenants),
       }));
       const r = await downloadRecords({
-        kind: "payments",
+        kind: "payment",
         items: enriched,
         tenants,
         company,
@@ -66,25 +65,8 @@ export default function PaymentsTab({
   }
 
   function handleDownloadPdfReceipt(tx) {
-    const tenantName = resolveTenantNameFromRecord(tx, tenants);
-    const meta = tx.metadata || {};
-    const receiptNo = tx.receipt_number || tx.tracking_id || tx.gateway_order_id || tx.id || "RCPT";
-    const pdfBytes = buildReceiptPdfBytes({
-      company,
-      receiptNumber: receiptNo,
-      tenantName,
-      transactionDate: formatDateTime(tx.transaction_date || tx.paid_at || tx.created_at),
-      paymentMethod: meta.payment_method || tx.gateway || "",
-      reference: tx.gateway_payment_id || meta.reference_note || "",
-      seats: tx.seats_added || 0,
-      months: meta.months || Math.max(1, Math.round((tx.duration_days || 30) / 30)),
-      amountRupees: Number(tx.amount || 0) / 100,
-      couponCode: meta.coupon_code || "",
-      discountPercent: meta.discount_percent || 0,
-      status: tx.status || "PAID",
-      approvedBy: tx.approved_by_display || meta.approved_by_display || "",
-    });
-    triggerPdfDownload(`${sanitizeFolderName(tenantName)}_${sanitizeFolderName(receiptNo)}.pdf`, pdfBytes);
+    const enriched = { ...tx, tenant_name: resolveTenantNameFromRecord(tx, tenants) };
+    downloadReceiptPdf(describeRecord("payment", enriched, tenants), company);
   }
 
   return (
