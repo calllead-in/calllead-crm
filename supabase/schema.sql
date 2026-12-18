@@ -783,3 +783,32 @@ ALTER TABLE public.tenant_storage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_activity_logs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Service role full access on admin_activity_logs" ON public.admin_activity_logs FOR ALL TO "service_role" USING (true) WITH CHECK (true);
+
+-- Step 4: log of license expiry reminder emails (one row per attempt)
+CREATE TABLE IF NOT EXISTS public.license_expiry_reminders (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  tenant_id uuid NOT NULL,
+  license_period_id uuid NOT NULL,
+  sent_to text,
+  copy_sent_to text,
+  status text NOT NULL,            -- 'sent' | 'failed'
+  error text,
+  expires_at timestamp with time zone,
+  sent_by uuid,
+  sent_by_name text,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT license_expiry_reminders_pkey PRIMARY KEY (id),
+  CONSTRAINT license_expiry_reminders_status_check CHECK (status = ANY (ARRAY['sent'::text, 'failed'::text])),
+  CONSTRAINT license_expiry_reminders_tenant_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT license_expiry_reminders_period_fkey FOREIGN KEY (license_period_id) REFERENCES public.license_periods(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_license_expiry_reminders_period
+  ON public.license_expiry_reminders USING btree (license_period_id, created_at DESC);
+
+ALTER TABLE public.license_expiry_reminders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_license_expiry_reminders" ON public.license_expiry_reminders;
+CREATE POLICY "super_admin_all_license_expiry_reminders" ON public.license_expiry_reminders
+  FOR ALL TO public
+  USING ((current_user_role() = 'super_admin'::text))
+  WITH CHECK ((current_user_role() = 'super_admin'::text));
