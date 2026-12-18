@@ -1367,7 +1367,6 @@ export default function CampaignsSection({
             session={session}
             campaign={activeCampaign}
             callFields={effectiveCampaignConfig.fields}
-            teamUsers={teamUsers}
             selectedTenantScope={selectedTenantScope}
             isSuperAdmin={String(profile?.role || "").toLowerCase() === "super_admin"}
             onNotify={onNotify}
@@ -1516,7 +1515,7 @@ export default function CampaignsSection({
               buildIngestCurlSample={buildIngestCurlSample}
             />
           )}
-        </div> 
+        </div>
       )}
 
       {activeCampaignTab === "pending_calls" && !isProvisioning && (
