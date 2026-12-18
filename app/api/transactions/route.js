@@ -178,6 +178,37 @@ async function resolveTenantName(supabase, tenantId, creatorId) {
   return fallbackTenantName(tenantId, creatorEmail);
 }
 
+// Renewal rule: if the tenant has a running license whose user count equals this payment's
+// user count, the payment extends it (new period starts when the latest current period ends).
+// Different user count = a separate new license (chosen start date).
+async function findRenewalBase(supabase, tenantId, seatsAdded) {
+  try {
+    const nowMs = Date.now();
+    const { data, error } = await supabase
+      .from("license_periods")
+      .select("seat_count, starts_at, ends_at")
+      .eq("tenant_id", tenantId)
+      .gt("ends_at", new Date(nowMs).toISOString());
+    if (error || !data || data.length === 0) return null;
+    let activeSeats = 0;
+    let lastEnd = 0;
+    for (const p of data) {
+      const st = p.starts_at ? new Date(p.starts_at).getTime() : 0;
+      const en = new Date(p.ends_at).getTime();
+      if (st <= nowMs && en > nowMs) activeSeats += Math.max(0, Number(p.seat_count || 0));
+      if (en > lastEnd) lastEnd = en;
+    }
+    if (activeSeats <= 0 || !lastEnd) return null;
+    return {
+      active_seats: activeSeats,
+      ends_at: new Date(lastEnd).toISOString(),
+      matches: activeSeats === Number(seatsAdded || 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function enrichTransactions(supabase, rows = []) {
   const tenantIds = [...new Set((rows || []).map((r) => r.tenant_id).filter(Boolean))];
   const profileIds = [
@@ -249,8 +280,12 @@ async function enrichTransactions(supabase, rows = []) {
     const approvedByName = (approver ? personName(approver) : "") || tx?.metadata?.approved_by_name || "";
     const approvedByRole = (approver ? roleLabel(approver.role) : "") || roleLabel(tx?.metadata?.approved_by_role);
 
+    const renewal = tx.status === "pending" ? await findRenewalBase(supabase, tx.tenant_id, tx.seats_added) : null;
+
     enriched.push({
       ...tx,
+      renewal_active_seats: renewal ? renewal.active_seats : null,
+      renewal_base_ends_at: renewal?.matches ? renewal.ends_at : null,
       tracking_id: trackingId,
       receipt_number: trackingId,
       tenant_name: tenantName,
@@ -624,9 +659,21 @@ export async function PATCH(req) {
       );
     }
 
-    // Activation date chosen by the approver (YYYY-MM-DD, India time). Today / empty = activate now.
+    // Start of the new license: the approver's chosen date (default today), or - for a renewal with
+    // the same user count - the moment the running license ends.
     let licenseStart = null;
-    if (action === "approve" && body.start_date) {
+    let isRenewal = false;
+    if (action === "approve" && String(body.start_mode || "") === "renewal") {
+      const base = await findRenewalBase(supabase, tx.tenant_id, tx.seats_added);
+      if (!base || !base.matches) {
+        return NextResponse.json(
+          { error: "This payment no longer matches a running license (user count differs). Choose a start date instead." },
+          { status: 400 }
+        );
+      }
+      licenseStart = new Date(base.ends_at);
+      isRenewal = true;
+    } else if (action === "approve" && body.start_date) {
       const raw = String(body.start_date).trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
         return NextResponse.json({ error: "Activation date must be a valid date." }, { status: 400 });
@@ -697,7 +744,7 @@ export async function PATCH(req) {
     const durationDays = Number(claimedTx.duration_days || 30);
     const panNumber = normalizePan(claimedTx.pan_number || claimedTx.metadata?.pan_number);
     const gstin = normalizeGstin(claimedTx.gstin || claimedTx.metadata?.gstin);
-    const reasonText = `Approved by ${approverDisplay} (${tenantName}) +${seatsAdded} seats, ${durationDays}d · Receipt: ${trackingId}${licenseStart ? ` · Starts ${licenseStart.toISOString().slice(0, 10)}` : ""}`;
+    const reasonText = `Approved by ${approverDisplay} (${tenantName}) +${seatsAdded} seats, ${durationDays}d${isRenewal ? " (renewal)" : ""} · Receipt: ${trackingId}${licenseStart ? ` · Starts ${licenseStart.toISOString().slice(0, 10)}` : ""}`;
 
     const grant = await applySeatLicenseGrant(
       supabase,
@@ -743,6 +790,7 @@ export async function PATCH(req) {
           approved_by_role: caller.profile.role || null,
           approved_by_display: approverDisplay,
           approved_at: nowIso,
+          license_renewal: isRenewal,
           license_starts_at: (licenseStart || new Date(nowIso)).toISOString(),
           gst_applicable: false,
           gst_rate_percent: 18,
