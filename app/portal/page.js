@@ -32,6 +32,7 @@ import { registerCampaignStatuses } from "@/lib/dispositionConfig";
 import { registerDispositionResults } from "@/lib/callOutcome";
 import TenantScopeBar from "@/app/components/TenantScopeBar";
 import dynamic from "next/dynamic";
+import PlatformReminderAlert from "@/app/components/PlatformReminderAlert";
 
 // Loaded when the tab is first opened, to keep the initial portal bundle small.
 const sectionLoading = () => <div className="s8-loading" role="status">Loading…</div>;
@@ -2287,6 +2288,15 @@ export default function HomePage() {
         </div>
       )}
 
+      <PlatformReminderAlert
+        session={session}
+        profile={profile}
+        onOpen={() => {
+          setAccountSetupSubTabRequest("");
+          setTimeout(() => setAccountSetupSubTabRequest("license_history"), 0);
+          setActiveTab(allowedTabs.includes("Platform Setup") ? "Platform Setup" : "Account Setup");
+        }}
+      />
       {!hasZeroLicenseForTenantAdmin && expiringLicenseAlert && (
         <div
           style={{
