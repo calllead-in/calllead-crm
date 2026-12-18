@@ -1516,7 +1516,7 @@ export default function CampaignsSection({
               buildIngestCurlSample={buildIngestCurlSample}
             />
           )}
-        </div>
+        </div> 
       )}
 
       {activeCampaignTab === "pending_calls" && !isProvisioning && (
