@@ -1314,7 +1314,7 @@ export default function TransactionSection({
                   id="tx-reject-reason"
                   className="tx-modal-input tx-modal-text"
                   rows={3}
-                  maxLength={500}
+                  maxLength={500} 
                   placeholder="e.g. UTR not found, amount mismatch, proof unclear"
                   value={decisionReason}
                   onChange={(e) => setDecisionReason(e.target.value)}
