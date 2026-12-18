@@ -15,7 +15,7 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
   const size = 25;
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (keepMsg) => {
     setBusy(true);
     const p = new URLSearchParams({ page: String(page), pageSize: String(size) });
     if (q.trim()) p.set("q", q.trim());
@@ -23,13 +23,15 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
     const r = await safeJsonFetch(`/api/leads/restore?${p}`, { headers });
     setBusy(false);
     if (!r.ok) return setMsg(r.data?.error || r.error || "Could not load the Recycle Bin.");
-    setMsg("");
+    if (!keepMsg) setMsg("");
     setItems(r.data.items || []);
     setTotal(r.data.total || 0);
     setPicked([]);
   }, [page, q, tenantId, token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
+
+  const hdr = () => ({ Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
 
   async function restore(ids) {
     if (!ids.length) return;
@@ -41,10 +43,23 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
     setMsg(
       `Restored ${d.restored}.` +
         (d.skipped?.length ? ` Skipped ${d.skipped.length}: ${d.skipped[0].reason}` : "") +
-        (d.history_failed ? ` ${d.history_failed} call/follow-up record(s) could not be restored.` : "")
+        (d.history_failed ? ` ${d.history_failed} call/follow-up record(s) could not be restored (${d.history_error || "unknown"}).` : "")
     );
-    onRestored?.();
-    load();
+    if (d.restored) onRestored?.();
+    load(true);
+  }
+
+  async function purge(body, confirmText) {
+    const typed = window.prompt(`${confirmText}\n\nThis cannot be undone. Type DELETE to confirm.`);
+    if (typed !== "DELETE") return;
+    setBusy(true);
+    const r = await safeJsonFetch("/api/leads/restore", {
+      method: "DELETE", headers: hdr(), body: JSON.stringify({ ...body, ...(tenantId ? { tenant_id: tenantId } : {}) }),
+    });
+    setBusy(false);
+    if (!r.ok) return setMsg(r.data?.error || r.error || "Permanent delete failed.");
+    setMsg(`Permanently deleted ${r.data.purged} prospect(s).`);
+    load(true);
   }
 
   const allOnPage = items.length > 0 && picked.length === items.length;
@@ -95,6 +110,16 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <button type="button" className="cp-btn" disabled={busy || !picked.length} onClick={() => restore(picked)}>
             Restore selected ({picked.length})
+          </button>
+          <button type="button" className="cp-btn" disabled={busy || !picked.length}
+            style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+            onClick={() => purge({ ids: picked }, `Permanently delete ${picked.length} selected prospect(s)?`)}>
+            Delete permanently ({picked.length})
+          </button>
+          <button type="button" className="cp-btn" disabled={busy || !total}
+            style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+            onClick={() => purge({ all: true }, `Empty the whole Recycle Bin (${total} prospect(s))?`)}>
+            Empty bin
           </button>
           <span style={{ flex: 1 }} />
           <button type="button" className="cp-btn" disabled={page <= 1 || busy} onClick={() => setPage((p) => p - 1)}>← Prev</button>
