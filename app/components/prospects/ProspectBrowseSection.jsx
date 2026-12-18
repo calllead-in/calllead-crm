@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
-import { guardDownload } from "@/lib/downloadGuard";
 import ProspectCallWorkspace from "./ProspectCallWorkspace";
 import ProspectEditForm from "./ProspectEditForm";
 import RecycleBinModal from "./RecycleBinModal";
+import { exportCampaignCsv, downloadLeadRowsCsv } from "@/lib/campaignCsv";
 import dynamic from "next/dynamic";
 
 const ProspectFilterDrawer = dynamic(() => import("./ProspectFilterDrawer"));
@@ -63,21 +63,6 @@ const TRANSFER_TARGETS_BY_ROLE = {
 };
 const CALLING_TRANSFER_ROLES = new Set(["supervisor", "team_leader", "agent"]);
 
-const BASE_CSV_EXCLUDE_KEYS = new Set([
-  "name",
-  "phone",
-  "email",
-  "source",
-  "status",
-  "disposition",
-  "secondary_disposition",
-  "sub_disposition",
-  "follow_up_at",
-  "last_called_at",
-  "amount",
-  "remark",
-  "serial_number",
-]);
 
 function getCustomFields(lead) {
   return lead?.custom_fields && typeof lead.custom_fields === "object"
@@ -196,73 +181,6 @@ function toEndOfDayMs(dateStr) {
   return Number.isNaN(d.getTime()) ? null : d.getTime();
 }
 
-function csvEscape(v) {
-  const raw = v === null || v === undefined ? "" : String(v);
-  // Prevent CSV formula injection in spreadsheet tools
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
-function downloadFilteredCsv(rows, extraFields = []) {
-  if (!guardDownload()) return;
-  const baseHeaders = [
-    "Name",
-    "Phone",
-    "Email",
-    "Source",
-    "Status",
-    "Disposition",
-    "Secondary Disposition",
-    "Follow Up At",
-    "Last Called At",
-    "Amount",
-    "Remark",
-    "Serial Number",
-  ];
-  const extraKeys = [];
-  const seenExtra = new Set();
-  for (const f of extraFields || []) {
-    const k = f?.field_key;
-    if (k && !BASE_CSV_EXCLUDE_KEYS.has(k) && !seenExtra.has(k)) {
-      seenExtra.add(k);
-      extraKeys.push(k);
-    }
-  }
-  const headers = [...baseHeaders, ...extraKeys];
-  const lines = [headers.map(csvEscape).join(",")];
-
-  for (const lead of rows || []) {
-    const rowVals = [
-      lead.name || "",
-      lead.phone || "",
-      lead.email || "",
-      lead.source || "",
-      lead.status || "new",
-      lead.disposition || "",
-      getSecondaryDisposition(lead),
-      lead.follow_up_at || "",
-      lead.last_called_at || "",
-      getLeadFieldValue(lead, "amount"),
-      getLeadFieldValue(lead, "remark") || lead.notes || "",
-      getLeadFieldValue(lead, "serial_number"),
-      ...extraKeys.map((k) => getLeadFieldValue(lead, k)),
-    ];
-    lines.push(rowVals.map(csvEscape).join(","));
-  }
-
-  const blob = new Blob([lines.join("\n")], {
-    type: "text/csv;charset=utf-8;",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `prospects-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 const MAX_BULK_ALL = 100000;
 
 export default function ProspectBrowseSection({
@@ -311,6 +229,7 @@ export default function ProspectBrowseSection({
   const [bulkProgress, setBulkProgress] = useState("");
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [recycleOpen, setRecycleOpen] = useState(false);
+  const [exportProgress, setExportProgress] = useState(null);
   const cancelBulkRef = useRef(false);
 
   const [selectedIds, setSelectedIds] = useState([]);
@@ -1074,31 +993,44 @@ export default function ProspectBrowseSection({
       return;
     }
     if (!usingServer) {
-      downloadFilteredCsv(clientFilteredLeads, effectiveCallFields);
+      downloadLeadRowsCsv({
+        rows: clientFilteredLeads,
+        callFields: effectiveCallFields,
+        userById,
+        campaignNames: Object.fromEntries(Object.values(projectById).map((c) => [String(c.id), c.name])),
+        defaultCampaign: activeProjects?.length === 1 ? activeProjects[0]?.name : "prospects",
+        hiddenProjectIds: new Set(Object.values(projectById).filter((c) => c?.hide_phone_numbers).map((c) => String(c.id))),
+      });
       onNotify?.(`Downloaded CSV for ${clientFilteredLeads.length} prospect(s).`);
       return;
     }
-    const cap = 20000;
-    const rows = [];
+    // Filters are applied; no row cap. Large files are fetched 1000 at a time with progress.
     const base = buildServerParams();
-    base.set("export", "1");
-    base.set("page_size", "1000");
-    for (let page = 1; rows.length < Math.min(totalCount, cap); page += 1) {
-      const p = new URLSearchParams(base);
-      p.set("page", String(page));
-      const res = await safeJsonFetch(`/api/leads?${p.toString()}`, {
-        cache: "no-store",
-        headers: { Authorization: `Bearer ${session.access_token}` },
+    const onlyCampaign = base.get("project_id") ? projectById[base.get("project_id")] : null;
+    setExportProgress({ done: 0, total: totalCount });
+    try {
+      const r = await exportCampaignCsv({
+        token: session.access_token,
+        params: base,
+        callFields: effectiveCallFields,
+        userById,
+        campaignNames: Object.fromEntries(Object.values(projectById).map((c) => [String(c.id), c.name])),
+        hiddenProjectIds: new Set(Object.values(projectById).filter((c) => c?.hide_phone_numbers).map((c) => String(c.id))),
+        defaultCampaign: onlyCampaign?.name || (activeProjects?.length === 1 ? activeProjects[0]?.name : "") || "prospects",
+        onProgress: (done, total) => setExportProgress({ done, total }),
       });
-      if (!res.ok || !Array.isArray(res.data?.leads) || res.data.leads.length === 0) break;
-      rows.push(...res.data.leads);
+      onNotify?.(
+        !r.ok
+          ? `Download failed: ${r.error}`
+          : r.truncated
+          ? `Downloaded the first ${r.count} of ${r.total} prospects. Use a narrower filter for the rest.`
+          : `Downloaded CSV for ${r.count} prospect(s).`
+      );
+    } catch (e) {
+      onNotify?.(`Download failed: ${e?.message || "network error"}`);
+    } finally {
+      setExportProgress(null);
     }
-    downloadFilteredCsv(rows, effectiveCallFields);
-    onNotify?.(
-      totalCount > cap
-        ? `Downloaded the first ${rows.length} of ${totalCount} prospects. Use a narrower filter for the rest.`
-        : `Downloaded CSV for ${rows.length} prospect(s).`
-    );
   }
 
   if (activeCallingLead && canCall) {
@@ -1173,8 +1105,10 @@ export default function ProspectBrowseSection({
           <button type="button" className="cp-btn" onClick={() => onReload?.()}>
             Refresh
           </button>
-          <button type="button" className="cp-btn" onClick={handleExportCsvClick}>
-            Download Leads + Calling CSV
+          <button type="button" className="cp-btn" disabled={Boolean(exportProgress)} onClick={handleExportCsvClick}>
+            {exportProgress
+              ? `Preparing CSV… ${exportProgress.done}${exportProgress.total ? ` / ${exportProgress.total}` : ""}`
+              : "Download Leads + Calling CSV"}
           </button>
           {(isSuperAdmin || isTenantAdminRole(normalizedRole)) && (
             <button type="button" className="cp-btn" onClick={() => setRecycleOpen(true)}>
