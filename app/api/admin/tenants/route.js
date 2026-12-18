@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { hasPermission } from "@/lib/accessControl";
+import { approverFromProfile, cleanApproverDisplay, personName } from "@/lib/approverLabel";
 
 const READ_ROLES = new Set([
   "super_admin",
@@ -65,28 +66,11 @@ export async function computeActiveSeats(supabase, tenantId) {
 function buildApproverInfo(lp, actor) {
   const actorId = lp.approved_by || lp.changed_by || actor?.id || null;
   const actorUserId = actor?.user_id || null;
-  const actorName = actor?.full_name || actor?.email || null;
+  const actorName = (actor ? personName(actor) : "") || null;
   const actorRole = actor?.role || null;
 
-  let display = lp.approved_by_display || null;
-  if (!display && (actorId || actorName || actorRole)) {
-    const roleLabel =
-      actorRole === "super_admin"
-        ? "Super Admin"
-        : actorRole === "billing" || actorRole === "billing_admin"
-        ? "Billing"
-        : actorRole === "provisioning"
-        ? "Provisioning"
-        : actorRole || "";
-    const idLabel = actorUserId || (actorId ? String(actorId).slice(0, 8) : "");
-    display = [
-      roleLabel,
-      actorName ? `— ${actorName}` : "",
-      idLabel ? `(ID: ${idLabel})` : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }
+  // Show the person's NAME and role ("Sachin (Billing)") - never the internal ID.
+  let display = (actor ? approverFromProfile(actor) : "") || cleanApproverDisplay(lp.approved_by_display) || null;
 
   return {
     approved_by_id: actorId,
