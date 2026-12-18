@@ -2,6 +2,7 @@
 
 import { Fragment, useState, useMemo } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
+import { hasPermission } from "@/lib/accessControl";
 
 function LicensePeriodBadge({ period }) {
   const nowMs = Date.now();
@@ -28,15 +29,11 @@ function LicensePeriodBadge({ period }) {
       : { background: "#fee2e2", color: "#991b1b", border: "1px solid #fca5a5" };
 
   return (
-    <span
-      className="s8-span-2" style={{ ...styles }}
-    >
+    <span className="s8-span-2" style={{ ...styles }}>
       {label}
     </span>
   );
 }
-
-import { hasPermission } from "@/lib/accessControl";
 
 export default function TenantsSection({ session, profile, tenants, onReload, onNotify }) {
   const [expandedTenantId, setExpandedTenantId] = useState(null);
@@ -66,17 +63,17 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
   const filteredTenants = useMemo(
     () =>
       (tenants || []).filter((t) => {
-      const cleanId = filterId.trim().replace(/^#/, "");
-      if (cleanId && String(t.numeric_id) !== cleanId) return false;
-      if (
-        filterName.trim() &&
-        !String(t.name || "").toLowerCase().includes(filterName.trim().toLowerCase())
-      ) {
-        return false;
-      }
-      const stateValue = t.effective_state || t.status || "active";
-      if (filterState !== "all" && stateValue !== filterState) return false;
-      return true;
+        const cleanId = filterId.trim().replace(/^#/, "");
+        if (cleanId && String(t.numeric_id) !== cleanId) return false;
+        if (
+          filterName.trim() &&
+          !String(t.name || "").toLowerCase().includes(filterName.trim().toLowerCase())
+        ) {
+          return false;
+        }
+        const stateValue = t.effective_state || t.status || "active";
+        if (filterState !== "all" && stateValue !== filterState) return false;
+        return true;
       }),
     [tenants, filterId, filterName, filterState]
   );
@@ -255,11 +252,9 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
 
   return (
     <section>
-      <div
-        className="s8-bar-6"
-      >
+      <div className="s8-bar-6">
         <h3 className="s8-heading-6">
-          🏢 Tenants & Licenses ({filteredTenants.length} of {(tenants || []).length})
+          🏢 Tenants &amp; Licenses ({filteredTenants.length} of {(tenants || []).length})
         </h3>
         {hasPermission(profile, "create_tenant") && (
           <button
@@ -272,9 +267,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
         )}
       </div>
 
-      <div
-        className="s8-row-10"
-      >
+      <div className="s8-row-10">
         <input
           placeholder="Filter by ID (e.g. 1, 2)"
           value={filterId}
@@ -312,10 +305,8 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
       </div>
 
       {profile?.role === "super_admin" && showCreateTenant && (
-        <div
-          className="s8-card-18"
-        >
-          <h4 className="s8-heading-7">➕ Create Customer Tenant & Initial Seat Block</h4>
+        <div className="s8-card-18">
+          <h4 className="s8-heading-7">➕ Create Customer Tenant &amp; Initial Seat Block</h4>
           <form onSubmit={handleCreateTenant} className="s8-form">
             <input
               placeholder="Company / Tenant Name"
@@ -366,20 +357,15 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               required
               className="s8-control-16"
             />
-            <button
-              type="submit"
-              className="s8-btn-19"
-            >
-              Create Tenant & Admin
+            <button type="submit" className="s8-btn-19">
+              Create Tenant &amp; Admin
             </button>
           </form>
         </div>
       )}
 
       {seatBlockTarget && (
-        <div
-          className="s8-card-19"
-        >
+        <div className="s8-card-19">
           <h4 className="s8-heading-7">
             🪑 Add Time-Bound Seat Block — #{seatBlockTarget.numeric_id} {seatBlockTarget.name}
           </h4>
@@ -432,17 +418,10 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               />
             </label>
             <div className="s8-row-11">
-              <button
-                type="submit"
-                className="s8-btn-20"
-              >
+              <button type="submit" className="s8-btn-20">
                 Save Seat Block
               </button>
-              <button
-                type="button"
-                onClick={() => setSeatBlockTarget(null)}
-                className="s8-btn-18"
-              >
+              <button type="button" onClick={() => setSeatBlockTarget(null)} className="s8-btn-18">
                 Cancel
               </button>
             </div>
@@ -451,163 +430,163 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
       )}
 
       <div className="s8-table-wrap">
-      <table border="1" cellPadding="8" className="s8-table-2">
-        <thead>
-          <tr className="s8-thead-4">
-            <th>ID</th>
-            <th>Tenant</th>
-            <th>State</th>
-            <th>Active Users / Active Seats</th>
-            <th>Available Seats</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredTenants.map((t) => {
-            const stateLabel = t.effective_state || t.status || "active";
-            const isDisabled = stateLabel === "disabled";
-            return (
-              <Fragment key={t.id}>
-                <tr>
-                  <td>
-                    <strong>#{t.numeric_id}</strong>
-                  </td>
-                  <td>
-                    <div>
-                      <strong>{t.name}</strong>
-                    </div>
-                    <code className="s8-text-14">{t.id}</code>
-                  </td>
-                  <td>
-                    <span
-                      className={`s8-card-20${isDisabled ? " s8-card-20-on" : ""}`}
-                    >
-                      {stateLabel}
-                    </span>
-                    {t.license_expired && (
-                      <div className="s8-text-15">
-                        License finished / 0 active seats
+        <table border="1" cellPadding="8" className="s8-table-2">
+          <thead>
+            <tr className="s8-thead-4">
+              <th>ID</th>
+              <th>Tenant</th>
+              <th>State</th>
+              <th>Active Users / Active Seats</th>
+              <th>Available Seats</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredTenants.map((t) => {
+              const stateLabel = t.effective_state || t.status || "active";
+              const isDisabled = stateLabel === "disabled";
+              return (
+                <Fragment key={t.id}>
+                  <tr>
+                    <td>
+                      <strong>#{t.numeric_id}</strong>
+                    </td>
+                    <td>
+                      <div>
+                        <strong>{t.name}</strong>
                       </div>
-                    )}
-                    {t.over_capacity > 0 && (
-                      <div className="s8-text-16">
-                        Over seat limit by {t.over_capacity}
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    <strong>{t.used_licenses}</strong> / {t.max_licenses}
-                  </td>
-                  <td><strong>{t.remaining_licenses}</strong></td>
-                  <td>
-                    {hasPermission(profile, "add_seat_block") && (
-                    <button
-                      type="button"
-                      onClick={() => openSeatBlockEditor(t)}
-                      className="s8-btn-21"
-                    >
-                      + Add Seat Block
-                    </button>
-                    )}
-                    {hasPermission(profile, "toggle_tenant") && (
-                    <button
-                      type="button"
-                      onClick={() => handleToggleTenantState(t)}
-                      className="s8-btn-21"
-                    >
-                      {isDisabled ? "Enable Tenant" : "Disable Tenant"}
-                    </button>
-                    )}
-                    {profile?.role === "super_admin" && (
+                      <code className="s8-text-14">{t.id}</code>
+                    </td>
+                    <td>
+                      <span className={`s8-card-20${isDisabled ? " s8-card-20-on" : ""}`}>
+                        {stateLabel}
+                      </span>
+                      {t.license_expired && (
+                        <div className="s8-text-15">License finished / 0 active seats</div>
+                      )}
+                      {t.over_capacity > 0 && (
+                        <div className="s8-text-16">Over seat limit by {t.over_capacity}</div>
+                      )}
+                    </td>
+                    <td>
+                      <strong>{t.used_licenses}</strong> / {t.max_licenses}
+                    </td>
+                    <td>
+                      <strong>{t.remaining_licenses}</strong>
+                    </td>
+                    <td>
+                      {hasPermission(profile, "add_seat_block") && (
+                        <button
+                          type="button"
+                          onClick={() => openSeatBlockEditor(t)}
+                          className="s8-btn-21"
+                        >
+                          + Add Seat Block
+                        </button>
+                      )}
+                      {hasPermission(profile, "toggle_tenant") && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTenantState(t)}
+                          className="s8-btn-21"
+                        >
+                          {isDisabled ? "Enable Tenant" : "Disable Tenant"}
+                        </button>
+                      )}
+                      {profile?.role === "super_admin" && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTenant(t.id)}
+                          className="s8-btn-22"
+                        >
+                          Delete
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => handleDeleteTenant(t.id)}
-                        className="s8-btn-22"
+                        onClick={() =>
+                          setExpandedTenantId((cur) => (cur === t.id ? null : t.id))
+                        }
+                        className="s8-btn-23"
                       >
-                        Delete
+                        {expandedTenantId === t.id ? "Hide History" : "History"}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setExpandedTenantId((cur) => (cur === t.id ? null : t.id))}
-                      className="s8-btn-23"
-                    >
-                      {expandedTenantId === t.id ? "Hide History" : "History"}
-                    </button>
-                  </td>
-                </tr>
-                {expandedTenantId === t.id && (
-                  <tr>
-                    <td colSpan="6" className="s8-cell-12">
-                      <strong>
-                        License Blocks & History (ID #{t.numeric_id} — <code>{t.id}</code>)
-                      </strong>
-                      <table
-                        border="1"
-                        cellPadding="6"
-                        className="s8-table-3"
-                      >
-                        <thead>
-                          <tr>
-                            <th>Seats</th>
-                            <th>License Label</th>
-                            <th>Start Date</th>
-                            <th>End Date</th>
-                            <th>Changed By ID</th>
-                            <th>Reason</th>
-                            <th>Block Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(t.license_periods || []).map((lp) => (
-                            <tr key={lp.id}>
-                              <td>+{lp.seat_count}</td>
-                              <td>
-                                <LicensePeriodBadge period={lp} />
-                              </td>
-                              <td>{lp.starts_at ? new Date(lp.starts_at).toLocaleString() : "-"}</td>
-                              <td>
-                                {lp.ends_at ? new Date(lp.ends_at).toLocaleString() : "Open-ended"}
-                              </td>
-                              <td>
-                                <code>{lp.changed_by || "-"}</code>{" "}
-                                {lp.changed_by_name ? `(${lp.changed_by_name})` : ""}
-                              </td>
-                              <td>{lp.reason || "-"}</td>
-                              <td>
-                                {lp.is_active_now ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleEndSeatBlock(t.id, lp.id)}
-                                  >
-                                    End Now
-                                  </button>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                          {(!t.license_periods || t.license_periods.length === 0) && (
-                            <tr>
-                              <td colSpan="7">No license blocks recorded yet.</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
                     </td>
                   </tr>
-                )}
-              </Fragment>
-            );
-          })}
-          {filteredTenants.length === 0 && (
-            <tr>
-              <td colSpan="6">No tenants match your current filter.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+                  {expandedTenantId === t.id && (
+                    <tr>
+                      <td colSpan="6" className="s8-cell-12">
+                        <strong>
+                          License Blocks &amp; History (ID #{t.numeric_id} — <code>{t.id}</code>)
+                        </strong>
+                        <table border="1" cellPadding="6" className="s8-table-3">
+                          <thead>
+                            <tr>
+                              <th>Seats</th>
+                              <th>License Label</th>
+                              <th>Start Date</th>
+                              <th>End Date</th>
+                              <th>Changed By ID</th>
+                              <th>Reason</th>
+                              <th>Block Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {(t.license_periods || []).map((lp) => (
+                              <tr key={lp.id}>
+                                <td>+{lp.seat_count}</td>
+                                <td>
+                                  <LicensePeriodBadge period={lp} />
+                                </td>
+                                <td>
+                                  {lp.starts_at
+                                    ? new Date(lp.starts_at).toLocaleString()
+                                    : "-"}
+                                </td>
+                                <td>
+                                  {lp.ends_at
+                                    ? new Date(lp.ends_at).toLocaleString()
+                                    : "Open-ended"}
+                                </td>
+                                <td>
+                                  <code>{lp.changed_by || "-"}</code>{" "}
+                                  {lp.changed_by_name ? `(${lp.changed_by_name})` : ""}
+                                </td>
+                                <td>{lp.reason || "-"}</td>
+                                <td>
+                                  {lp.is_active_now ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleEndSeatBlock(t.id, lp.id)}
+                                    >
+                                      End Now
+                                    </button>
+                                  ) : (
+                                    "-"
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                            {(!t.license_periods || t.license_periods.length === 0) && (
+                              <tr>
+                                <td colSpan="7">No license blocks recorded yet.</td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+            {filteredTenants.length === 0 && (
+              <tr>
+                <td colSpan="6">No tenants match your current filter.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </section>
   );
