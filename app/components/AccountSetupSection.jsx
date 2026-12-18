@@ -1041,6 +1041,8 @@ export default function AccountSetupSection({
           licenseHistory={scopedLicenseHistory}
           isAuditViewer={isAuditViewer}
           isCustomerView={isCustomerView}
+          session={session}
+          onNotify={onNotify}
         />
       )}
 
