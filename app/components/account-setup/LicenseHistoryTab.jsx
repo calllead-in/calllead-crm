@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
+import { DEFAULT_DATE_FILTER, matchesDateFilter, downloadRecords } from "@/lib/billingRecords";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -120,6 +122,7 @@ export default function LicenseHistoryTab({
   const [historySearch, setHistorySearch] = useState("");
   const [historyFilter, setHistoryFilter] = useState("all");
   const [historyTenantFilter, setHistoryTenantFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
 
   const historyTenantOptions = useMemo(() => {
     const map = new Map();
@@ -147,6 +150,7 @@ export default function LicenseHistoryTab({
         ) {
           return false;
         }
+        if (!matchesDateFilter(item.starts_at || item.created_at, dateFilter)) return false;
         if (!q) return true;
         const approverText = resolveApproverDisplay(item, {
           isCustomerView,
@@ -170,6 +174,7 @@ export default function LicenseHistoryTab({
     historySearch,
     historyFilter,
     historyTenantFilter,
+    dateFilter,
     tenants,
     isCustomerView,
   ]);
@@ -228,6 +233,16 @@ export default function LicenseHistoryTab({
           </select>
         </div>
       </div>
+
+      {isAuditViewer && (
+        <RecordsToolbar
+          filter={dateFilter}
+          onFilter={setDateFilter}
+          totalCount={filteredHistory.length}
+          downloadLabel="Download CSV"
+          onDownload={() => downloadRecords({ kind: "license", items: filteredHistory, tenants })}
+        />
+      )}
 
       <div className="s8-scroll">
         <table

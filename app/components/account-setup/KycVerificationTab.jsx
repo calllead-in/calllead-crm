@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { resolveTenantNameFromRecord } from "@/app/components/account-setup/LicenseHistoryTab";
+import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
+import { DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, downloadRecords } from "@/lib/billingRecords";
 
 function formatKycApproverCell(item, viewerIsPrivileged) {
   const statusVal = String(item?.status || "").toLowerCase();
@@ -54,6 +56,10 @@ export default function KycVerificationTab({
   const [kycFile, setKycFile] = useState(null);
   const [kycStatusFilter, setKycStatusFilter] = useState(statusFilterProp || "all");
   const [kycSearchQuery, setKycSearchQuery] = useState("");
+  const [kycDateFilter, setKycDateFilter] = useState(DEFAULT_DATE_FILTER);
+  const [kycPicked, setKycPicked] = useState([]);
+  const [kycDlBusy, setKycDlBusy] = useState(false);
+  const [kycDlProgress, setKycDlProgress] = useState("");
   const [kycSaving, setKycSaving] = useState(false);
   const [kycActionId, setKycActionId] = useState("");
   const [kycError, setKycError] = useState("");
@@ -111,6 +117,9 @@ export default function KycVerificationTab({
       if (kycStatusFilter === "rejected" && st !== "rejected") {
         return false;
       }
+      if (!matchesDateFilter(item?.updated_at || item?.created_at, kycDateFilter)) {
+        return false;
+      }
       if (!q) return true;
       const tenantName = resolveTenantNameFromRecord(item, tenants);
       return [
@@ -127,7 +136,35 @@ export default function KycVerificationTab({
         .toLowerCase()
         .includes(q);
     });
-  }, [kycSubmissions, kycStatusFilter, kycSearchQuery, tenants]);
+  }, [kycSubmissions, kycStatusFilter, kycSearchQuery, kycDateFilter, tenants]);
+
+  const canDownloadKyc =
+    isSuperAdmin || ["billing", "billing_admin"].includes(String(profile?.role || ""));
+  const kycRowKey = (item) => String(item.id || item.tenant_id);
+
+  async function runKycDownload(list, label = "") {
+    setKycDlBusy(true);
+    setKycDlProgress("Preparing…");
+    try {
+      const r = await downloadRecords({
+        kind: "kyc",
+        items: list,
+        tenants,
+        filterLabel: label,
+        onProgress: (d, n) => setKycDlProgress(`Preparing ${d} / ${n}…`),
+      });
+      onNotify?.(
+        r.ok
+          ? `Downloaded ${r.count} KYC record(s)${r.failed ? ` (${r.failed} document(s) could not be fetched, see notes.txt)` : ""}.`
+          : r.error
+      );
+    } catch (e) {
+      onNotify?.(`Download failed: ${e?.message || "error"}`);
+    } finally {
+      setKycDlBusy(false);
+      setKycDlProgress("");
+    }
+  }
 
   async function handleKycDecision(kycItem, decision) {
     if (!session?.access_token || !kycItem) return;
@@ -300,6 +337,26 @@ export default function KycVerificationTab({
             </div>
           </div>
 
+          {canDownloadKyc && (
+            <RecordsToolbar
+              filter={kycDateFilter}
+              onFilter={setKycDateFilter}
+              selectedCount={kycPicked.length}
+              totalCount={filteredKycSubmissions.length}
+              busy={kycDlBusy}
+              progress={kycDlProgress}
+              downloadLabel="Download ZIP"
+              onDownload={() =>
+                runKycDownload(
+                  kycPicked.length
+                    ? filteredKycSubmissions.filter((k) => kycPicked.includes(kycRowKey(k)))
+                    : filteredKycSubmissions,
+                  kycPicked.length ? "selected" : `${kycStatusFilter}_${dateFilterLabel(kycDateFilter)}`
+                )
+              }
+            />
+          )}
+
           <div className="s8-scroll">
             <table
               className="s8-table-2"
@@ -308,6 +365,16 @@ export default function KycVerificationTab({
                 <tr
                   className="s8-thead-2"
                 >
+                  {canDownloadKyc && (
+                    <th className="s8-cell-7">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all shown"
+                        checked={filteredKycSubmissions.length > 0 && kycPicked.length === filteredKycSubmissions.length}
+                        onChange={(e) => setKycPicked(e.target.checked ? filteredKycSubmissions.map(kycRowKey) : [])}
+                      />
+                    </th>
+                  )}
                   <th className="s8-cell-7">Tenant</th>
                   <th className="s8-cell-7">Legal Name</th>
                   <th className="s8-cell-7">PAN / GSTIN</th>
@@ -322,7 +389,7 @@ export default function KycVerificationTab({
               <tbody>
                 {filteredKycSubmissions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="s8-cell-14">
+                    <td colSpan={8} className="s8-cell-14">
                       No matching tenant KYC submissions found.
                     </td>
                   </tr>
@@ -342,6 +409,20 @@ export default function KycVerificationTab({
                         key={rowKey}
                         className="s8-thead-5"
                       >
+                        {canDownloadKyc && (
+                          <td className="s8-cell-7">
+                            <input
+                              type="checkbox"
+                              aria-label="Select row"
+                              checked={kycPicked.includes(kycRowKey(item))}
+                              onChange={(e) =>
+                                setKycPicked((p) =>
+                                  e.target.checked ? [...p, kycRowKey(item)] : p.filter((x) => x !== kycRowKey(item))
+                                )
+                              }
+                            />
+                          </td>
+                        )}
                         <td className="s8-cell-15">
                           {resolveTenantNameFromRecord(item, tenants)}
                         </td>
@@ -400,6 +481,17 @@ export default function KycVerificationTab({
                             >
                               Reject
                             </button>
+                            {canDownloadKyc && (
+                              <button
+                                type="button"
+                                disabled={kycDlBusy}
+                                onClick={() => runKycDownload([item])}
+                                className="s8-btn-40"
+                                title="ZIP: the customer's KYC file + CSV with all details"
+                              >
+                                Download
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
