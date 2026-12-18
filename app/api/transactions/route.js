@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { computeLicenseQuote, PRICING_SLABS } from "@/lib/pricing";
-import { getCompanyDetails } from "@/lib/companyDetails.server";
+import { getCompanyDetailsAsync } from "@/lib/companyDetails.server";
 
 export const dynamic = "force-dynamic";
 
@@ -443,7 +443,7 @@ export async function GET(req) {
     return NextResponse.json({
       ok: true,
       pricing_matrix: PRICING_SLABS,
-      company: getCompanyDetails(), // printed on receipts
+      company: await getCompanyDetailsAsync(supabase), // printed on receipts (Super Admin edit > env var > default)
       can_approve: canApproveTransaction(caller.profile),
       pending_count: pendingCount,
       transactions: rowsEnriched,
