@@ -29,6 +29,7 @@ const CampaignPendingCallsTab = dynamic(
   () => import("@/app/components/campaign/CampaignPendingCallsTab"),
   { loading: TabLoading }
 );
+import CampaignDownloadButton from "@/app/components/campaign/CampaignDownloadButton";
 const ProspectBrowseSection = dynamic(
   () => import("@/app/components/prospects/ProspectBrowseSection"),
   { loading: TabLoading }
@@ -1361,6 +1362,17 @@ export default function CampaignsSection({
           ← Campaigns
         </button>
         <h2 className="cp-ws-title">{activeCampaign.name}</h2>
+        <span style={{ marginLeft: "auto" }}>
+          <CampaignDownloadButton
+            session={session}
+            campaign={activeCampaign}
+            callFields={effectiveCampaignConfig.fields}
+            teamUsers={teamUsers}
+            selectedTenantScope={selectedTenantScope}
+            isSuperAdmin={String(profile?.role || "").toLowerCase() === "super_admin"}
+            onNotify={onNotify}
+          />
+        </span>
       </div>
 
       <div role="tablist" className="cp-tabs">
