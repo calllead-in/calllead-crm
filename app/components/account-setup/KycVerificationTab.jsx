@@ -23,8 +23,7 @@ function formatKycApproverCell(item, viewerIsPrivileged) {
     (roleRaw === "super_admin" ? "Super Admin" : roleRaw === "billing" || roleRaw === "billing_admin" ? "Billing" : item?.approved_by_role || "Billing");
   if (!viewerIsPrivileged) return deptLabel;
   const name = item?.approved_by_name || "Approved";
-  const userId = item?.approved_by_user_id || item?.approved_by || "—";
-  return `${name} · ID: ${userId} · ${deptLabel}`;
+  return `${name} (${deptLabel})`;
 }
 
 export default function KycVerificationTab({
