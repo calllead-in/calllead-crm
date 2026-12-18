@@ -812,3 +812,31 @@ CREATE POLICY "super_admin_all_license_expiry_reminders" ON public.license_expir
   FOR ALL TO public
   USING ((current_user_role() = 'super_admin'::text))
   WITH CHECK ((current_user_role() = 'super_admin'::text));
+
+-- One row per reminder email attempt, per license period and "days left" stage (5..1).
+create table if not exists public.license_expiry_reminder_log (
+  id uuid default gen_random_uuid() primary key,
+  license_period_id uuid not null,
+  tenant_id uuid not null,
+  stage integer not null check (stage between 1 and 5),
+  mode text not null default 'manual' check (mode in ('manual','auto')),
+  status text not null default 'sending' check (status in ('sending','sent','failed')),
+  to_email text,
+  error text,
+  ends_at timestamptz,
+  sent_by uuid,
+  sent_by_name text,
+  created_at timestamptz not null default now()
+);
+
+-- Only one live (sending/sent) reminder per license per stage => no duplicate on the same day.
+create unique index if not exists license_expiry_reminder_log_one_per_stage
+  on public.license_expiry_reminder_log (license_period_id, stage)
+  where status in ('sending','sent');
+
+create index if not exists idx_license_expiry_reminder_log_tenant
+  on public.license_expiry_reminder_log (tenant_id, created_at desc);
+
+alter table public.license_expiry_reminder_log enable row level security;
+-- No policies: only the service role (our API) can read/write.
+
