@@ -18,7 +18,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>
 endobj
 7 0 obj
-<< /Length 10565 >>
+<< /Length 10721 >>
 stream
 0.118 0.227 0.541 rg
 0.00 745.89 13.00 96.00 re f
@@ -563,7 +563,7 @@ BT
 0.059 0.090 0.165 rg
 /F1 9 Tf
 418.50 407.89 Td
-(Admin - Ravi) Tj
+(Sachin \(Billing\)) Tj
 ET
 BT
 0.392 0.455 0.545 rg
@@ -688,6 +688,18 @@ BT
 36.00 245.89 Td
 (Four Thousand Five Hundred Rupees Only) Tj
 ET
+BT
+0.392 0.455 0.545 rg
+/F1 10 Tf
+36.00 220.89 Td
+(Approved by:) Tj
+ET
+BT
+0.059 0.090 0.165 rg
+/F2 10.5 Tf
+97.70 220.89 Td
+(Sachin \(Billing\)) Tj
+ET
 0.796 0.835 0.882 RG
 0.8 w
 [3 3] 0 d
@@ -714,5 +726,5 @@ xref
 trailer
 << /Size 8 /Root 1 0 R >>
 startxref
-11189
+11345
 %%EOF
