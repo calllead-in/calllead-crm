@@ -308,8 +308,11 @@ async function applySeatLicenseGrant(
     reason: reasonText,
   };
 
+  // transaction_id links this licence period to the payment, so License History can show the payment date.
+  const linkExtra = approverMeta.transaction_id ? { transaction_id: approverMeta.transaction_id } : {};
   let { error: periodErr } = await supabase.from("license_periods").insert({
     ...periodInsert,
+    ...linkExtra,
     ...(approverMeta.approved_by_id ? { approved_by: approverMeta.approved_by_id } : {}),
     ...(approverMeta.approved_by_display
       ? { approved_by_display: approverMeta.approved_by_display }
@@ -317,7 +320,11 @@ async function applySeatLicenseGrant(
   });
 
   if (periodErr && /column/i.test(periodErr.message || "")) {
-    const fallbackRes = await supabase.from("license_periods").insert(periodInsert);
+    // older database without the optional columns: keep the payment link, drop the rest
+    let fallbackRes = await supabase.from("license_periods").insert({ ...periodInsert, ...linkExtra });
+    if (fallbackRes.error && /column/i.test(fallbackRes.error.message || "")) {
+      fallbackRes = await supabase.from("license_periods").insert(periodInsert);
+    }
     periodErr = fallbackRes.error;
   }
   if (periodErr) return { error: periodErr.message };
@@ -666,7 +673,7 @@ export async function PATCH(req) {
       durationDays,
       reasonText,
       { pan_number: panNumber, gstin },
-      { approved_by_id: caller.profile.id, approved_by_display: approverDisplay }
+      { approved_by_id: caller.profile.id, approved_by_display: approverDisplay, transaction_id: claimedTx.id }
     );
 
     if (grant.error) {
