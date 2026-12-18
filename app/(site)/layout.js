@@ -1,8 +1,10 @@
 import Link from "next/link";
 import "./site.css";
 import { SITE, NAV } from "@/lib/siteConfig";
+import { getPublicCompany } from "@/lib/companyPublic.server";
 
-export default function SiteLayout({ children }) {
+export default async function SiteLayout({ children }) {
+  const company = await getPublicCompany();
   return (
     <div className="site">
       <header className="hdr">
@@ -63,7 +65,7 @@ export default function SiteLayout({ children }) {
             </div>
           </div>
           <div className="copy">
-            © {new Date().getFullYear()} {SITE.company}. All rights reserved.
+            © {new Date().getFullYear()} {company.name || SITE.company}. All rights reserved.
           </div>
         </div>
       </footer>
