@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+import { checkCoupon, couponLabel } from "@/lib/coupons";
 import { computeLicenseQuote, PRICING_SLABS } from "@/lib/pricing";
 import { getCompanyDetailsAsync } from "@/lib/companyDetails.server";
 import { approverFromProfile, cleanApproverDisplay, personName, roleLabel } from "@/lib/approverLabel";
@@ -500,6 +501,24 @@ export async function POST(req) {
     }
 
     const quote = calculateLicenseQuote(seatsAdded, effectiveMonths);
+
+    // Optional coupon: the server decides the real price, whatever the form showed.
+    let coupon = null;
+    let couponEffect = null;
+    const couponCode = String(body.coupon_code || "").trim();
+    if (couponCode) {
+      const cc = await checkCoupon(supabase, {
+        code: couponCode,
+        tenantId,
+        quote: { seats: seatsAdded, duration_days: durationDays, subtotal_paise: quote.subtotal_paise },
+      });
+      if (cc.error) return NextResponse.json({ error: cc.error }, { status: 400 });
+      coupon = cc.coupon;
+      couponEffect = cc.effect;
+    }
+    const finalSeats = couponEffect ? couponEffect.seats_total : seatsAdded;
+    const finalDays = couponEffect ? couponEffect.duration_days_total : durationDays;
+    const finalAmountPaise = couponEffect ? couponEffect.total_payable_paise : quote.total_payable_paise;
     const paymentMethod = String(body.payment_method || body.gateway || "bank_transfer")
       .trim()
       .toLowerCase();
@@ -554,6 +573,22 @@ export async function POST(req) {
       proof_name: proofName || null,
       proof_type: proofType || null,
       months: effectiveMonths,
+      ...(coupon
+        ? {
+            coupon: {
+              id: coupon.id,
+              code: coupon.code,
+              label: couponLabel(coupon),
+              percent: Number(coupon.value),
+              max_discount_rupees: coupon.max_discount_rupees ?? null,
+              discount_paise: couponEffect.discount_paise,
+              capped: couponEffect.capped,
+              list_price_paise: quote.subtotal_paise,
+              paid_users: seatsAdded,
+              paid_days: durationDays,
+            },
+          }
+        : {}),
       rate_per_user_per_month_rupees: quote.rate_per_user_per_month_rupees,
       slab_label: quote.slab_label,
       gst_applicable: false,
@@ -574,9 +609,9 @@ export async function POST(req) {
         gateway_order_id: trackingId,
         gateway_payment_id: referenceNote,
         plan_code: planCode,
-        seats_added: seatsAdded,
-        duration_days: durationDays,
-        amount: quote.total_payable_paise,
+        seats_added: finalSeats,
+        duration_days: finalDays,
+        amount: finalAmountPaise,
         currency: "INR",
         status,
         paid_at: null,
@@ -597,6 +632,38 @@ export async function POST(req) {
 
     if (insErr) return NextResponse.json({ error: insErr.message }, { status: 400 });
 
+    if (coupon && createdTx) {
+      const undo = async (msg) => {
+        await supabase.from("coupon_redemptions").delete().eq("transaction_id", createdTx.id);
+        await supabase.from("transactions").delete().eq("id", createdTx.id);
+        return NextResponse.json({ error: msg }, { status: 400 });
+      };
+      const { data: red, error: redErr } = await supabase
+        .from("coupon_redemptions")
+        .insert({
+          coupon_id: coupon.id,
+          tenant_id: tenantId,
+          transaction_id: createdTx.id,
+          code: coupon.code,
+          discount_paise: couponEffect.discount_paise,
+          extra_days: couponEffect.extra_days,
+          extra_users: couponEffect.extra_users,
+          status: "applied",
+        })
+        .select("id")
+        .single();
+      if (redErr || !red) return await undo(redErr?.message || "Could not apply the coupon. Please try again.");
+      // Two people using the last slot at the same moment: the later one is turned back.
+      const { count: usedNow } = await supabase
+        .from("coupon_redemptions")
+        .select("id", { count: "exact", head: true })
+        .eq("coupon_id", coupon.id)
+        .eq("status", "applied");
+      if (coupon.max_uses != null && (usedNow || 0) > Number(coupon.max_uses)) {
+        return await undo("This coupon has reached its usage limit.");
+      }
+    }
+
     const [enrichedTx] = await enrichTransactions(supabase, [createdTx]);
     return NextResponse.json({ ok: true, transaction: enrichedTx, quote }, { status: 201 });
   } catch (err) {
@@ -608,6 +675,8 @@ export async function POST(req) {
 }
 
 export async function PATCH(req) {
+  let claimedTxId = null; // set while an approval is in progress, so a crash can put it back to pending
+  const supabaseForRevert = getServiceSupabase();
   try {
     const supabase = getServiceSupabase();
     const caller = await getCallerProfile(req, supabase);
@@ -717,7 +786,11 @@ export async function PATCH(req) {
         return NextResponse.json({ error: "Transaction is no longer pending." }, { status: 409 });
       }
 
-      await supabase.rpc("release_coupon", { p_transaction_id: tx.id }).catch(() => {});
+      try {
+        await supabase.rpc("release_coupon", { p_transaction_id: tx.id });
+      } catch {
+        // coupons not set up yet: nothing to release
+      }
 
       const [enrichedRejected] = await enrichTransactions(supabase, [rejectedTx]);
       return NextResponse.json({ ok: true, transaction: enrichedRejected });
@@ -732,6 +805,7 @@ export async function PATCH(req) {
       .maybeSingle();
 
     if (claimErr) return NextResponse.json({ error: claimErr.message }, { status: 400 });
+    if (claimedTx) claimedTxId = claimedTx.id;
     if (!claimedTx) {
       return NextResponse.json(
         { error: "Payment is already being processed or has already been handled." },
@@ -813,9 +887,17 @@ export async function PATCH(req) {
 
     if (appErr) return NextResponse.json({ error: appErr.message }, { status: 400 });
 
+    claimedTxId = null;
     const [enrichedApproved] = await enrichTransactions(supabase, [approvedTx]);
     return NextResponse.json({ ok: true, transaction: enrichedApproved, license_update: grant });
   } catch (err) {
+    if (claimedTxId) {
+      try {
+        await supabaseForRevert.from("transactions").update({ status: "pending" }).eq("id", claimedTxId).eq("status", "processing");
+      } catch {
+        // nothing more we can do here
+      }
+    }
     return NextResponse.json(
       { error: err?.message || "Failed to update transaction status." },
       { status: 500 }
