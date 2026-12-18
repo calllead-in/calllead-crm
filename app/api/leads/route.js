@@ -4,6 +4,7 @@ import { globalStaffDenied } from "@/lib/accessControl";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { snapshotLeadsBeforeDelete } from "@/lib/leadRecycleBin";
 import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 
 export const dynamic = "force-dynamic";
@@ -1419,6 +1420,12 @@ export async function DELETE(req) {
       );
     }
 
+    // Save a restorable copy first (lead + call logs + follow-ups). If that fails, nothing is deleted.
+    const backup = await snapshotLeadsBeforeDelete(supabase, authorizedIds, profile);
+    if (!backup.ok) {
+      return NextResponse.json({ error: backup.error }, { status: 500 });
+    }
+
     const { error: delErr } = await supabase
       .from("leads")
       .delete()
@@ -1443,6 +1450,12 @@ export async function DELETE(req) {
           : firstLead?.name || firstLead?.full_name || firstLead?.phone || "Lead",
       details: {
         deleted_count: authorizedIds.length,
+        recoverable: true,
+        sample: authorizedLeads.slice(0, 10).map((l) => ({
+          id: l.id,
+          name: l.name || null,
+          phone: l.phone || null,
+        })),
       },
     });
 
