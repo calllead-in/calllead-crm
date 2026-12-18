@@ -5,6 +5,7 @@ import { recordAdminActivity } from "@/lib/activityTracker";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { snapshotLeadsBeforeDelete } from "@/lib/leadRecycleBin";
+import { fetchCallStats } from "@/lib/callMerge";
 import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 
 export const dynamic = "force-dynamic";
@@ -715,9 +716,19 @@ export async function GET(req) {
         from + pageSize - 1
       );
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      // CSV export: attach per-customer call statistics (attempts, connected, talk time, last remark...).
+      let callStats;
+      if (isExport && searchParams.get("call_stats") === "1") {
+        try {
+          callStats = await fetchCallStats(supabase, (data || []).map((l) => l.id));
+        } catch (e) {
+          return NextResponse.json({ error: `Could not load call statistics: ${e.message}` }, { status: 500 });
+        }
+      }
       return NextResponse.json({
         ok: true,
         leads: data || [],
+        ...(callStats ? { call_stats: callStats } : {}),
         total: count ?? (data || []).length,
         page,
         page_size: pageSize,
