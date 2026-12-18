@@ -2266,3 +2266,25 @@ body:has(.s2c-shell) {
 .lh-remind-note { font-size: 12px; }
 .lh-remind-note.is-ok { color: #166534; }
 .lh-remind-note.is-err { color: #991b1b; }
+
+/* Expiry reminders v2 (License History + portal alert) */
+/* ---- License expiry reminders (append to app/globals.css) ---- */
+.rm-panel { margin: 10px 0; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; display: grid; gap: 8px; }
+.rm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rm-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer; }
+.rm-chip-on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.rm-chip-warn:not(.rm-chip-on) { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+.rm-panel-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rm-box { margin-top: 8px; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; display: grid; gap: 4px; font-size: 12px; }
+.rm-stage { font-weight: 700; color: #92400e; }
+.rm-sent { color: #166534; font-weight: 600; }
+.rm-note { color: #475569; }
+.rm-to { color: #475569; word-break: break-all; }
+.rm-log { margin: 2px 0 0; padding-left: 16px; color: #64748b; }
+.rm-btn { padding: 6px 12px; border-radius: 7px; border: 1px solid #1d4ed8; background: #2563eb; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+.rm-btn:disabled { opacity: .55; cursor: not-allowed; }
+.rm-btn-ghost { background: #fff; color: #334155; border-color: #cbd5e1; }
+.rm-link { background: none; border: 0; padding: 0; color: #1d4ed8; text-decoration: underline; font-size: 12px; cursor: pointer; }
+.rm-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; font-size: 13px; font-weight: 600; }
+.rm-alert-actions { display: inline-flex; gap: 8px; }
+@media (max-width: 640px) { .rm-alert, .rm-panel-row { flex-direction: column; align-items: stretch; } }
