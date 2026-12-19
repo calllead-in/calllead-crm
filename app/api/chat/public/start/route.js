@@ -8,23 +8,25 @@ export async function OPTIONS(req) {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const OPTIONAL_LEAD_COLUMNS = new Set([
-  "first_name", "last_name", "full_name", "customer_name", "company", "campaign_id", "created_by",
-  "phone_normalized", "phones_normalized", "lead_origin", "call_status",
-]);
+// Columns the lead cannot be saved without. Anything else is dropped if this database does not accept it.
+const REQUIRED_LEAD_COLUMNS = new Set(["tenant_id", "project_id", "phone"]);
 
-function missingColumn(err) {
+function rejectedColumn(err) {
   const msg = String(err?.message || "");
-  const m = msg.match(/Could not find the '([^']+)' column/i) || msg.match(/column "?(?:leads\.)?([a-z_]+)"? (?:of relation "?leads"? )?does not exist/i);
+  const m =
+    msg.match(/Could not find the '([^']+)' column/i) ||
+    msg.match(/column "?(?:leads\.)?([a-z_]+)"? (?:of relation "?leads"? )?does not exist/i) ||
+    msg.match(/non-DEFAULT value into column "?([a-z_]+)"?/i) ||
+    msg.match(/column "?([a-z_]+)"? can only be updated to DEFAULT/i);
   return m ? m[1] : null;
 }
 
 async function insertLead(supabase, payload) {
   let row = payload;
   let res = await supabase.from("leads").insert(row).select("id").single();
-  for (let i = 0; i < 8 && res.error; i += 1) {
-    const col = missingColumn(res.error);
-    if (!col || !OPTIONAL_LEAD_COLUMNS.has(col)) break;
+  for (let i = 0; i < 12 && res.error; i += 1) {
+    const col = rejectedColumn(res.error);
+    if (!col || REQUIRED_LEAD_COLUMNS.has(col) || !(col in row)) break;
     row = { ...row };
     delete row[col];
     res = await supabase.from("leads").insert(row).select("id").single();
@@ -78,8 +80,6 @@ export async function POST(req) {
       first_name: parts[0],
       last_name: parts.slice(1).join(" "),
       phone,
-      phone_normalized: phone,
-      phones_normalized: [phone],
       email: emailRaw || null,
       source: "website_chat",
       lead_origin: "chat",
@@ -88,7 +88,10 @@ export async function POST(req) {
       notes: "Started a chat on the website.",
       custom_fields: pageUrl ? { chat_page_url: pageUrl } : {},
     });
-    if (created.error) return reply(req, { error: "Could not save your details. Please try again." }, 500);
+    if (created.error) {
+      console.error("chat start: lead insert failed:", created.error.message);
+      return reply(req, { error: "Could not save your details. Please try again.", detail: String(created.error.message || "").slice(0, 200) }, 500);
+    }
     leadId = created.data.id;
   }
 
@@ -108,7 +111,10 @@ export async function POST(req) {
     })
     .select("id")
     .single();
-  if (convoErr) return reply(req, { error: "Could not start the chat. Please try again." }, 500);
+  if (convoErr) {
+    console.error("chat start: conversation insert failed:", convoErr.message);
+    return reply(req, { error: "Could not start the chat. Please try again.", detail: String(convoErr.message || "").slice(0, 200) }, 500);
+  }
 
   // Not essential: a first line in the transcript.
   await supabase
