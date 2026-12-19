@@ -114,7 +114,7 @@ export async function POST(req) {
   const tokenHash = hashToken(token);
   const { data: convo, error: convoErr } = await insertConversation(supabase, {
     tenant_id: tenantId,
-    project_id: settings.project_id,
+    project_id: settings.project_id, 
     lead_id: leadId,
     status: "waiting",
     visitor_token_hash: tokenHash,
