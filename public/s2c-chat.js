@@ -57,6 +57,7 @@
       ".agent{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left}" +
       ".form{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;align-self:stretch}" +
       ".form input{border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px}.form .hp{position:absolute;left:-9999px;opacity:0}" +
+      ".sug{display:none;flex-direction:column;gap:4px;padding:6px 8px 0;background:#fff;border-top:1px solid #e2e8f0}.sug.on{display:flex}.sug button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}.sug button:hover{border-color:" + col + "}" +
       ".err{color:#b91c1c;font-size:12px}.form button{background:" + col + ";color:#fff;border:0;border-radius:8px;padding:9px;cursor:pointer;font-size:14px}" +
       "</style>" +
       '<div class="' + (embedded ? "emb" : "") + '">' +
@@ -65,7 +66,7 @@
       (embedded ? "" : '<button class="x" aria-label="Close">&times;</button>') +
       '</div><div class="msgs"></div>' +
       '<button class="agent">Talk to an agent</button>' +
-      '<form class="ft"><input name="q" placeholder="Type your question..." maxlength="300" autocomplete="off"><button class="send">Send</button></form></div></div>';
+      '<div class="sug"></div><form class="ft"><input name="q" placeholder="Type your question..." maxlength="300" autocomplete="off"><button class="send">Send</button></form></div></div>';
 
     var panel = root.querySelector(".panel"), msgs = root.querySelector(".msgs");
     var input = root.querySelector(".ft input"), agentBtn = root.querySelector(".agent");
@@ -78,6 +79,7 @@
     }
     function chips(list) {
       if (!list || !list.length) return;
+      var old = msgs.querySelectorAll(".chips"); for (var i = 0; i < old.length; i++) old[i].remove();
       var w = document.createElement("div"); w.className = "chips";
       list.forEach(function (q) {
         var b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = q;
@@ -100,17 +102,41 @@
     if (closeBtn) closeBtn.onclick = function () { panel.classList.remove("open"); };
     if (embedded) open();
 
+    var asked = []; // questions already shown or asked, so suggestions keep moving forward
     function ask(text) {
+      hideSug(); asked.push(text); asked = asked.slice(-20);
       add(text, "me");
       var wait = add("...", "bot");
-      http("POST", "/ask", { message: text }).then(function (r) {
+      http("POST", "/ask", { message: text, exclude: asked }).then(function (r) {
         wait.remove();
         if (r.__status === 429) return add(r.error || "Please wait a moment.", "bot");
         if (r.answer) add(r.answer, "bot");
-        if (r.suggestions && r.suggestions.length) { if (r.prompt) add(r.prompt, "bot"); chips(r.suggestions); }
+        if (r.suggestions && r.suggestions.length) { if (r.prompt) add(r.prompt, "bot"); chips(r.suggestions); r.suggestions.forEach(function (q) { asked.push(q); }); }
         if (!r.answer) add("Or tap 'Talk to an agent' below to speak to our team.", "bot");
       }).catch(function () { wait.remove(); add("Something went wrong. Please try again.", "bot"); });
     }
+    // Typing suggestions: up to 3 matching questions while the visitor types.
+    var sug = root.querySelector(".sug"), sugTimer = null, sugSeq = 0;
+    function hideSug() { sugSeq++; clearTimeout(sugTimer); sug.className = "sug"; sug.innerHTML = ""; }
+    input.addEventListener("input", function () {
+      clearTimeout(sugTimer);
+      var q = input.value.trim();
+      if (q.length < 2) { hideSug(); return; }
+      var mine = ++sugSeq;
+      sugTimer = setTimeout(function () {
+        http("GET", "/suggest?key=" + encodeURIComponent(key) + "&q=" + encodeURIComponent(q)).then(function (r) {
+          if (mine !== sugSeq) return; // an older answer arriving late
+          sug.innerHTML = "";
+          var list = (r && r.suggestions) || [];
+          list.forEach(function (text) {
+            var b = document.createElement("button"); b.type = "button"; b.textContent = text;
+            b.onmousedown = function (e) { e.preventDefault(); input.value = ""; ask(text); };
+            sug.appendChild(b);
+          });
+          sug.className = list.length ? "sug on" : "sug";
+        }).catch(function () {});
+      }, 250);
+    });
     root.querySelector(".ft").onsubmit = function (e) {
       e.preventDefault();
       var t = input.value.trim(); if (!t) return;
