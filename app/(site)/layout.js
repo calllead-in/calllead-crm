@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Script from "next/script";
 import "./site.css";
 import { SITE, NAV } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
@@ -70,7 +69,6 @@ export default async function SiteLayout({ children }) {
           </div>
         </div>
       </footer>
-      {SITE.chatKey ? <Script src="/s2c-chat.js" data-key={SITE.chatKey} strategy="lazyOnload" /> : null}
     </div>
   );
 }
