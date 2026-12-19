@@ -204,6 +204,10 @@ export async function POST(req) {
         .eq("user_id", userId).eq("status", "active").eq("device_type", deviceType);
       if (sessionToken) logQuery = logQuery.eq("session_token", sessionToken);
       await logQuery;
+      // Website chat: a web sign-out (manual or idle) means this person can no longer take chats.
+      if (deviceType === "web") {
+        await supabase.from("chat_agent_presence").update({ is_available: false }).eq("user_id", userId).then(() => {}, () => {});
+      }
 
       const current = expectedToken(profile, deviceType);
       if (!sessionToken || current === sessionToken) {
