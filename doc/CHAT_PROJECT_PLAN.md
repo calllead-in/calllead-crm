@@ -41,45 +41,86 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 - Cron example: `app/api/cron/license-expiry-reminders/route.js`, `vercel.json`.
 - Calls and lead history: `app/api/calls/route.js`, `lib/callClassification.js`, `app/components/prospects/ProspectCallWorkspace.jsx`.
 
-## STEP 5 plan: agent availability and distribution (next)
-Goal: decide which agent gets a new chat. No chat screen yet (that is Step 6), so Step 5 ends with the system choosing and recording an agent, and the tenant admin able to see who is available.
+## Status (update this table after every step)
+| Step | What | State |
+|---|---|---|
+| 1 | Database and chat settings | Done and deployed |
+| 2 | FAQ management (CSV upload, test box) | Done and deployed |
+| 3 | Public bot and embeddable widget | Done and deployed |
+| 4 | Generic polish: starter FAQs, small talk, typing suggestions, related questions, save-error fix | Built (`s2c-chat-step4b-fixes.zip`); waiting for deploy (Vercel limit, 19 Dec 2026) |
+| - | System check page `/system-check` and `doc/SYSTEM_TEST_GUIDE.md` | Built, deployed, working |
+| 5 | Agent availability and distribution | Built (`s2c-chat-step5.zip`), SQL tested in Postgres; waiting for deploy and owner testing |
+| 6 | Agent chat inbox and two-way messages (6A inbox, 6B realtime and visitor sending) | NEXT (after Step 5 is tested) |
+| 7 | Notifications | Pending |
+| 8 | Reply timeout, reassignment, supervisor view, reports | Pending |
+| 9 | Chats in lead history and call log | Pending |
+| 10 | Website content and SEO (10A feature pages, 10B SEO and structured data) | Pending |
+Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
 
-An agent can receive chats only when ALL are true:
-1. Role is allowed (default: agent, team leader, supervisor; admin chooses).
-2. Member of the tenant's chat campaign.
-3. Logged in: an active web session in `user_session_logs` seen in the last 15 minutes.
+## STEP 5 plan: agent availability and distribution
+Goal: the system decides which agent gets a new chat and records it. No chat screen yet (Step 6). Ends with: agents can switch "Available for chat", the admin sees who is available, and a new website chat gets an assigned agent.
+
+### Rules
+An agent can receive a chat only when ALL are true:
+1. Role is allowed. Default: agent, team_leader, team_lead, supervisor (tenant admin can change).
+2. Active member of the tenant's chat campaign (`campaign_members`, project = `chat_settings.project_id`).
+3. Profile is active (`profiles.is_active`) and has a not-logged-out web session (`user_session_logs`, device_type web, status active).
 4. Switched "Available for chat" ON.
-5. Chat ping received in the last 90 seconds (proves the browser is really open, even in a background tab).
-6. Open chats below the limit (default 3).
-Pick: fewest open chats first, tie -> assigned longest ago. Done inside one SQL function with a lock so two chats at the same moment never go to the same free agent.
+5. Chat ping received in the last 120 seconds (proves the browser is open, even in a background tab; the normal heartbeat skips hidden tabs).
+6. Open chats (status waiting-for-reply or active, assigned to them) below the limit (default 3).
+Pick: fewest open chats, tie -> assigned longest ago. Done in ONE SQL function with a per-tenant advisory lock, so two chats started at the same moment never pick the same slot.
+The chat ping does NOT refresh the login session, so the 15-minute idle sign-out (`lib/sessionIdle.js`) still works; signing out stops the ping and the agent becomes unavailable within 120 seconds. Logout also sets available = false straight away.
 
-New chat settings (tenant admin, Account Setup -> Chat, card "Chat distribution"):
-- Reply time limit (seconds, default 60). Used by Step 8.
-- Maximum open chats per agent (default 3).
-- Roles that can take chats.
-- Message shown to the visitor when nobody is available (already exists: no_agent_message).
+### Defaults to confirm (change before building if you want different)
+max open chats per agent 3; reply limit 60 s (used in Step 8); ping every 30 s, stale after 120 s; availability stays ON across a page refresh but turns OFF at logout or idle sign-out; admin and tenant_admin can see the live list but do not receive chats unless added to the role list.
 
-Database (one SQL block, `20261222_01_chat_agents.sql`):
-- `chat_agent_status`: user_id (pk), tenant_id, available, last_ping_at, last_assigned_at, updated_at.
-- `chat_settings` new columns: reply_timeout_seconds, max_open_chats, eligible_roles.
-- `chat_conversations` new columns: assigned_to, assigned_at, last_agent_reply_at, last_visitor_message_at, reassign_count, tried_agent_ids.
-- SQL function `chat_pick_agent(tenant, project, exclude_ids)` that returns and records the chosen agent.
+### As built
+Database `supabase/migrations/20261222_01_chat_agents.sql` (idempotent):
+- Uses the EXISTING table `chat_agent_presence` (user_id, tenant_id, is_available, last_seen_at, last_assigned_at). No new table. Real column lists of all chat tables were checked against the owner's database on 19 Dec 2026.
+- `chat_settings` + `reply_timeout_seconds` (60), `max_open_chats` (3), `eligible_roles` (agent, team_leader, team_lead, supervisor).
+- `chat_conversations` already had assigned_to, assigned_at, last_visitor_message_at, last_agent_message_at, ended_at, ended_by, end_reason, transferred_from, transfer_count. Status values now allowed: waiting, assigned, active, ended, closed, transferred. `chat_messages.sender_type`: visitor, agent, system, bot.
+- Function `chat_pick_agent(tenant, project, conversation, exclude)`: locks per company, picks fewest open chats then longest since last chat, records the assignment, status `assigned`. Check-in is "stale" after 120 s (the browser ping runs every 25 s).
+Code: `lib/chatRouting.server.js`; `app/api/chat/agent/{availability,ping}/route.js`; `app/api/chat/agents/route.js` (admin live list); `app/components/ChatAvailability.jsx` (header switch, no change needed in `app/portal/page.js`); edits to `PortalHeader.jsx`, `app/api/auth/session/route.js` (web logout switches availability off), `app/api/chat/settings/route.js`, `ChatSettingsTab.jsx` (distribution fields + "Agents for chat" list), `app/api/chat/public/start/route.js` (assigns an agent; visitor is told the agent's first name, or the no-agent message).
 
-Code:
-- New `lib/chatRouting.server.js` (eligibility + pick), called from `app/api/chat/public/start/route.js` right after the conversation is created: sets assigned_to and status; the visitor is told an agent will reply, or gets the no-agent message and stays `waiting`.
-- New `app/api/chat/agent/availability/route.js` (GET my state, POST switch on/off) and `app/api/chat/agent/ping/route.js` (every 30 s while available).
-- `app/components/PortalHeader.jsx` and `app/portal/page.js`: an "Available for chat" switch for allowed roles when the company has chat on; a small ping timer that also runs in hidden tabs; switch turns off on logout and idle logout (also derived from stale ping, so no extra writes).
-- `app/components/account-setup/ChatSettingsTab.jsx`: the distribution card and a live "agents available now" list.
-Files to read before building: `app/api/auth/session/route.js`, `lib/sessionIdle.js`, `app/components/PortalHeader.jsx`, `app/portal/page.js`, `app/api/campaigns/members/route.js`, `lib/hierarchy.js`.
+### Files Claude must read before building (all in the repo zip; no upload needed)
+`app/api/auth/session/route.js`, `lib/sessionIdle.js`, `app/components/PortalHeader.jsx`, `app/portal/page.js` (heartbeat around line 640, logout near line 270, tab rules near line 315), `app/api/campaigns/members/route.js`, `lib/hierarchy.js`, `supabase/schema.sql` (profiles, campaign_members, user_session_logs columns).
+Needed from the owner: the column lists of the five `chat_*` tables (query in the Continue prompt below) and the Step 1 SQL if still available.
 
-Test: switch an agent on, start a chat from the widget, see assigned_to filled; two agents get alternating chats; an agent over the limit is skipped; logging out or closing the tab (90 s) removes the agent; nobody available -> visitor sees the no-agent message and the lead is still saved.
+### Test list
+1. Agent in the chat campaign switches ON: status shows available; another role or a non-member cannot switch on.
+2. Start a chat from the widget: conversation gets assigned_to and status `assigned`.
+3. Two available agents: chats alternate; an agent at the limit is skipped.
+4. Close the tab for over 90 s, or log out: the agent stops receiving chats.
+5. Nobody available: visitor sees the no-agent message, lead still saved, status `waiting`.
+6. Admin sees the live list in Account Setup -> Chat.
 
-## Later steps
-- Step 6: agent chat inbox tab (list, conversation, send, End chat), messages saved, realtime via Supabase Realtime for agents; visitor `status` route already returns agent messages. Needs `app/portal/page.js`, `PortalHeader.jsx`, `lib/supabaseClient.js`, `lib/hierarchy.js`, plus a visitor "send message" public route.
-- Step 7: notifications (bell + sound, desktop notification, Android push via `lib/fcmPush.js`).
-- Step 8: 1-minute no-reply timeout and reassignment (pg_cron or check on visitor poll), supervisor view of all chats, chat reports in Reports.
-- Step 9: chats in lead history and call log labelled "Chat communication", transcript from the lead.
-- Step 10: website content and SEO pages (features, FAQ page with schema, sitemap, structured data).
+## STEP 6 plan: agent chat inbox (build as 6A and 6B)
+6A (inbox, polling): new portal tab "Chat" (add to `ALL_WORKSPACE_TABS` and `ROLE_DEFAULT_TABS` in `app/portal/page.js`, shown only when chat is on): list of my chats (waiting/assigned/active/ended), open a chat, see customer details (name, phone, email, page URL, link to the lead), send a reply, End chat. New `app/components/ChatInbox.jsx`, `app/api/chat/agent/{conversations,messages,send,end}/route.js`. Every message stored in `chat_messages`. First agent reply sets status `active` and `last_agent_reply_at`. Quick-reply buttons from the tenant's FAQs.
+6B (live): visitor can type messages while waiting (new public route `app/api/chat/public/send/route.js` with the visitor token; widget gets a message box in agent mode and shows "agent is typing" optional); agents get instant updates via Supabase Realtime (pattern already used in `app/components/IncomingCallBanner.jsx`, channel on `postgres_changes`); SQL adds `chat_messages` and `chat_conversations` to the `supabase_realtime` publication plus read policies so an agent only sees their tenant's chats; visitor keeps polling `status` every 2 to 3 s.
+Tests: reply appears for the visitor within 3 s; visitor message appears for the agent instantly; ending a chat shows "chat ended" in the widget; an agent cannot open another agent's or another tenant's chat.
+
+## STEP 7 plan: notifications
+In-portal bell + sound on new assigned chat and new visitor message (`app/components/ChatNotifier.jsx`, mounted in the portal), desktop browser notification when the tab is in the background (permission asked from the chat switch), Android push through `lib/fcmPush.js` (new helper `sendChatNotification`, uses the existing device-token storage behind `app/api/mobile/incoming-call/route.js` and shows in `app/components/MobileActionInbox.jsx`). Quiet rules: one push per new chat, not per message within 30 s.
+Tests: chat assigned -> sound and badge; background tab -> desktop notification; app closed -> Android push opens the chat.
+
+## STEP 8 plan: timeout, reassignment, supervisors, reports
+- 60 s rule (`reply_timeout_seconds`): if an `assigned` chat has no agent reply, hand it to the next eligible agent (exclude `tried_agent_ids`, increment `reassign_count`); if nobody else is free, warn the agent and keep the chat `waiting`. Runs by Supabase `pg_cron` every minute (Vercel free plan cannot run a per-minute cron), with a fallback check whenever the visitor polls `status`. Migration `20261223_01_chat_timeout.sql`, route `app/api/chat/cron/sweep/route.js` protected like `app/api/cron/license-expiry-reminders/route.js`.
+- Waiting chats are picked up when an agent switches ON or finishes a chat.
+- Supervisor and admin "All chats" view (status, agent, waiting time) with a manual reassign button.
+- Reports: chat counts, first response time, handled / missed / reassigned per agent and per day in `app/components/ReportsSection.jsx` and `app/api/reports/route.js` (add a chat block; do not change existing numbers).
+Tests: ignore a chat for 60 s -> it moves to another agent; no free agent -> warning; reports match the inbox.
+
+## STEP 9 plan: chats in lead history and call log
+Each chat is saved against the lead and the chat campaign as a "Chat communication" entry (type `chat`, channel label in `lib/callClassification.js` and `lib/callOutcome.js`, badge in `app/components/CallSourceBadge.jsx`), with duration, agent, outcome, message count and a transcript viewer opened from `app/components/prospects/ProspectCallWorkspace.jsx`. `app/api/calls/route.js` returns chat rows with the call log (read only; calls themselves unchanged). Ending a chat (agent or timeout) writes the entry once. Migration for any new columns or a `chat_conversation_id` on the call log table.
+Tests: finish a chat -> it appears in the lead's history and the call log with the transcript; existing calls look the same as before.
+
+## STEP 10 plan: website content and SEO (10A, 10B)
+10A pages: expanded feature pages (lead management, calling, Android app, WhatsApp and SMS, reports, licences and coupons, chat), use-cases page, FAQ page. Files: everything in `app/(site)/`, `lib/siteConfig.js`, `app/(site)/site.css`.
+10B SEO: page titles and descriptions per page, FAQ page marked up for Google (FAQPage JSON-LD), SoftwareApplication/Organization structured data, `app/sitemap.js`, `app/robots.js`, `app/opengraph-image.jsx`, internal links and image alt text.
+Needs from the owner: real product wording, pricing (or "contact us"), screenshots, and the company's legal and contact details.
 
 ## Continue prompt (paste into a new chat with the repo zip attached)
-"I am building website chat for my telecalling CRM. Read doc/CHAT_PROJECT_PLAN.md in the attached repo and follow its working rules. Steps 1 to 4 are done. Start Step 5 exactly as planned there: first list anything you still need, then build it and send a zip with only new or changed files plus one SQL block."
+"I am building website chat for my telecalling CRM. Read doc/CHAT_PROJECT_PLAN.md in the attached repo and follow its working rules and its Status table. Start from the first step marked NEXT, exactly as planned there: first list anything you still need, then build it and send a zip with only new or changed files plus one SQL block. After you finish, update the Status table in that file."
+
+Helpful to attach: the latest repo zip, and the result of this query run in the Supabase SQL editor:
+select table_name, column_name, data_type, is_nullable from information_schema.columns where table_schema='public' and table_name like 'chat_%' order by table_name, ordinal_position;
