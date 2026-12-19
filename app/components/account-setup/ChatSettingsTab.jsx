@@ -1,0 +1,177 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { safeJsonFetch } from "@/lib/crmHelpers";
+
+// Company admin: switch website chat on/off and set how the bot looks. FAQs (Step 2) and the embed code (Step 3) come next.
+export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
+  const token = session?.access_token || "";
+  const [state, setState] = useState(null); // { settings, campaign, faq_count }
+  const [form, setForm] = useState({
+    bot_name: "Assistant",
+    greeting: "Hi! How can I help you today?",
+    theme_color: "#2563eb",
+    allowed_domains: "",
+    ask_email: true,
+    no_agent_message: "",
+  });
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const call = useCallback(
+    (method, body) =>
+      safeJsonFetch(`/api/chat/settings${method === "GET" && tenantId ? `?tenant_id=${tenantId}` : ""}`, {
+        method,
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        ...(method === "GET" ? {} : { body: JSON.stringify({ ...(tenantId ? { tenant_id: tenantId } : {}), ...body }) }),
+      }),
+    [token, tenantId]
+  );
+
+  const apply = useCallback((data) => {
+    setState(data);
+    const s = data?.settings;
+    if (s) {
+      setForm({
+        bot_name: s.bot_name || "Assistant",
+        greeting: s.greeting || "",
+        theme_color: s.theme_color || "#2563eb",
+        allowed_domains: (s.allowed_domains || []).join("\n"),
+        ask_email: s.ask_email !== false,
+        no_agent_message: s.no_agent_message || "",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let off = false;
+    (async () => {
+      setLoading(true);
+      const res = await call("GET");
+      if (off) return;
+      if (res.ok) {
+        apply(res.data);
+        setError("");
+      } else {
+        setError(res.data?.error || "Could not load chat settings.");
+      }
+      setLoading(false);
+    })();
+    return () => {
+      off = true;
+    };
+  }, [token, call, apply]);
+
+  async function save(extra = {}, okMsg = "Chat settings saved.") {
+    setBusy(true);
+    setError("");
+    const res = await call("PATCH", { ...form, ...extra });
+    setBusy(false);
+    if (!res.ok) {
+      const msg = res.data?.error || "Could not save.";
+      setError(msg);
+      onNotify?.(msg);
+      return;
+    }
+    apply(res.data);
+    onNotify?.(okMsg);
+  }
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const enabled = Boolean(state?.settings?.enabled);
+
+  if (loading) return <div className="s8-card-17">Loading chat settings…</div>;
+
+  return (
+    <div className="s8-card-17">
+      <h3 className="s8-heading-8">Website Chat</h3>
+      <p className="s8-text">
+        Add a chat bot to your website. It answers your FAQs and, when a visitor asks for an agent, collects their name, phone and email,
+        creates a lead and connects them to an available agent. Every chat is saved against that lead.
+      </p>
+
+      {error && <div className="s8-text-36">{error}</div>}
+
+      <div
+        style={{
+          display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap",
+          padding: "12px 14px", margin: "12px 0", borderRadius: 10,
+          border: `1px solid ${enabled ? "#86efac" : "#e2e8f0"}`, background: enabled ? "#f0fdf4" : "#f8fafc",
+        }}
+      >
+        <div>
+          <strong>{enabled ? "Chat is ON" : "Chat is OFF"}</strong>
+          <div className="s8-text" style={{ margin: 0 }}>
+            {enabled
+              ? `Leads go to the “${state?.campaign?.name || "Website Chat"}” campaign.`
+              : "Turning chat on creates a “Website Chat” campaign automatically (with the standard statuses and dispositions)."}
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          className="s8-btn-35"
+          onClick={() => save({ enabled: !enabled }, enabled ? "Chat turned off." : "Chat turned on. “Website Chat” campaign is ready.")}
+        >
+          {busy ? "Please wait…" : enabled ? "Turn off" : "Turn on chat"}
+        </button>
+      </div>
+
+      {state?.campaign && (
+        <p className="s8-text">
+          Campaign: <strong>{state.campaign.name}</strong> · FAQs added: <strong>{state.faq_count}</strong>. Add your agents to this campaign
+          (Campaigns → Website Chat → Members) so they can receive chats.
+        </p>
+      )}
+
+      <form
+        className="cp-form"
+        autoComplete="off"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <label className="cp-field">
+          Bot name
+          <input className="s8-control-22" value={form.bot_name} maxLength={40} disabled={busy} onChange={(e) => set("bot_name", e.target.value)} />
+        </label>
+        <label className="cp-field">
+          Chat colour
+          <input className="s8-control-22" type="color" value={form.theme_color} disabled={busy} onChange={(e) => set("theme_color", e.target.value)} />
+        </label>
+        <label className="cp-field cp-wide">
+          Greeting message
+          <input className="s8-control-22" value={form.greeting} maxLength={300} disabled={busy} onChange={(e) => set("greeting", e.target.value)} />
+        </label>
+        <label className="cp-field cp-wide">
+          Message when no agent is available
+          <input className="s8-control-22" value={form.no_agent_message} maxLength={300} disabled={busy} onChange={(e) => set("no_agent_message", e.target.value)} />
+        </label>
+        <label className="cp-field cp-wide">
+          Websites allowed to show the chat (one per line, leave empty for any website)
+          <textarea
+            className="s8-control-22"
+            rows={3}
+            placeholder={"example.com\nshop.example.com"}
+            value={form.allowed_domains}
+            disabled={busy}
+            onChange={(e) => set("allowed_domains", e.target.value)}
+          />
+        </label>
+        <label className="cp-check cp-wide">
+          <input type="checkbox" checked={form.ask_email} disabled={busy} onChange={(e) => set("ask_email", e.target.checked)} />
+          Ask the visitor for an email address (name and phone are always asked)
+        </label>
+        <div className="cp-wide">
+          <button type="submit" disabled={busy} className="s8-btn-35">
+            {busy ? "Saving…" : "Save chat settings"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
