@@ -1,0 +1,127 @@
+import { publicContext, preflight, reply, rateLimit, clientIp, newVisitorToken, hashToken } from "@/lib/chatPublic.server";
+import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
+
+export const dynamic = "force-dynamic";
+
+export async function OPTIONS(req) {
+  return preflight(req);
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const OPTIONAL_LEAD_COLUMNS = new Set([
+  "first_name", "last_name", "full_name", "customer_name", "company", "campaign_id", "created_by",
+  "phone_normalized", "phones_normalized", "lead_origin", "call_status",
+]);
+
+function missingColumn(err) {
+  const msg = String(err?.message || "");
+  const m = msg.match(/Could not find the '([^']+)' column/i) || msg.match(/column "?(?:leads\.)?([a-z_]+)"? (?:of relation "?leads"? )?does not exist/i);
+  return m ? m[1] : null;
+}
+
+async function insertLead(supabase, payload) {
+  let row = payload;
+  let res = await supabase.from("leads").insert(row).select("id").single();
+  for (let i = 0; i < 8 && res.error; i += 1) {
+    const col = missingColumn(res.error);
+    if (!col || !OPTIONAL_LEAD_COLUMNS.has(col)) break;
+    row = { ...row };
+    delete row[col];
+    res = await supabase.from("leads").insert(row).select("id").single();
+  }
+  return res;
+}
+
+// Public: visitor chose "Talk to agent". Creates (or reuses) the lead in the chat campaign and opens a conversation.
+export async function POST(req) {
+  const body = await req.json().catch(() => ({}));
+  const ctx = await publicContext(req, body.key);
+  if (ctx.error) return ctx.error;
+  const { supabase, settings, tenantId } = ctx;
+
+  // Hidden field only bots fill in: pretend it worked, do nothing.
+  if (String(body.website || "").trim()) return reply(req, { ok: true, conversation_id: "00000000-0000-0000-0000-000000000000", token: "x", message: "Thank you." });
+
+  const name = String(body.name || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const emailRaw = String(body.email || "").trim().toLowerCase().slice(0, 120);
+  const phoneCheck = normalizeAndValidatePhone(body.phone);
+  if (name.length < 2) return reply(req, { error: "Please enter your name." }, 400);
+  if (!phoneCheck.valid) return reply(req, { error: "Please enter a valid 10-digit mobile number." }, 400);
+  if (emailRaw && !EMAIL_RE.test(emailRaw)) return reply(req, { error: "That email address does not look right." }, 400);
+  if (!settings.project_id) return reply(req, { error: "Chat is not ready yet. Please try again later." }, 503);
+
+  const phone = phoneCheck.normalized;
+  if (!(await rateLimit(supabase, `start-ip:${tenantId}:${clientIp(req)}`, 5, 600))) {
+    return reply(req, { error: "Too many requests. Please try again in a few minutes." }, 429);
+  }
+  if (!(await rateLimit(supabase, `start-phone:${tenantId}:${phone}`, 3, 3600))) {
+    return reply(req, { error: "We already have your request. An agent will contact you." }, 429);
+  }
+
+  // Reuse the lead when this phone is already in the chat campaign.
+  let leadId = null;
+  const { data: existing } = await supabase
+    .from("leads").select("id, email").eq("tenant_id", tenantId).eq("project_id", settings.project_id).eq("phone", phone).limit(1);
+  if (existing?.[0]) {
+    leadId = existing[0].id;
+    if (emailRaw && !existing[0].email) await supabase.from("leads").update({ email: emailRaw }).eq("id", leadId);
+  } else {
+    const parts = name.split(" ");
+    const pageUrl = String(body.page_url || "").slice(0, 300);
+    const created = await insertLead(supabase, {
+      tenant_id: tenantId,
+      project_id: settings.project_id,
+      campaign_id: settings.project_id,
+      customer_name: name,
+      name,
+      full_name: name,
+      first_name: parts[0],
+      last_name: parts.slice(1).join(" "),
+      phone,
+      phone_normalized: phone,
+      phones_normalized: [phone],
+      email: emailRaw || null,
+      source: "website_chat",
+      lead_origin: "chat",
+      status: "new",
+      call_status: "pending",
+      notes: "Started a chat on the website.",
+      custom_fields: pageUrl ? { chat_page_url: pageUrl } : {},
+    });
+    if (created.error) return reply(req, { error: "Could not save your details. Please try again." }, 500);
+    leadId = created.data.id;
+  }
+
+  const token = newVisitorToken();
+  const { data: convo, error: convoErr } = await supabase
+    .from("chat_conversations")
+    .insert({
+      tenant_id: tenantId,
+      project_id: settings.project_id,
+      lead_id: leadId,
+      status: "waiting",
+      visitor_token_hash: hashToken(token),
+      visitor_name: name,
+      visitor_phone: phone,
+      visitor_email: emailRaw || null,
+      source_url: String(body.page_url || "").slice(0, 300) || null,
+    })
+    .select("id")
+    .single();
+  if (convoErr) return reply(req, { error: "Could not start the chat. Please try again." }, 500);
+
+  // Not essential: a first line in the transcript.
+  await supabase
+    .from("chat_messages")
+    .insert({ tenant_id: tenantId, conversation_id: convo.id, sender_type: "system", body: `${name} asked to talk to an agent.` })
+    .then(() => {}, () => {});
+
+  return reply(req, {
+    ok: true,
+    conversation_id: convo.id,
+    token,
+    message:
+      settings.no_agent_message ||
+      `Thanks ${name.split(" ")[0]}! We have your details and an agent will get back to you shortly.`,
+  });
+}
