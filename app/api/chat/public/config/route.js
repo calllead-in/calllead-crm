@@ -1,4 +1,4 @@
-import { publicContext, preflight, reply } from "@/lib/chatPublic.server";
+import { publicContext, preflight, reply, exampleQuestions } from "@/lib/chatPublic.server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +11,8 @@ export async function GET(req) {
   const ctx = await publicContext(req, new URL(req.url).searchParams.get("key"));
   if (ctx.error) return ctx.error;
   const s = ctx.settings;
+  const { data: faqs } = await ctx.supabase
+    .from("chat_faqs").select("question").eq("tenant_id", ctx.tenantId).eq("is_active", true).order("sort_order", { ascending: true }).limit(60);
   return reply(req, {
     ok: true,
     bot_name: s.bot_name || "Assistant",
@@ -18,5 +20,6 @@ export async function GET(req) {
     theme_color: s.theme_color || "#2563eb",
     ask_email: s.ask_email !== false,
     no_agent_message: s.no_agent_message || "",
+    starter_questions: exampleQuestions(faqs || [], 4),
   });
 }
