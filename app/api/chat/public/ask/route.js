@@ -1,5 +1,5 @@
 import { publicContext, preflight, reply, rateLimit, clientIp } from "@/lib/chatPublic.server";
-import { matchFaq } from "@/lib/chatFaq";
+import { matchFaq, relatedFaqs } from "@/lib/chatFaq";
 import { smallTalk } from "@/lib/chatSmallTalk";
 import { exampleQuestions } from "@/lib/chatPublic.server";
 
@@ -16,6 +16,8 @@ export async function POST(req) {
   if (ctx.error) return ctx.error;
 
   const message = String(body.message || "").trim().slice(0, 300);
+  // Questions already shown to this visitor, so suggestions keep moving forward instead of repeating.
+  const exclude = (Array.isArray(body.exclude) ? body.exclude : []).slice(-20).map((x) => String(x || "").slice(0, 300));
   if (!message) return reply(req, { error: "Type your question." }, 400);
 
   if (!(await rateLimit(ctx.supabase, `ask:${ctx.tenantId}:${clientIp(req)}`, 30, 60))) {
@@ -33,10 +35,17 @@ export async function POST(req) {
 
   const { match, suggestions } = matchFaq(message, faqs || []);
   if (match) {
-    // After a greeting, also show a few example questions the visitor can tap.
+    // After a greeting show example questions; after any other answer show related ones.
     const greet = smallTalk(message, ctx.settings.bot_name)?.kind === "greeting";
-    const ex = greet ? exampleQuestions(faqs, 4) : [];
-    return reply(req, { ok: true, answer: match.faq.answer, suggestions: ex, prompt: ex.length ? "You can try asking:" : "" });
+    const list = greet
+      ? exampleQuestions(faqs, 4)
+      : relatedFaqs(match.faq, faqs, { limit: 3, exclude: [...exclude, message] });
+    return reply(req, {
+      ok: true,
+      answer: match.faq.answer,
+      suggestions: list,
+      prompt: list.length ? (greet ? "You can try asking:" : "You may also want to know:") : "",
+    });
   }
 
   // Everyday chit-chat (hi, thanks, bye ...) when the company has no FAQ for it.
@@ -47,7 +56,7 @@ export async function POST(req) {
   }
 
   // Nothing matched: offer related questions, or a few examples, so the visitor can pick one.
-  const related = suggestions.map((f) => f.question);
+  const related = suggestions.map((f) => f.question).filter((q) => !exclude.includes(q));
   const list = related.length ? related : exampleQuestions(faqs, 4);
   return reply(req, {
     ok: true,
