@@ -840,3 +840,75 @@ create index if not exists idx_license_expiry_reminder_log_tenant
 alter table public.license_expiry_reminder_log enable row level security;
 -- No policies: only the service role (our API) can read/write.
 
+-- Step 5a: transaction date (see supabase/migrations/20261219_02_transaction_date.sql)
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS transaction_date timestamptz;
+UPDATE public.transactions SET transaction_date = COALESCE(paid_at, created_at) WHERE transaction_date IS NULL;
+
+-- Step 6a: coupons (see supabase/migrations/20261219_03_coupons.sql)
+-- Step 6a: coupons (Super Admin creates them; tenants enter a code on the payment request form).
+
+-- An earlier experiment left these two functions behind. Remove them (any signature), then recreate release_coupon below.
+do $$
+declare r record;
+begin
+  for r in select p.oid::regprocedure as sig from pg_proc p
+           join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname in ('redeem_coupon', 'release_coupon')
+  loop
+    execute 'drop function if exists ' || r.sig || ' cascade';
+  end loop;
+end $$;
+
+create table if not exists public.coupons (
+  id uuid default gen_random_uuid() primary key,
+  code text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.coupons add column if not exists description text;
+alter table public.coupons add column if not exists discount_type text not null default 'percent';   -- percent only for now
+alter table public.coupons add column if not exists value numeric not null default 0;                -- percent off (1-100)
+alter table public.coupons add column if not exists valid_from timestamptz;
+alter table public.coupons add column if not exists valid_till timestamptz;
+alter table public.coupons add column if not exists max_discount_rupees integer;                      -- cap on the discount, null = no cap
+alter table public.coupons add column if not exists max_uses integer;                                 -- null = unlimited
+alter table public.coupons add column if not exists one_per_tenant boolean not null default true;
+alter table public.coupons add column if not exists tenant_id uuid references public.tenants(id) on delete cascade; -- null = any tenant
+alter table public.coupons add column if not exists active boolean not null default true;
+alter table public.coupons add column if not exists created_by uuid;
+create unique index if not exists coupons_code_upper_uidx on public.coupons (upper(code));
+
+create table if not exists public.coupon_redemptions (
+  id uuid default gen_random_uuid() primary key,
+  created_at timestamptz not null default now()
+);
+alter table public.coupon_redemptions add column if not exists coupon_id uuid not null references public.coupons(id) on delete cascade;
+alter table public.coupon_redemptions add column if not exists tenant_id uuid not null references public.tenants(id) on delete cascade;
+alter table public.coupon_redemptions add column if not exists transaction_id uuid references public.transactions(id) on delete set null;
+alter table public.coupon_redemptions add column if not exists code text;
+alter table public.coupon_redemptions add column if not exists discount_paise integer not null default 0;
+alter table public.coupon_redemptions add column if not exists extra_days integer not null default 0;
+alter table public.coupon_redemptions add column if not exists extra_users integer not null default 0;
+alter table public.coupon_redemptions add column if not exists status text not null default 'applied';  -- applied | cancelled
+create index if not exists idx_coupon_redemptions_coupon on public.coupon_redemptions (coupon_id, status);
+create index if not exists idx_coupon_redemptions_tx on public.coupon_redemptions (transaction_id);
+
+alter table public.coupons enable row level security;
+drop policy if exists "super_admin_all_coupons" on public.coupons;
+create policy "super_admin_all_coupons" on public.coupons
+  for all to public
+  using (current_user_role() = 'super_admin'::text)
+  with check (current_user_role() = 'super_admin'::text);
+
+alter table public.coupon_redemptions enable row level security;
+drop policy if exists "super_admin_all_coupon_redemptions" on public.coupon_redemptions;
+create policy "super_admin_all_coupon_redemptions" on public.coupon_redemptions
+  for all to public
+  using (current_user_role() = 'super_admin'::text)
+  with check (current_user_role() = 'super_admin'::text);
+
+-- Called when a payment is declined: gives the coupon use back.
+create or replace function public.release_coupon(p_transaction_id uuid) returns void
+language sql security definer set search_path = public as $$
+  update public.coupon_redemptions set status = 'cancelled'
+  where transaction_id = p_transaction_id and status = 'applied';
+$$;
