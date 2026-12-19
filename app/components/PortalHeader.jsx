@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import HelpGuideModal from "@/app/components/HelpGuideModal";
+import ChatAvailability, { chatGoOffline } from "@/app/components/ChatAvailability";
 
 const ROLE_META = {
   super_admin: { label: "Super Admin", bg: "#ede9fe", color: "#5b21b6", border: "#c4b5fd", icon: "🛡️" },
@@ -65,6 +66,7 @@ export default function PortalHeader({
     try {
       // Must run while the login token still exists, so the server can close
       // this user's session record.
+      await chatGoOffline();
       await onBeforeSignOut?.()?.catch?.(() => {});
       // scope "local": signing out on the phone must NOT revoke the laptop's login (and vice versa).
       await supabase.auth.signOut({ scope: "local" }).catch(() => {});
@@ -102,6 +104,7 @@ export default function PortalHeader({
                   Mobile Online
                 </span>
               )}
+              <ChatAvailability profile={profile} />
               {profile?.email && <span className="s2c-hdr-email">{profile.email}</span>}
             </div>
           </div>
