@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function OPTIONS(req) {
   return preflight(req);
 }
-
+ 
 // Public: while the visitor types, up to 3 matching FAQ questions (questions only, never answers).
 export async function GET(req) {
   const u = new URL(req.url);
