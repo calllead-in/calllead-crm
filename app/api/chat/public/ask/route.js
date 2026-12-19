@@ -1,5 +1,7 @@
 import { publicContext, preflight, reply, rateLimit, clientIp } from "@/lib/chatPublic.server";
 import { matchFaq } from "@/lib/chatFaq";
+import { smallTalk } from "@/lib/chatSmallTalk";
+import { exampleQuestions } from "@/lib/chatPublic.server";
 
 export const dynamic = "force-dynamic";
 
@@ -22,16 +24,35 @@ export async function POST(req) {
 
   const { data: faqs, error } = await ctx.supabase
     .from("chat_faqs")
-    .select("id, question, answer, keywords, is_active")
+    .select("id, question, answer, keywords, is_active, sort_order")
     .eq("tenant_id", ctx.tenantId)
     .eq("is_active", true)
+    .order("sort_order", { ascending: true })
     .limit(500);
   if (error) return reply(req, { error: "Chat is not available." }, 503);
 
   const { match, suggestions } = matchFaq(message, faqs || []);
+  if (match) {
+    // After a greeting, also show a few example questions the visitor can tap.
+    const greet = smallTalk(message, ctx.settings.bot_name)?.kind === "greeting";
+    const ex = greet ? exampleQuestions(faqs, 4) : [];
+    return reply(req, { ok: true, answer: match.faq.answer, suggestions: ex, prompt: ex.length ? "You can try asking:" : "" });
+  }
+
+  // Everyday chit-chat (hi, thanks, bye ...) when the company has no FAQ for it.
+  const talk = smallTalk(message, ctx.settings.bot_name);
+  if (talk) {
+    const ex = talk.prompt || talk.kind === "help" ? exampleQuestions(faqs, 4) : [];
+    return reply(req, { ok: true, answer: talk.answer, suggestions: ex, prompt: ex.length ? talk.prompt || "" : "" });
+  }
+
+  // Nothing matched: offer related questions, or a few examples, so the visitor can pick one.
+  const related = suggestions.map((f) => f.question);
+  const list = related.length ? related : exampleQuestions(faqs, 4);
   return reply(req, {
     ok: true,
-    answer: match ? match.faq.answer : null,
-    suggestions: match ? [] : suggestions.map((f) => f.question),
+    answer: null,
+    suggestions: list,
+    prompt: related.length ? "I could not find an exact answer. Did you mean one of these?" : "I could not find an answer to that. You can ask things like:",
   });
 }
