@@ -1072,6 +1072,15 @@ export default function TransactionSection({
                       </td>
                       <td className="s8-cell-10">
                         {formatINR(amountRupees)}
+                        {tx.metadata?.coupon?.code ? (
+                          <div style={{ marginTop: 4, fontSize: 11, color: "#166534", fontWeight: 600 }}>
+                            Coupon {tx.metadata.coupon.code}: −{formatINR(Number(tx.metadata.coupon.discount_paise || 0) / 100)}
+                            <div style={{ color: "#64748b", fontWeight: 400 }}>
+                              List price {formatINR(Number(tx.metadata.coupon.list_price_paise || 0) / 100)}
+                              {tx.metadata.coupon.capped ? " · max discount" : ""}
+                            </div>
+                          </div>
+                        ) : null}
                       </td>
                       <td className="s8-cell-13">
                         <div>{tx.gateway}</div>
@@ -1385,6 +1394,7 @@ export default function TransactionSection({
             <p className="tx-modal-sub">
               {getTenantLabel(decision.tx, tenants)} · {getTrackingId(decision.tx)} · +{decision.tx.seats_added} users ({decision.tx.duration_days}d) ·{" "}
               {formatINR(Number(decision.tx.amount || 0) / 100)}
+              {decision.tx.metadata?.coupon?.code ? ` (coupon ${decision.tx.metadata.coupon.code}: −${formatINR(Number(decision.tx.metadata.coupon.discount_paise || 0) / 100)})` : ""}
             </p>
 
             {decision.action === "approve" ? (
