@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export async function OPTIONS(req) {
   return preflight(req);
 }
-
+ 
 // Public: the widget polls this every few seconds. Needs the conversation id AND the visitor's private token.
 export async function GET(req) {
   const u = new URL(req.url);
