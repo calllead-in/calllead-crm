@@ -89,6 +89,7 @@
       panel.classList.add("open");
       if (!started) {
         started = true; add(cfg.greeting, "bot");
+        if (!saved.convo && cfg.starter_questions && cfg.starter_questions.length) { add("You can ask things like:", "bot"); chips(cfg.starter_questions); }
         if (saved.convo) { add("Your request was sent. An agent will reply here.", "bot"); watch(); }
       }
       input.focus();
@@ -105,10 +106,9 @@
       http("POST", "/ask", { message: text }).then(function (r) {
         wait.remove();
         if (r.__status === 429) return add(r.error || "Please wait a moment.", "bot");
-        if (r.answer) return add(r.answer, "bot");
-        add("I could not find an answer to that.", "bot");
-        chips(r.suggestions);
-        add("You can talk to one of our agents using the link below.", "bot");
+        if (r.answer) add(r.answer, "bot");
+        if (r.suggestions && r.suggestions.length) { if (r.prompt) add(r.prompt, "bot"); chips(r.suggestions); }
+        if (!r.answer) add("Or tap 'Talk to an agent' below to speak to our team.", "bot");
       }).catch(function () { wait.remove(); add("Something went wrong. Please try again.", "bot"); });
     }
     root.querySelector(".ft").onsubmit = function (e) {
