@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
+import ChatFaqSection from "@/app/components/account-setup/ChatFaqSection";
 
-// Company admin: switch website chat on/off and set how the bot looks. FAQs (Step 2) and the embed code (Step 3) come next.
+// Company admin: switch website chat on/off and set how the bot looks, then manage the FAQs. The embed code comes in Step 3.
 export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
   const token = session?.access_token || "";
   const [state, setState] = useState(null); // { settings, campaign, faq_count }
@@ -86,6 +87,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
   if (loading) return <div className="s8-card-17">Loading chat settings…</div>;
 
   return (
+    <>
     <div className="s8-card-17">
       <h3 className="s8-heading-8">Website Chat</h3>
       <p className="s8-text">
@@ -173,5 +175,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
         </div>
       </form>
     </div>
+    <ChatFaqSection session={session} tenantId={tenantId} onNotify={onNotify} />
+    </>
   );
 }
