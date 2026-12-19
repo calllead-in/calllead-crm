@@ -19,6 +19,7 @@ const TenantsSection = dynamic(() => import("@/app/components/TenantsSection"), 
 const GlobalCampaignDefaultsTab = dynamic(() => import("@/app/components/account-setup/GlobalCampaignDefaultsTab"), { loading: tabLoading });
 const LicenseHistoryTab = dynamic(() => import("@/app/components/account-setup/LicenseHistoryTab"), { loading: tabLoading });
 const CompanyDetailsTab = dynamic(() => import("@/app/components/account-setup/CompanyDetailsTab"), { loading: tabLoading });
+const CouponsTab = dynamic(() => import("@/app/components/account-setup/CouponsTab"), { loading: tabLoading });
 const KycVerificationTab = dynamic(() => import("@/app/components/account-setup/KycVerificationTab"), { loading: tabLoading });
 const GlobalStaffAccessTab = dynamic(() => import("@/app/components/account-setup/GlobalStaffAccessTab"), { loading: tabLoading });
 
@@ -140,6 +141,7 @@ export default function AccountSetupSection({
         { id: "license_history", label: "License History" },
         { id: "payment", label: "Payment" },
         { id: "kyc", label: "KYC" },
+        { id: "coupons", label: "Coupons" },
         { id: "company", label: "Company Details" },
       ];
     }
@@ -1080,6 +1082,10 @@ export default function AccountSetupSection({
           onReloadWorkspace={onReload}
           onNotify={onNotify}
         />
+      )}
+
+      {activeSubTab === "coupons" && isSuperAdmin && (
+        <CouponsTab session={session} isSuperAdmin={isSuperAdmin} onNotify={onNotify} />
       )}
 
       {activeSubTab === "company" && isSuperAdmin && (

@@ -8,9 +8,9 @@ import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
 import {
   DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptPdf, viewReceipt,
 } from "@/lib/billingRecords";
- 
+
 const APPROVER_ROLES = new Set(["super_admin", "billing", "billing_admin"]);
- 
+
 function todayIstYmd() {
   return new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
 }
@@ -1314,7 +1314,7 @@ export default function TransactionSection({
                   id="tx-reject-reason"
                   className="tx-modal-input tx-modal-text"
                   rows={3}
-                  maxLength={500} 
+                  maxLength={500}
                   placeholder="e.g. UTR not found, amount mismatch, proof unclear"
                   value={decisionReason}
                   onChange={(e) => setDecisionReason(e.target.value)}
