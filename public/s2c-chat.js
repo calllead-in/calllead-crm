@@ -77,8 +77,16 @@
     // Forget the saved chat in this browser and show "Talk to an agent" again.
     function resetChat() {
       if (poll) { clearInterval(poll); poll = null; }
-      saved = {}; lastAt = null; persist();
+      saved = {}; lastAt = null; persist(); input.placeholder = PH_BOT;
       againBtn.className = "again"; agentBtn.style.display = "";
+    }
+    var PH_BOT = "Type your question...", PH_AGENT = "Type a message to the agent...";
+    function sendToAgent(text) {
+      hideSug(); add(text, "me");
+      http("POST", "/send", { id: saved.convo, token: saved.token, message: text }).then(function (r) {
+        if (r.__status === 404 || r.__status === 409) { resetChat(); add("This chat has ended.", "bot"); return; }
+        if (!r.ok) add(r.error || "Message not sent. Please try again.", "bot");
+      }).catch(function () { add("Message not sent. Please try again.", "bot"); });
     }
     againBtn.onclick = function () { resetChat(); add("OK. Tap 'Talk to an agent' to send a new request.", "bot"); };
     function add(text, who) {
@@ -130,7 +138,7 @@
     input.addEventListener("input", function () {
       clearTimeout(sugTimer);
       var q = input.value.trim();
-      if (q.length < 2) { hideSug(); return; }
+      if (q.length < 2 || saved.convo) { hideSug(); return; }
       var mine = ++sugSeq;
       sugTimer = setTimeout(function () {
         http("GET", "/suggest?key=" + encodeURIComponent(key) + "&q=" + encodeURIComponent(q)).then(function (r) {
@@ -149,7 +157,7 @@
     root.querySelector(".ft").onsubmit = function (e) {
       e.preventDefault();
       var t = input.value.trim(); if (!t) return;
-      input.value = ""; ask(t);
+      input.value = ""; if (saved.convo) sendToAgent(t); else ask(t);
     };
 
     agentBtn.onclick = function () {
@@ -178,7 +186,7 @@
     // Checks for agent replies every 3 seconds once a request has been sent.
     function watch() {
       if (poll || !saved.convo) return;
-      agentBtn.style.display = "none"; againBtn.className = "again on";
+      agentBtn.style.display = "none"; againBtn.className = "again on"; input.placeholder = PH_AGENT;
       poll = setInterval(function () {
         http("GET", "/status?key=" + encodeURIComponent(key) + "&id=" + saved.convo + "&token=" + saved.token + (lastAt ? "&after=" + encodeURIComponent(lastAt) : "")).then(function (r) {
           if (r.__status === 404) { resetChat(); return; }
