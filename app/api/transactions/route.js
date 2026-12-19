@@ -519,6 +519,13 @@ export async function POST(req) {
     const finalSeats = couponEffect ? couponEffect.seats_total : seatsAdded;
     const finalDays = couponEffect ? couponEffect.duration_days_total : durationDays;
     const finalAmountPaise = couponEffect ? couponEffect.total_payable_paise : quote.total_payable_paise;
+    // Start date the customer wants (renewal: the day after the running license ends). Never in the past.
+    const todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+    let requestedStartDate = String(body.start_date || "").trim();
+    if (requestedStartDate && !/^\d{4}-\d{2}-\d{2}$/.test(requestedStartDate)) {
+      return NextResponse.json({ error: "License start date must be a valid date." }, { status: 400 });
+    }
+    if (requestedStartDate && requestedStartDate < todayIst) requestedStartDate = todayIst;
     const paymentMethod = String(body.payment_method || body.gateway || "bank_transfer")
       .trim()
       .toLowerCase();
@@ -573,6 +580,7 @@ export async function POST(req) {
       proof_name: proofName || null,
       proof_type: proofType || null,
       months: effectiveMonths,
+      requested_start_date: requestedStartDate || null,
       ...(coupon
         ? {
             coupon: {
@@ -753,6 +761,17 @@ export async function PATCH(req) {
       }
       const todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
       licenseStart = raw === todayIst ? new Date() : picked;
+      // If the running license ends within 24h before the chosen date, start exactly when it ends (no gap).
+      try {
+        const { data: runs } = await supabase
+          .from("license_periods").select("ends_at").eq("tenant_id", tx.tenant_id).gt("ends_at", new Date().toISOString());
+        const lastEnd = Math.max(0, ...(runs || []).map((r) => new Date(r.ends_at).getTime() || 0));
+        if (lastEnd && licenseStart.getTime() > lastEnd && licenseStart.getTime() - lastEnd < 24 * 3600000) {
+          licenseStart = new Date(lastEnd);
+        }
+      } catch {
+        // keep the chosen date
+      }
     }
 
     if (action === "reject") {
