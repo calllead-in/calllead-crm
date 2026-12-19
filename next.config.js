@@ -13,6 +13,14 @@ const nextConfig = {
         ],
       },
       {
+        // Chat widget: tenants load this script from their own websites.
+        source: "/s2c-chat.js",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Cache-Control", value: "public, max-age=300, must-revalidate" },
+        ],
+      },
+      {
         source: "/downloads/version.json",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
