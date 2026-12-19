@@ -132,7 +132,7 @@
         var err = f.querySelector(".err"), sub = f.querySelector("button");
         err.textContent = ""; sub.disabled = true;
         http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), website: v("website"), page_url: location.href }).then(function (r) {
-          if (!r.ok) { sub.disabled = false; err.textContent = r.error || "Could not send. Please try again."; return; }
+          if (!r.ok) { sub.disabled = false; err.textContent = (r.error || "Could not send. Please try again.") + (r.detail ? " [" + r.detail + "]" : ""); return; }
           f.remove(); add(r.message, "bot");
           saved.convo = r.conversation_id; saved.token = r.token; saved.after = null; persist(); watch();
         }).catch(function () { sub.disabled = false; err.textContent = "Network problem. Please try again."; });
