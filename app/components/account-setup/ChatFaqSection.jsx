@@ -149,6 +149,10 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
             <input type="file" accept=".csv,text/csv" onChange={pickFile} style={{ display: "none" }} />
           </label>
           <button type="button" className="rpt-btn-white" onClick={downloadSample}>Download sample file</button>
+          <button type="button" className="rpt-btn-white" disabled={busy}
+            onClick={() => run("POST", { body: { starter: true } }, (d) => `${d?.added || 0} starter FAQ(s) added.`)}>
+            Add starter FAQs
+          </button>
         </div>
       </form>
 
