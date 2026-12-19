@@ -3,7 +3,6 @@ import crypto from "crypto";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { seedNewCampaignDefaults } from "@/app/api/call-config/route";
 import { recordAdminActivity } from "@/lib/activityTracker";
-import { STARTER_FAQS } from "@/lib/chatFaq";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +15,21 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 function friendly(error) {
   const m = String(error?.message || "");
+  if (/reply_timeout_seconds|max_open_chats|eligible_roles/.test(m)) return "Run supabase/migrations/20261222_01_chat_agents.sql in Supabase first.";
   if (/does not exist|schema cache/i.test(m)) return "Run supabase/migrations/20261220_01_chat_foundation.sql in Supabase first.";
   return m || "Request failed.";
+}
+
+const clampInt = (v, lo, hi, dflt) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt;
+};
+const CHAT_ROLES = ["agent", "team_leader", "team_lead", "supervisor", "manager"];
+function cleanRoles(list) {
+  const set = new Set((Array.isArray(list) ? list : []).map(norm).filter((r) => CHAT_ROLES.includes(r)));
+  if (set.has("team_leader") || set.has("team_lead")) { set.add("team_leader"); set.add("team_lead"); }
+  if (!set.size) set.add("agent");
+  return [...set];
 }
 
 function cleanDomains(list) {
@@ -122,6 +134,9 @@ export async function PATCH(req) {
   }
   if (body.allowed_domains !== undefined) row.allowed_domains = cleanDomains(body.allowed_domains);
   if (body.ask_email !== undefined) row.ask_email = Boolean(body.ask_email);
+  if (body.reply_timeout_seconds !== undefined) row.reply_timeout_seconds = clampInt(body.reply_timeout_seconds, 15, 600, 60);
+  if (body.max_open_chats !== undefined) row.max_open_chats = clampInt(body.max_open_chats, 1, 20, 3);
+  if (body.eligible_roles !== undefined) row.eligible_roles = cleanRoles(body.eligible_roles);
 
   const turningOn = body.enabled === true && !current?.enabled;
   if (body.enabled !== undefined) row.enabled = Boolean(body.enabled);
@@ -134,18 +149,6 @@ export async function PATCH(req) {
 
   const { error } = await supabase.from("chat_settings").upsert(row, { onConflict: "tenant_id" });
   if (error) return NextResponse.json({ error: friendly(error) }, { status: 400 });
-
-  // First time chat is switched on and there are no FAQs yet: start with the ready-made greetings and common questions.
-  if (body.enabled === true) {
-    try {
-      const { count } = await supabase.from("chat_faqs").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId);
-      if (!count) {
-        await supabase.from("chat_faqs").insert(STARTER_FAQS.map((f, i) => ({ ...f, tenant_id: tenantId, sort_order: i + 1, is_active: true })));
-      }
-    } catch {
-      // not essential; the admin can use "Add starter FAQs"
-    }
-  }
 
   if (body.enabled !== undefined && (turningOn || (body.enabled === false && current?.enabled))) {
     await recordAdminActivity({
