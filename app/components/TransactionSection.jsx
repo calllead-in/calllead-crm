@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { DURATION_OPTIONS, computeLicenseQuote as computeQuote, formatINR } from "@/lib/pricing";
+import { analyzeExpiry } from "@/lib/licenseRenewal";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
 import {
@@ -78,6 +79,11 @@ export default function TransactionSection({
   const [usersCount, setUsersCount] = useState("1");
   const [durationMonths, setDurationMonths] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
+  const [startDate, setStartDate] = useState(todayIstYmd());
+  const [couponInput, setCouponInput] = useState("");
+  const [couponInfo, setCouponInfo] = useState(null); // { code, label, effect }
+  const [couponMsg, setCouponMsg] = useState("");
+  const [couponBusy, setCouponBusy] = useState(false);
   const [referenceNote, setReferenceNote] = useState("");
   const [panNumber, setPanNumber] = useState("");
   const [gstin, setGstin] = useState("");
@@ -126,6 +132,52 @@ export default function TransactionSection({
     [usersCount, durationMonths]
   );
 
+  // Renewal: default users, months and start date come from the license that is about to expire.
+  const expiry = useMemo(() => analyzeExpiry(licenseHistory || [], Date.now()), [licenseHistory]);
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (prefilled || hasGlobalView || !expiry) return;
+    setUsersCount(String(expiry.shortfall));
+    setDurationMonths(expiry.months);
+    setStartDate(expiry.startDate);
+    setPrefilled(true);
+  }, [expiry, prefilled, hasGlobalView]);
+
+  const minStartDate = todayIstYmd();
+  const payable = couponInfo?.effect ? couponInfo.effect.total_payable_paise / 100 : quote.totalAmount;
+  const appliedCode = couponInfo?.code || "";
+
+  async function checkCouponCode(code, silent = false) {
+    const clean = String(code || "").trim();
+    if (!clean) {
+      setCouponInfo(null);
+      if (!silent) setCouponMsg("Enter a coupon code.");
+      return;
+    }
+    setCouponBusy(true);
+    const res = await safeJsonFetch("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` },
+      body: JSON.stringify({ code: clean, seats_added: quote.users, months: quote.months }),
+    });
+    setCouponBusy(false);
+    if (res.ok && res.data?.ok) {
+      setCouponInfo({ code: res.data.coupon.code, label: res.data.coupon.label, effect: res.data.effect });
+      setCouponMsg("");
+    } else {
+      setCouponInfo(null);
+      setCouponMsg(res.data?.error || "Could not check the coupon.");
+    }
+  }
+
+  // Users or months changed: recompute the discount (the cap applies to the new amount).
+  useEffect(() => {
+    if (!appliedCode) return undefined;
+    const t = setTimeout(() => checkCouponCode(appliedCode, true), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote.users, quote.months]);
+
   // Bank / UPI details and the QR come from the server after login (they are not in the page code).
   const [payInfo, setPayInfo] = useState(null);
   const [payInfoError, setPayInfoError] = useState("");
@@ -135,7 +187,7 @@ export default function TransactionSection({
     let cancelled = false;
     const timer = setTimeout(async () => {
       const res = await safeJsonFetch(
-        `/api/billing/pay-info?users=${quote.users}&months=${quote.months}`,
+        `/api/billing/pay-info?users=${quote.users}&months=${quote.months}${appliedCode ? `&coupon=${encodeURIComponent(appliedCode)}` : ""}`,
         { cache: "no-store", headers: { Authorization: `Bearer ${accessToken}` } }
       );
       if (cancelled) return;
@@ -150,7 +202,7 @@ export default function TransactionSection({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [hasGlobalView, accessToken, quote.users, quote.months]);
+  }, [hasGlobalView, accessToken, quote.users, quote.months, appliedCode, couponInfo?.effect?.total_payable_paise]);
 
   const tenantOptions = useMemo(() => {
     const map = new Map();
@@ -340,8 +392,10 @@ export default function TransactionSection({
           seats_added: quote.users,
           months: quote.months,
           duration_days: quote.durationDays,
-          amount_rupees: quote.totalAmount,
+          amount_rupees: payable,
           currency: "INR",
+          start_date: startDate || minStartDate,
+          coupon_code: appliedCode,
           payment_method: paymentMethod,
           reference_note: referenceNote.trim(),
           pan_number: panNumber.trim().toUpperCase(),
@@ -363,13 +417,15 @@ export default function TransactionSection({
 
       const createdId = getTrackingId(res.data?.transaction);
       setReferenceNote("");
+      setCouponInput("");
+      setCouponInfo(null);
       setProofFile(null);
       setUploadedProof(null);
       onNotify?.(
         `Payment submitted (${createdId || "ID pending"} · ${quote.users} users · ${
           quote.months
         } mo · ${formatINR(
-          quote.totalAmount
+          payable
         )}). Seats are NOT added yet — awaiting approval.`
       );
       await loadTransactions();
@@ -386,7 +442,8 @@ export default function TransactionSection({
   function openDecision(tx, action) {
     setErrorMsg("");
     setDecisionReason("");
-    setDecisionDate(todayIstYmd());
+    const asked = tx?.metadata?.requested_start_date;
+    setDecisionDate(asked && asked >= todayIstYmd() ? asked : todayIstYmd());
     setDecisionMode(tx?.renewal_base_ends_at ? "renewal" : "date");
     setDecision({ tx, action });
   }
@@ -577,11 +634,12 @@ export default function TransactionSection({
             {payInfo?.upi ? (
               <>
                 <div className="s8-text-21">
-                  Amount for {quote.users} user(s) × {quote.months} month(s): <strong>{formatINR(quote.totalAmount)}</strong>
+                  Amount for {quote.users} user(s) × {quote.months} month(s): <strong>{formatINR(payable)}</strong>
+                  {appliedCode ? <span style={{ color: "#166534" }}> (after coupon {appliedCode})</span> : null}
                 </div>
                 {payInfo.upi.qr_svg ? (
                   <img
-                    alt={`UPI QR for ${formatINR(quote.totalAmount)}`}
+                    alt={`UPI QR for ${formatINR(payable)}`}
                     width={200}
                     height={200}
                     style={{ background: "#fff", padding: 6, borderRadius: 8, border: "1px solid #e2e8f0" }}
@@ -692,6 +750,60 @@ export default function TransactionSection({
               </label>
 
               <label className="s8-label-3">
+                License start date
+                <input
+                  type="date"
+                  min={minStartDate}
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value || minStartDate)}
+                  required
+                  className="s8-control-19"
+                />
+                {expiry && startDate === expiry.startDate ? (
+                  <span className="s8-text-27">Renewal: starts the day after your current license ends.</span>
+                ) : null}
+              </label>
+
+              <label className="s8-label-3">
+                Coupon code (optional)
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    placeholder="Enter coupon"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    className="s8-control-19"
+                    style={{ flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    disabled={couponBusy}
+                    onClick={() => checkCouponCode(couponInput)}
+                    className="rpt-btn-white"
+                  >
+                    {couponBusy ? "Checking..." : "Apply"}
+                  </button>
+                  {couponInfo ? (
+                    <button
+                      type="button"
+                      className="rpt-btn-white"
+                      onClick={() => { setCouponInfo(null); setCouponInput(""); setCouponMsg(""); }}
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                </div>
+                {couponMsg ? <span className="s8-text-25">{couponMsg}</span> : null}
+                {couponInfo ? (
+                  <span className="s8-text-24">
+                    {couponInfo.label} applied: −{formatINR(couponInfo.effect.discount_paise / 100)}
+                    {couponInfo.effect.capped ? " (maximum discount reached)" : ""}
+                  </span>
+                ) : null}
+              </label>
+
+              <label className="s8-label-3">
                 Payment Mode
                 <select
                   value={paymentMethod}
@@ -776,7 +888,12 @@ export default function TransactionSection({
                   ({formatINR(quote.perUserTotal)} / user for {quote.months} mo)
                 </div>
                 <div className="s8-text-26">
-                  Calculated Amount: {formatINR(quote.totalAmount)}{" "}
+                  {couponInfo ? (
+                    <>
+                      List price: <s>{formatINR(quote.totalAmount)}</s> · Discount: −{formatINR(couponInfo.effect.discount_paise / 100)} ·{" "}
+                    </>
+                  ) : null}
+                  {couponInfo ? "Amount to pay" : "Calculated Amount"}: {formatINR(payable)}{" "}
                   <span className="s8-text-27">
                     (No GST collected currently)
                   </span>
@@ -1008,6 +1125,12 @@ export default function TransactionSection({
                         >
                           {isPending ? "pending approval" : tx.status}
                         </span>
+                        {tx.status === "rejected" && tx.rejection_reason ? (
+                          <div style={{ marginTop: 6, fontSize: 12, color: "#991b1b", maxWidth: 260, whiteSpace: "normal" }}>
+                            <strong>Reason:</strong> {tx.rejection_reason}
+                            {tx.rejected_by_display ? <div style={{ color: "#64748b" }}>Declined by {tx.rejected_by_display}</div> : null}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="s8-cell-7">
                         <div className="s8-row-12">
@@ -1266,6 +1389,11 @@ export default function TransactionSection({
 
             {decision.action === "approve" ? (
               <>
+                {decision.tx.metadata?.requested_start_date ? (
+                  <p className="tx-modal-sub" style={{ fontWeight: 600 }}>
+                    Customer requested start date: {endDateLabel(decision.tx.metadata.requested_start_date, 0)}
+                  </p>
+                ) : null}
                 {decision.tx.renewal_base_ends_at ? (
                   <div className="tx-modal-opts">
                     <label className="tx-modal-opt">
