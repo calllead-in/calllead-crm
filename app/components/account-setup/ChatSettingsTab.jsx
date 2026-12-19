@@ -21,6 +21,76 @@ function CopyBox({ label, text, onNotify }) {
   );
 }
 
+const ROLE_CHOICES = [
+  { label: "Agents", roles: ["agent"] },
+  { label: "Team leaders", roles: ["team_leader", "team_lead"] },
+  { label: "Supervisors", roles: ["supervisor"] },
+  { label: "Managers", roles: ["manager"] },
+];
+
+// Who is in the chat campaign and who can receive a chat right now. Refreshes every 15 seconds.
+function AgentsLive({ token, tenantId }) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    if (!token) return undefined;
+    let off = false;
+    const load = async () => {
+      const res = await safeJsonFetch(`/api/chat/agents${tenantId ? `?tenant_id=${tenantId}` : ""}`, {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!off && res.ok) setData(res.data);
+    };
+    load();
+    const t = setInterval(load, 15000);
+    return () => {
+      off = true;
+      clearInterval(t);
+    };
+  }, [token, tenantId]);
+
+  const agents = data?.agents || [];
+  const free = agents.filter((a) => a.available_now).length;
+  return (
+    <div className="s8-card-17">
+      <h3 className="s8-heading-8">Agents for chat</h3>
+      <p className="s8-text">
+        {agents.length
+          ? `${free} of ${agents.length} available now. A new chat goes to the available agent with the fewest open chats.`
+          : "No agents yet. Add your agents to the Website Chat campaign (Campaigns → Website Chat → Members). They then see an “Available for chat” switch at the top of their portal."}
+      </p>
+      {agents.length > 0 && (
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <thead>
+              <tr style={{ textAlign: "left", color: "#475569" }}>
+                <th style={{ padding: "6px 8px" }}>Agent</th>
+                <th style={{ padding: "6px 8px" }}>Role</th>
+                <th style={{ padding: "6px 8px" }}>Signed in</th>
+                <th style={{ padding: "6px 8px" }}>Chat</th>
+                <th style={{ padding: "6px 8px" }}>Open chats</th>
+              </tr>
+            </thead>
+            <tbody>
+              {agents.map((a) => (
+                <tr key={a.id} style={{ borderTop: "1px solid #e2e8f0" }}>
+                  <td style={{ padding: "6px 8px" }}>{a.name}</td>
+                  <td style={{ padding: "6px 8px" }}>{String(a.role || "").replace(/_/g, " ")}</td>
+                  <td style={{ padding: "6px 8px" }}>{a.logged_in ? "Yes" : "No"}</td>
+                  <td style={{ padding: "6px 8px", color: a.available_now ? "#166534" : "#64748b", fontWeight: 600 }}>
+                    {a.available_now ? "Available" : "Off"}
+                  </td>
+                  <td style={{ padding: "6px 8px" }}>{a.open_chats}{data?.max_open_chats ? ` / ${data.max_open_chats}` : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Company admin: switch website chat on/off and set how the bot looks, then manage the FAQs. Also shows the code to add the chat to a website.
 export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
   const token = session?.access_token || "";
@@ -32,6 +102,9 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
     allowed_domains: "",
     ask_email: true,
     no_agent_message: "",
+    reply_timeout_seconds: 60,
+    max_open_chats: 3,
+    eligible_roles: ["agent", "team_leader", "team_lead", "supervisor"],
   });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -59,6 +132,9 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
         allowed_domains: (s.allowed_domains || []).join("\n"),
         ask_email: s.ask_email !== false,
         no_agent_message: s.no_agent_message || "",
+        reply_timeout_seconds: s.reply_timeout_seconds ?? 60,
+        max_open_chats: s.max_open_chats ?? 3,
+        eligible_roles: s.eligible_roles?.length ? s.eligible_roles : ["agent", "team_leader", "team_lead", "supervisor"],
       });
     }
   }, []);
@@ -186,6 +262,48 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
           <input type="checkbox" checked={form.ask_email} disabled={busy} onChange={(e) => set("ask_email", e.target.checked)} />
           Ask the visitor for an email address (name and phone are always asked)
         </label>
+        <div className="cp-wide" style={{ borderTop: "1px solid #e2e8f0", paddingTop: 10 }}>
+          <strong>Who receives chats</strong>
+          <div className="s8-text" style={{ margin: "2px 0 0" }}>
+            A new chat goes to an agent who is signed in, switched “Available for chat”, a member of the Website Chat campaign and below the chat limit.
+          </div>
+        </div>
+        <label className="cp-field">
+          Most chats at the same time, per agent
+          <input className="s8-control-22" type="number" min={1} max={20} value={form.max_open_chats} disabled={busy}
+            onChange={(e) => set("max_open_chats", e.target.value)} />
+        </label>
+        <label className="cp-field">
+          Agent must reply within (seconds)
+          <input className="s8-control-22" type="number" min={15} max={600} value={form.reply_timeout_seconds} disabled={busy}
+            onChange={(e) => set("reply_timeout_seconds", e.target.value)} />
+        </label>
+        <div className="cp-field cp-wide">
+          Roles that can take chats
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 4 }}>
+            {ROLE_CHOICES.map((c) => {
+              const checked = c.roles.every((r) => form.eligible_roles.includes(r));
+              return (
+                <label key={c.label} className="cp-check" style={{ margin: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={busy}
+                    onChange={(e) =>
+                      set(
+                        "eligible_roles",
+                        e.target.checked
+                          ? [...new Set([...form.eligible_roles, ...c.roles])]
+                          : form.eligible_roles.filter((r) => !c.roles.includes(r))
+                      )
+                    }
+                  />
+                  {c.label}
+                </label>
+              );
+            })}
+          </div>
+        </div>
         <div className="cp-wide">
           <button type="submit" disabled={busy} className="s8-btn-35">
             {busy ? "Saving…" : "Save chat settings"}
@@ -193,6 +311,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
         </div>
       </form>
     </div>
+    {enabled && <AgentsLive token={token} tenantId={tenantId} />}
     {state?.settings?.public_key && (
       <div className="s8-card-17">
         <h3 className="s8-heading-8">Add the chat to your website</h3>
