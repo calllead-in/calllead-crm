@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireChatAdmin } from "@/lib/chatAuth.server";
-import { FAQ_LIMITS, normalizeText } from "@/lib/chatFaq";
+import { FAQ_LIMITS, normalizeText, STARTER_FAQS } from "@/lib/chatFaq";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +34,12 @@ export async function GET(req) {
 
 // One FAQ: { question, answer, keywords }.  Many (file upload): { items: [...], mode: "add" | "replace" }.
 export async function POST(req) {
-  const body = await req.json().catch(() => ({}));
+  let body = await req.json().catch(() => ({}));
   const a = await requireChatAdmin(req, body.tenant_id);
   if (a.error) return a.error;
   const { supabase, tenantId } = a;
+  // "Add starter FAQs": ready-made greetings and common questions, duplicates skipped.
+  if (body.starter === true) body = { tenant_id: body.tenant_id, items: STARTER_FAQS, mode: "add" };
 
   const incoming = Array.isArray(body.items) ? body.items.slice(0, FAQ_LIMITS.perImport) : [body];
   const items = incoming.map(clean).filter((i) => i.question && i.answer);
