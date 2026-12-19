@@ -39,7 +39,7 @@ export async function GET(req) {
       return NextResponse.json(
         {
           allowed: false,
-          error: `No active seat license available for your tenant (${activeSeats} active seat(s) right now). Contact your Tenant Admin.`,
+          error: `Your company's license allows ${activeSeats} user(s) and all seats are in use. Please contact your administrator.`,
         },
         { status: 403 }
       );
