@@ -1,4 +1,5 @@
 "use client";
+import { analyzeExpiry } from "@/lib/licenseRenewal";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { safeJsonFetch } from "@/lib/crmHelpers";
@@ -1025,38 +1026,13 @@ export default function HomePage() {
 
   const expiringLicenseAlert = useMemo(() => {
     if (profile?.role !== "tenant_admin" || dismissedExpiryAlert) return null;
-    const now = Date.now();
-    const dayMs = 1000 * 60 * 60 * 24;
-
-    const activePeriods = (tenantLicenseHistory || []).filter((lp) => {
-      if (!lp?.ends_at) return false;
-      const endMs = new Date(lp.ends_at).getTime();
-      if (Number.isNaN(endMs)) return false;
-      const startMs = lp?.starts_at ? new Date(lp.starts_at).getTime() : 0;
-      return endMs > now && (!startMs || startMs <= now);
-    });
-
-    if (activePeriods.length === 0) return null;
-
-    let minDaysLeft = Infinity;
-    for (const lp of activePeriods) {
-      const daysLeft = Math.ceil(
-        (new Date(lp.ends_at).getTime() - now) / dayMs
-      );
-      if (daysLeft < minDaysLeft) {
-        minDaysLeft = daysLeft;
-      }
-    }
-
-    if (minDaysLeft >= 1 && minDaysLeft <= 5) {
-      return {
-        daysLeft: minDaysLeft,
-        label: `${minDaysLeft} ${minDaysLeft === 1 ? "day" : "days"} left`,
-      };
-    }
-
-    return null;
-  }, [profile?.role, tenantLicenseHistory, dismissedExpiryAlert]);
+    // Null when a same-or-bigger renewal / upcoming license already covers the expiry.
+    const info = analyzeExpiry(tenantLicenseHistory || [], Date.now());
+    if (!info) return null;
+    const used = Number(licenseInfo?.used || 0);
+    const extraUsers = Math.max(0, used - info.seatsAfter);
+    return { ...info, used, extraUsers };
+  }, [profile?.role, tenantLicenseHistory, dismissedExpiryAlert, licenseInfo?.used]);
 
   const patchLocalLeads = useCallback((ids = [], patch = {}) => {
     const idSet = new Set((ids || []).map(String));
@@ -2317,7 +2293,17 @@ export default function HomePage() {
         >
           <span>
             ⚠️ License Expiring Soon: <strong>{expiringLicenseAlert.label}</strong>{" "}
-            remaining on your license. Renew now to avoid interruption.
+            {expiringLicenseAlert.seatsAfter > 0 ? (
+              <>
+                — your license drops from {expiringLicenseAlert.seatsBefore} to{" "}
+                {expiringLicenseAlert.seatsAfter} user(s) after the current period ends.{" "}
+                {expiringLicenseAlert.extraUsers > 0
+                  ? `You have ${expiringLicenseAlert.used} active users: please reduce or delete ${expiringLicenseAlert.extraUsers} user(s), or renew / add users.`
+                  : "Renew or add users to keep the same strength."}
+              </>
+            ) : (
+              "remaining on your license. Renew now to avoid interruption."
+            )}
           </span>
 
           <div style={{ display: "flex", gap: 8 }}>
