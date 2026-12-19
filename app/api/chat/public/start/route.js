@@ -1,5 +1,6 @@
 import { publicContext, preflight, reply, rateLimit, clientIp, newVisitorToken, hashToken } from "@/lib/chatPublic.server";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
+import { assignConversation } from "@/lib/chatRouting.server";
 
 export const dynamic = "force-dynamic";
 
@@ -114,7 +115,7 @@ export async function POST(req) {
   const tokenHash = hashToken(token);
   const { data: convo, error: convoErr } = await insertConversation(supabase, {
     tenant_id: tenantId,
-    project_id: settings.project_id, 
+    project_id: settings.project_id,
     lead_id: leadId,
     status: "waiting",
     visitor_token_hash: tokenHash,
@@ -124,24 +125,40 @@ export async function POST(req) {
     visitor_phone: phone,
     visitor_email: emailRaw || null,
     source_url: String(body.page_url || "").slice(0, 300) || null,
+    page_url: String(body.page_url || "").slice(0, 300) || null,
+    started_at: new Date().toISOString(),
+    transfer_count: 0,
   });
   if (convoErr) {
     console.error("chat start: conversation insert failed:", convoErr.message);
     return reply(req, { error: "Could not start the chat. Please try again.", detail: String(convoErr.message || "").slice(0, 200) }, 500);
   }
 
-  // Not essential: a first line in the transcript.
+  // Pick an available agent (fewest open chats first). If nobody is free the chat stays "waiting" and the lead is kept.
+  let agent = null;
+  try {
+    agent = (await assignConversation(supabase, { tenantId, projectId: settings.project_id, conversationId: convo.id })).agent;
+  } catch (e) {
+    console.error("chat start: assignment failed:", e?.message || e);
+  }
+
+  // Not essential: first lines of the transcript.
   await supabase
     .from("chat_messages")
-    .insert({ tenant_id: tenantId, conversation_id: convo.id, sender_type: "system", body: `${name} asked to talk to an agent.` })
+    .insert([
+      { tenant_id: tenantId, conversation_id: convo.id, sender_type: "system", body: `${name} asked to talk to an agent.` },
+      ...(agent ? [{ tenant_id: tenantId, conversation_id: convo.id, sender_type: "system", body: `Assigned to ${agent.name}.` }] : []),
+    ])
     .then(() => {}, () => {});
 
+  const first = name.split(" ")[0];
   return reply(req, {
     ok: true,
     conversation_id: convo.id,
     token,
-    message:
-      settings.no_agent_message ||
-      `Thanks ${name.split(" ")[0]}! We have your details and an agent will get back to you shortly.`,
+    agent_assigned: Boolean(agent),
+    message: agent
+      ? `Thanks ${first}! ${agent.name.split(" ")[0]} from our team will reply here shortly.`
+      : settings.no_agent_message || `Thanks ${first}! We have your details and an agent will get back to you shortly.`,
   });
 }
