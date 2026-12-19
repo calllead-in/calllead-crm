@@ -20,8 +20,8 @@ export async function GET(req) {
   if (!(await rateLimit(supabase, `status:${id}`, 40, 60))) return reply(req, { error: "Slow down." }, 429);
 
   const { data: convo } = await supabase
-    .from("chat_conversations").select("id, status, visitor_token_hash").eq("id", id).eq("tenant_id", tenantId).maybeSingle();
-  if (!convo || !sameHash(convo.visitor_token_hash, hashToken(token))) return reply(req, { error: "Chat not found." }, 404);
+    .from("chat_conversations").select("*").eq("id", id).eq("tenant_id", tenantId).maybeSingle();
+  if (!convo || !(sameHash(convo.visitor_token_hash, hashToken(token)) || sameHash(convo.visitor_token, hashToken(token)))) return reply(req, { error: "Chat not found." }, 404);
 
   const after = u.searchParams.get("after");
   let q = supabase
