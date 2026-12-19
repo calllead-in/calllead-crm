@@ -34,6 +34,21 @@ async function insertLead(supabase, payload) {
   return res;
 }
 
+// Saves the conversation. Columns this database does not have are dropped and the insert is retried.
+const REQUIRED_CONVO_COLUMNS = new Set(["tenant_id", "status"]);
+async function insertConversation(supabase, payload) {
+  let row = payload;
+  let res = await supabase.from("chat_conversations").insert(row).select("id").single();
+  for (let i = 0; i < 12 && res.error; i += 1) {
+    const col = rejectedColumn(res.error);
+    if (!col || REQUIRED_CONVO_COLUMNS.has(col) || !(col in row)) break;
+    row = { ...row };
+    delete row[col];
+    res = await supabase.from("chat_conversations").insert(row).select("id").single();
+  }
+  return res;
+}
+
 // Public: visitor chose "Talk to agent". Creates (or reuses) the lead in the chat campaign and opens a conversation.
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
@@ -96,21 +111,20 @@ export async function POST(req) {
   }
 
   const token = newVisitorToken();
-  const { data: convo, error: convoErr } = await supabase
-    .from("chat_conversations")
-    .insert({
-      tenant_id: tenantId,
-      project_id: settings.project_id,
-      lead_id: leadId,
-      status: "waiting",
-      visitor_token_hash: hashToken(token),
-      visitor_name: name,
-      visitor_phone: phone,
-      visitor_email: emailRaw || null,
-      source_url: String(body.page_url || "").slice(0, 300) || null,
-    })
-    .select("id")
-    .single();
+  const tokenHash = hashToken(token);
+  const { data: convo, error: convoErr } = await insertConversation(supabase, {
+    tenant_id: tenantId,
+    project_id: settings.project_id,
+    lead_id: leadId,
+    status: "waiting",
+    visitor_token_hash: tokenHash,
+    // Older chat tables also have a required "visitor_token" column. It holds the hash, never the visitor's real token.
+    visitor_token: tokenHash,
+    visitor_name: name,
+    visitor_phone: phone,
+    visitor_email: emailRaw || null,
+    source_url: String(body.page_url || "").slice(0, 300) || null,
+  });
   if (convoErr) {
     console.error("chat start: conversation insert failed:", convoErr.message);
     return reply(req, { error: "Could not start the chat. Please try again.", detail: String(convoErr.message || "").slice(0, 200) }, 500);
