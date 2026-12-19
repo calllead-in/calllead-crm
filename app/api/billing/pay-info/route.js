@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { computeLicenseQuote } from "@/lib/pricing";
 import { getPaymentDestinations, buildUpiLink } from "@/lib/paymentDestinations.server";
+import { checkCoupon } from "@/lib/coupons";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +29,23 @@ export async function GET(req) {
     const months = Math.min(60, Math.max(1, Math.floor(Number(sp.get("months")) || 1)));
     const quote = computeLicenseQuote(users, months);
 
+    // Optional coupon: the QR / UPI link then carries only the amount left to pay.
+    let payAmount = quote.totalAmount;
+    const couponCode = String(sp.get("coupon") || "").trim();
+    if (couponCode && caller.profile.tenant_id) {
+      const cc = await checkCoupon(supabase, {
+        code: couponCode,
+        tenantId: caller.profile.tenant_id,
+        quote: { seats: quote.users, duration_days: quote.durationDays, subtotal_paise: Math.round(quote.totalAmount * 100) },
+      });
+      if (!cc.error) payAmount = cc.effect.total_payable_paise / 100;
+    }
+
     const dest = getPaymentDestinations();
     const upiLink = buildUpiLink({
       upiId: dest.upi.upiId,
       payeeName: dest.upi.payeeName,
-      amount: quote.totalAmount,
+      amount: payAmount,
       note: `S2C ${quote.users} users ${quote.months}m`,
     });
     let qrSvg = "";
@@ -45,6 +58,7 @@ export async function GET(req) {
     return NextResponse.json({
       ok: true,
       quote,
+      pay_amount: payAmount,
       neft: dest.neft,
       upi: { ...dest.upi, link: upiLink, qr_svg: qrSvg },
       payment_link: dest.paymentLink || "",
