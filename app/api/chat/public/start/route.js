@@ -111,6 +111,15 @@ export async function POST(req) {
     leadId = created.data.id;
   }
 
+  // A visitor who starts again (same phone) replaces their older open request, so test or repeat chats never pile up on agents.
+  await supabase
+    .from("chat_conversations")
+    .update({ status: "ended", ended_at: new Date().toISOString() })
+    .eq("tenant_id", tenantId)
+    .eq("visitor_phone", phone)
+    .in("status", ["waiting", "active"])
+    .then(() => {}, () => {});
+
   const token = newVisitorToken();
   const tokenHash = hashToken(token);
   const { data: convo, error: convoErr } = await insertConversation(supabase, {
