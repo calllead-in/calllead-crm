@@ -12,6 +12,7 @@
   var cfg = { bot_name: "Assistant", greeting: "Hi! How can I help you today?", theme_color: "#2563eb", ask_email: true };
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) {}
+  if (saved.at && Date.now() - saved.at > 24 * 3600 * 1000) saved = {};
   function persist() { try { localStorage.setItem(LS, JSON.stringify(saved)); } catch (e) {} }
 
   function http(method, path, body) {
@@ -54,6 +55,7 @@
       ".ft{border-top:1px solid #e2e8f0;padding:8px;display:flex;gap:6px;background:#fff}" +
       ".ft input{flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:9px;font-size:14px}" +
       ".send{background:" + col + ";color:#fff;border:0;border-radius:8px;padding:0 14px;cursor:pointer;font-size:14px}" +
+      ".again{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left;display:none}.again.on{display:block}" +
       ".agent{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left}" +
       ".form{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;align-self:stretch}" +
       ".form input{border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px}.form .hp{position:absolute;left:-9999px;opacity:0}" +
@@ -65,13 +67,20 @@
       '<div class="panel" role="dialog" aria-label="Chat"><div class="hd"><span>' + esc(cfg.bot_name) + "</span>" +
       (embedded ? "" : '<button class="x" aria-label="Close">&times;</button>') +
       '</div><div class="msgs"></div>' +
-      '<button class="agent">Talk to an agent</button>' +
+      '<button class="agent">Talk to an agent</button><button class="again" type="button">Start a new request</button>' +
       '<div class="sug"></div><form class="ft"><input name="q" placeholder="Type your question..." maxlength="300" autocomplete="off"><button class="send">Send</button></form></div></div>';
 
     var panel = root.querySelector(".panel"), msgs = root.querySelector(".msgs");
-    var input = root.querySelector(".ft input"), agentBtn = root.querySelector(".agent");
+    var input = root.querySelector(".ft input"), agentBtn = root.querySelector(".agent"), againBtn = root.querySelector(".again");
     var started = false, poll = null, lastAt = saved.after || null;
 
+    // Forget the saved chat in this browser and show "Talk to an agent" again.
+    function resetChat() {
+      if (poll) { clearInterval(poll); poll = null; }
+      saved = {}; lastAt = null; persist();
+      againBtn.className = "again"; agentBtn.style.display = "";
+    }
+    againBtn.onclick = function () { resetChat(); add("OK. Tap 'Talk to an agent' to send a new request.", "bot"); };
     function add(text, who) {
       var d = document.createElement("div");
       d.className = "m " + who; d.textContent = text; msgs.appendChild(d);
@@ -160,7 +169,7 @@
         http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), website: v("website"), page_url: location.href }).then(function (r) {
           if (!r.ok) { sub.disabled = false; err.textContent = (r.error || "Could not send. Please try again.") + (r.detail ? " [" + r.detail + "]" : ""); return; }
           f.remove(); add(r.message, "bot");
-          saved.convo = r.conversation_id; saved.token = r.token; saved.after = null; persist(); watch();
+          saved.convo = r.conversation_id; saved.token = r.token; saved.after = null; saved.at = Date.now(); persist(); watch();
         }).catch(function () { sub.disabled = false; err.textContent = "Network problem. Please try again."; });
       };
       msgs.appendChild(f); msgs.scrollTop = msgs.scrollHeight;
@@ -169,12 +178,12 @@
     // Checks for agent replies every 3 seconds once a request has been sent.
     function watch() {
       if (poll || !saved.convo) return;
-      agentBtn.style.display = "none";
+      agentBtn.style.display = "none"; againBtn.className = "again on";
       poll = setInterval(function () {
         http("GET", "/status?key=" + encodeURIComponent(key) + "&id=" + saved.convo + "&token=" + saved.token + (lastAt ? "&after=" + encodeURIComponent(lastAt) : "")).then(function (r) {
-          if (r.__status === 404) { clearInterval(poll); poll = null; saved = {}; persist(); agentBtn.style.display = ""; return; }
+          if (r.__status === 404) { resetChat(); return; }
           (r.messages || []).forEach(function (m) { add(m.body, "bot"); lastAt = m.created_at; saved.after = lastAt; persist(); });
-          if (r.status === "ended" || r.status === "closed") { clearInterval(poll); poll = null; saved = {}; persist(); add("This chat has ended.", "bot"); agentBtn.style.display = ""; }
+          if (r.status === "ended" || r.status === "closed") { resetChat(); add("This chat has ended.", "bot"); }
         }).catch(function () {});
       }, 3000);
     }
