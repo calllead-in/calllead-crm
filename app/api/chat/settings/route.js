@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { seedNewCampaignDefaults } from "@/app/api/call-config/route";
 import { recordAdminActivity } from "@/lib/activityTracker";
+import { STARTER_FAQS } from "@/lib/chatFaq";
 
 export const dynamic = "force-dynamic";
 
@@ -133,6 +134,18 @@ export async function PATCH(req) {
 
   const { error } = await supabase.from("chat_settings").upsert(row, { onConflict: "tenant_id" });
   if (error) return NextResponse.json({ error: friendly(error) }, { status: 400 });
+
+  // First time chat is switched on and there are no FAQs yet: start with the ready-made greetings and common questions.
+  if (body.enabled === true) {
+    try {
+      const { count } = await supabase.from("chat_faqs").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId);
+      if (!count) {
+        await supabase.from("chat_faqs").insert(STARTER_FAQS.map((f, i) => ({ ...f, tenant_id: tenantId, sort_order: i + 1, is_active: true })));
+      }
+    } catch {
+      // not essential; the admin can use "Add starter FAQs"
+    }
+  }
 
   if (body.enabled !== undefined && (turningOn || (body.enabled === false && current?.enabled))) {
     await recordAdminActivity({
