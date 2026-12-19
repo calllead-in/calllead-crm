@@ -4,7 +4,24 @@ import { useCallback, useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import ChatFaqSection from "@/app/components/account-setup/ChatFaqSection";
 
-// Company admin: switch website chat on/off and set how the bot looks, then manage the FAQs. The embed code comes in Step 3.
+function CopyBox({ label, text, onNotify }) {
+  return (
+    <div style={{ margin: "10px 0" }}>
+      <div className="s8-text" style={{ margin: "0 0 4px", fontWeight: 600 }}>{label}</div>
+      <textarea className="s8-control-22" readOnly rows={3} value={text} onFocus={(e) => e.target.select()} style={{ fontFamily: "monospace", fontSize: 12 }} />
+      <button
+        type="button"
+        className="s8-btn-35"
+        style={{ marginTop: 6 }}
+        onClick={() => navigator.clipboard?.writeText(text).then(() => onNotify?.("Copied."), () => onNotify?.("Select the text and copy it."))}
+      >
+        Copy
+      </button>
+    </div>
+  );
+}
+
+// Company admin: switch website chat on/off and set how the bot looks, then manage the FAQs. Also shows the code to add the chat to a website.
 export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
   const token = session?.access_token || "";
   const [state, setState] = useState(null); // { settings, campaign, faq_count }
@@ -83,6 +100,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const enabled = Boolean(state?.settings?.enabled);
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
 
   if (loading) return <div className="s8-card-17">Loading chat settings…</div>;
 
@@ -175,6 +193,28 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
         </div>
       </form>
     </div>
+    {state?.settings?.public_key && (
+      <div className="s8-card-17">
+        <h3 className="s8-heading-8">Add the chat to your website</h3>
+        <p className="s8-text">
+          Paste the code below just before the closing &lt;/body&gt; tag of your website. It only works while chat is ON
+          {form.allowed_domains.trim() ? " and only on the websites listed above." : "."}
+        </p>
+        <CopyBox
+          label="Chat button (recommended)"
+          text={`<script src="${origin}/s2c-chat.js" data-key="${state.settings.public_key}" async></script>`}
+          onNotify={onNotify}
+        />
+        <CopyBox
+          label="Or a chat page you can place inside a frame"
+          text={`<iframe src="${origin}/embed/chat?key=${state.settings.public_key}" style="border:0;width:380px;height:560px" title="Chat"></iframe>`}
+          onNotify={onNotify}
+        />
+        <p className="s8-text">
+          Direct link: <a href={`${origin}/embed/chat?key=${state.settings.public_key}`} target="_blank" rel="noreferrer">{`${origin}/embed/chat?key=${state.settings.public_key}`}</a>
+        </p>
+      </div>
+    )}
     <ChatFaqSection session={session} tenantId={tenantId} onNotify={onNotify} />
     </>
   );
