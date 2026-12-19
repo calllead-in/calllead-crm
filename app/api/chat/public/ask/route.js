@@ -32,7 +32,7 @@ export async function POST(req) {
     .order("sort_order", { ascending: true })
     .limit(500);
   if (error) return reply(req, { error: "Chat is not available." }, 503);
-
+ 
   const { match, suggestions } = matchFaq(message, faqs || []);
   if (match) {
     // After a greeting show example questions; after any other answer show related ones.
