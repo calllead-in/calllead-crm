@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">S2C CRM</string>
+    <string name="app_name">CallLead</string>
     <string name="shortcut_setup">Permissions &amp; setup</string>
     <string name="shortcut_sync">Recordings sync</string>
 </resources>

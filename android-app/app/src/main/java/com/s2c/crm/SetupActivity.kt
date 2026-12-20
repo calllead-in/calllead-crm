@@ -46,7 +46,7 @@ class SetupActivity : AppCompatActivity() {
         }
         phoneStatus = text("", 14f); linkStatus = text("", 14f)
 
-        col.addView(text("Set up S2C CRM", 24f, true))
+        col.addView(text("Set up CallLead", 24f, true))
         col.addView(text("Do this once. It lets the app open the dialer for the calls your laptop sends, show incoming CRM customers on your laptop, " +
             "and sync your call history to the CRM. Only calls with CRM customers are saved; everything else is ignored. Calls are never recorded.", 14f, color = grey))
 

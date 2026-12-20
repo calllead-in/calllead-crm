@@ -108,10 +108,10 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = false
             allowContentAccess = false
-            userAgentString = userAgentString + " S2CApp/" + BuildConfig.VERSION_NAME   // web can detect the app
+            userAgentString = userAgentString + " CallLeadApp/" + BuildConfig.VERSION_NAME   // web can detect the app
         }
         CookieManager.getInstance().setAcceptCookie(true)
-        web.addJavascriptInterface(Bridge(), "S2CApp")
+        web.addJavascriptInterface(Bridge(), "CallLeadApp")
 
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -142,7 +142,7 @@ class MainActivity : AppCompatActivity() {
             if (url.startsWith("blob:")) {
                 val js = "(function(){var x=new XMLHttpRequest();x.open('GET'," + JSONObject.quote(url) +
                     ",true);x.responseType='blob';x.onload=function(){var r=new FileReader();r.onloadend=function(){" +
-                    "S2CApp.saveBase64(" + JSONObject.quote(name) + "," + JSONObject.quote(mime ?: "application/octet-stream") +
+                    "CallLeadApp.saveBase64(" + JSONObject.quote(name) + "," + JSONObject.quote(mime ?: "application/octet-stream") +
                     ",String(r.result).split(',')[1]);};r.readAsDataURL(x.response);};x.send();})()"
                 web.evaluateJavascript(js, null)
             } else {
@@ -287,7 +287,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()
 
-    /** Exposed to the CRM page as window.S2CApp (only our own site is ever loaded in this WebView). */
+    /** Exposed to the CRM page as window.CallLeadApp (only our own site is ever loaded in this WebView). */
     inner class Bridge {
         /** Opens the phone's dialer with the number filled in (no permission needed); the call is still remembered for sync. */
         @JavascriptInterface

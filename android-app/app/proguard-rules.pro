@@ -1,6 +1,6 @@
-# R8 rules for S2C CRM.
+# R8 rules for the CallLead app.
 
-# The web page calls window.S2CApp.* (JavascriptInterface). These must keep their names.
+# The web page calls window.CallLeadApp.* (JavascriptInterface). These must keep their names.
 -keepattributes JavascriptInterface,Signature,*Annotation*,SourceFile,LineNumberTable
 -keep class com.s2c.crm.MainActivity$Bridge { *; }
 -keepclassmembers class * {
