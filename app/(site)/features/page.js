@@ -5,7 +5,7 @@ import OpenChatButton from "../OpenChatButton";
 export const metadata = {
   title: "Features - leads, calling, website chat, reports",
   description:
-    "Explore S2C Telecalling CRM: campaigns, lead import, one-tap calling, dispositions, SMS/WhatsApp/email templates, follow-ups, website live chat, Android call log sync, team roles and reports.",
+    "Explore CallLead: campaigns, lead import, one-tap calling, dispositions, SMS/WhatsApp/email templates, follow-ups, website live chat, Android call log sync, team roles and reports.",
   alternates: { canonical: "/features" },
 };
 

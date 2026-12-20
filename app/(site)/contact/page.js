@@ -3,7 +3,7 @@ import OpenChatButton from "../OpenChatButton";
 
 export const metadata = {
   title: "Contact us",
-  description: "Talk to the S2C Telecalling CRM team about demos, pricing, onboarding and the Android app.",
+  description: "Talk to the CallLead team about demos, pricing, onboarding and the Android app.",
   alternates: { canonical: "/contact" },
 };
 

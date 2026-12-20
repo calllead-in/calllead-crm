@@ -3,7 +3,7 @@ import { getPublicCompany } from "@/lib/companyPublic.server";
 
 export const metadata = {
   title: "Privacy policy",
-  description: "How S2C Telecalling CRM and its Android app collect, use and protect call logs and lead data.",
+  description: "How CallLead and its Android app collect, use and protect call logs and lead data.",
   alternates: { canonical: "/privacy" },
 };
 

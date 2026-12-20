@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
-import { COMPANY_FIELDS, getCompanyDetails, getCompanyOverrides, getCompanyDetailsAsync } from "@/lib/companyDetails.server";
+import { COMPANY_FIELDS, getCompanyDetails, getCompanyOverrides, getCompanyDetailsAsync, getLogoPlaces } from "@/lib/companyDetails.server";
+import { normalizeLogoPlaces } from "@/lib/brand";
 import { COMPANY_CACHE_TAG } from "@/lib/companyPublic.server";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export async function GET(req) {
     return NextResponse.json({
       ok: true,
       saved,
+      logo_places: await getLogoPlaces(a.supabase),
       env_defaults: getCompanyDetails(),
       effective: await getCompanyDetailsAsync(a.supabase),
     });
@@ -66,7 +68,17 @@ export async function PUT(req) {
       row[f] = v || null;
     }
 
-    const { error } = await a.supabase.from("company_settings").upsert(row, { onConflict: "id" });
+    // Logo placement (optional in the body). If the logo_places column has not been added yet, the
+    // company details still save and the response says the migration is pending.
+    const wantsLogoPlaces = body?.logo_places && typeof body.logo_places === "object";
+    let warning = "";
+    let { error } = await a.supabase
+      .from("company_settings")
+      .upsert(wantsLogoPlaces ? { ...row, logo_places: normalizeLogoPlaces(body.logo_places) } : row, { onConflict: "id" });
+    if (error && wantsLogoPlaces && /logo_places/i.test(error.message || "")) {
+      warning = "Company details saved, but the logo options need supabase/migrations/20261220_01_logo_places.sql to be run first.";
+      ({ error } = await a.supabase.from("company_settings").upsert(row, { onConflict: "id" }));
+    }
     if (error) {
       const hint = /does not exist|schema cache/i.test(error.message || "") ? " Run supabase/stage7b_company_coupons_expiry.sql first." : "";
       return NextResponse.json({ error: `${error.message}${hint}` }, { status: 400 });
@@ -84,7 +96,13 @@ export async function PUT(req) {
     });
 
     const saved = await getCompanyOverrides(a.supabase);
-    return NextResponse.json({ ok: true, saved, effective: await getCompanyDetailsAsync(a.supabase) });
+    return NextResponse.json({
+      ok: true,
+      saved,
+      logo_places: await getLogoPlaces(a.supabase),
+      warning,
+      effective: await getCompanyDetailsAsync(a.supabase),
+    });
   } catch (err) {
     return NextResponse.json({ error: err?.message || "Failed to save company details." }, { status: 500 });
   }

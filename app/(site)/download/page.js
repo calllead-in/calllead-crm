@@ -4,7 +4,7 @@ import { SITE, APP } from "@/lib/siteConfig";
 export const metadata = {
   title: "Download the Android app - call log sync & laptop-to-mobile actions",
   description:
-    "Download the S2C Telecalling CRM Android app to sync call logs to your CRM and finish calls, SMS, WhatsApp and email you start on your laptop. iPhone users can install the web app to the home screen.",
+    "Download the CallLead Android app to sync call logs to your CRM and finish calls, SMS, WhatsApp and email you start on your laptop. iPhone users can install the web app to the home screen.",
   alternates: { canonical: "/download" },
 };
 
@@ -32,7 +32,7 @@ export default function Download() {
       <section className="page-h">
         <div className="wrap">
           <span className="eyebrow">Download</span>
-          <h1>Get the S2C CRM app</h1>
+          <h1>Get the CallLead app</h1>
           <p className="lead">Sign in with your CRM account and keep calling as usual. The app adds call log sync and laptop-to-mobile actions.</p>
         </div>
       </section>
@@ -77,7 +77,7 @@ export default function Download() {
             <ol className="list steps-l">
               <li>Tap <b>Download APK</b> on your phone.</li>
               <li>Open the file. If asked, allow <b>Install unknown apps</b> for your browser.</li>
-              <li>Open S2C CRM and sign in with your CRM email and password.</li>
+              <li>Open CallLead and sign in with your CRM email and password.</li>
               <li>Grant the permissions when asked. You can change them later in Settings.</li>
               <li>Sign in on your laptop with the same account. Both can stay signed in together.</li>
             </ol>

@@ -4,7 +4,7 @@ import OpenChatButton from "../OpenChatButton";
 
 export const metadata = {
   title: "Use cases - loans, insurance, real estate, education, collections",
-  description: "See how loan, insurance, real estate, education, collections, sales and service teams use S2C Telecalling CRM to call leads, follow up and chat with website visitors.",
+  description: "See how loan, insurance, real estate, education, collections, sales and service teams use CallLead to call leads, follow up and chat with website visitors.",
   alternates: { canonical: "/use-cases" },
 };
 

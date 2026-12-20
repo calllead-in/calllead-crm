@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import HelpGuideModal from "@/app/components/HelpGuideModal";
 import ChatAvailability, { chatGoOffline } from "@/app/components/ChatAvailability";
 import ChatNotifier from "@/app/components/ChatNotifier";
+import { BRAND, DEFAULT_LOGO_PLACES, normalizeLogoPlaces } from "@/lib/brand";
 
 const ROLE_META = {
   super_admin: { label: "Super Admin", bg: "#ede9fe", color: "#5b21b6", border: "#c4b5fd", icon: "🛡️" },
@@ -52,6 +53,18 @@ export default function PortalHeader({
   const [signingOut, setSigningOut] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const stripRef = useRef(null);
+  // Logo on/off is set by the Super Admin (Account Setup > Company Details). Shown by default until the answer arrives.
+  const [logoPlaces, setLogoPlaces] = useState(DEFAULT_LOGO_PLACES);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/brand")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && d?.logo_places && setLogoPlaces(normalizeLogoPlaces(d.logo_places)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const roleKey = profile?.role || "agent";
   const meta = ROLE_META[roleKey] || ROLE_META.agent;
   const disabledSet = new Set(disabledTabs || []);
@@ -81,6 +94,12 @@ export default function PortalHeader({
   return (
     <>
       <header className="s2c-hdr">
+        {logoPlaces.app && (
+          <div style={{ marginBottom: 8 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} style={{ height: 30, width: "auto", display: "block" }} />
+          </div>
+        )}
         <div className="s2c-hdr-top">
           <span className="s2c-avatar" aria-hidden="true">
             {initialsOf(profile)}

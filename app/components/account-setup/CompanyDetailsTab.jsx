@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
+import { BRAND, LOGO_PLACES, DEFAULT_LOGO_PLACES, normalizeLogoPlaces } from "@/lib/brand";
 
 // Super Admin: the "seller" details printed on receipts, emails and the public pages.
 // A blank box means "use the Vercel env variable" (shown under the box).
@@ -21,6 +22,7 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
   const [envDefaults, setEnvDefaults] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [logoPlaces, setLogoPlaces] = useState(DEFAULT_LOGO_PLACES);
 
   const headers = useCallback(
     () => ({ "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` }),
@@ -35,6 +37,7 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
     if (res.ok) {
       setForm(res.data.saved || {});
       setEnvDefaults(res.data.env_defaults || {});
+      setLogoPlaces(normalizeLogoPlaces(res.data.logo_places));
     } else {
       setError(res.data?.error || "Could not load company details.");
     }
@@ -49,9 +52,11 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
     e?.preventDefault();
     setBusy(true);
     setError("");
-    const res = await safeJsonFetch("/api/settings/company", { method: "PUT", headers: headers(), body: JSON.stringify(form) });
+    const res = await safeJsonFetch("/api/settings/company", { method: "PUT", headers: headers(), body: JSON.stringify({ ...form, logo_places: logoPlaces }) });
     if (res.ok) {
       setForm(res.data.saved || {});
+      setLogoPlaces(normalizeLogoPlaces(res.data.logo_places));
+      if (res.data.warning) setError(res.data.warning);
       onNotify?.("Company details saved. New receipts, emails and pages use them now.");
     } else {
       setError(res.data?.error || "Could not save company details.");
@@ -94,6 +99,29 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
               </span>
             </label>
           ))}
+        </div>
+        <div style={{ marginTop: 22, paddingTop: 16, borderTop: "1px solid #e2e8f0" }}>
+          <div style={{ fontSize: 13, fontWeight: 700 }}>Logo</div>
+          <p className="s8-text" style={{ marginTop: 4 }}>
+            Choose where the {BRAND.product} logo is shown. Switch a place off to show the plain text name instead.
+          </p>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", marginTop: 8 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={BRAND.logos.full} alt={`${BRAND.product} logo`} style={{ height: 40, width: "auto", border: "1px solid #e2e8f0", borderRadius: 8, padding: 6, background: "#fff" }} />
+            <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+              {LOGO_PLACES.map((pl) => (
+                <label key={pl.key} title={pl.hint} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(logoPlaces[pl.key])}
+                    disabled={busy}
+                    onChange={(e) => setLogoPlaces((p) => ({ ...p, [pl.key]: e.target.checked }))}
+                  />
+                  {pl.label}
+                </label>
+              ))}
+            </div>
+          </div>
         </div>
         <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button type="submit" disabled={busy} className="s8-btn-35">

@@ -10,6 +10,8 @@ export const metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   keywords: [
+    "CallLead",
+    "calllead.in",
     "telecalling CRM",
     "lead management software",
     "call recording app",
@@ -37,7 +39,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#4f46e5",
+  themeColor: "#12284c",
 };
 
 export default function RootLayout({ children }) {

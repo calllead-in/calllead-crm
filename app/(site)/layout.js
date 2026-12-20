@@ -3,6 +3,7 @@ import "./site.css";
 import "./site-extra.css";
 import { SITE, NAV } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
+import { BRAND } from "@/lib/brand";
 import SiteChatWidget from "@/app/components/SiteChatWidget";
 import OpenChatButton from "./OpenChatButton";
 
@@ -11,13 +12,21 @@ export const revalidate = 300;
 
 export default async function SiteLayout({ children }) {
   const company = await getPublicCompany();
-  const coName = company.name || SITE.short;
+  const coName = company.name || BRAND.company;
+  const showLogo = company.logoPlaces?.website !== false; // Super Admin: Account Setup > Company Details
   return (
     <div className="site">
       <header className="hdr">
         <div className="wrap rel">
           <Link href="/" className="logo" aria-label={`${SITE.name} home`}>
-            <i>S2C</i> {SITE.short}
+            {showLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={BRAND.logos.full} alt={BRAND.product} width={160} height={39} style={{ height: 38, width: "auto" }} />
+            ) : (
+              <>
+                <i>CL</i> {SITE.short}
+              </>
+            )}
           </Link>
           <input type="checkbox" id="mnav" aria-hidden="true" />
           <label htmlFor="mnav" className="burger" aria-label="Open menu">
@@ -46,7 +55,17 @@ export default async function SiteLayout({ children }) {
           <div className="cols">
             <div>
               <div className="logo lt">
-                <i>S2C</i> {SITE.name}
+                {showLogo ? (
+                  // White chip, because the footer is dark and the colour logo needs a light background.
+                  <span style={{ background: "#fff", borderRadius: 10, padding: "6px 10px", display: "inline-flex" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={BRAND.logos.full} alt={BRAND.product} width={150} height={37} style={{ height: 34, width: "auto" }} />
+                  </span>
+                ) : (
+                  <>
+                    <i>CL</i> {SITE.name}
+                  </>
+                )}
               </div>
               <p>
                 Lead management, mobile calling, call log sync, live website chat and laptop-to-mobile actions for

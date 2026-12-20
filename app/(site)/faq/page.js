@@ -3,7 +3,7 @@ import OpenChatButton from "../OpenChatButton";
 
 export const metadata = {
   title: "FAQ - trial, pricing, Android app, website chat",
-  description: "Answers about the S2C Telecalling CRM free trial, per-user pricing, payments, Android app, call logs, website chat and security.",
+  description: "Answers about the CallLead free trial, per-user pricing, payments, Android app, call logs, website chat and security.",
   alternates: { canonical: "/faq" },
 };
 

@@ -5,7 +5,7 @@ import { PRICING_SLABS, DURATION_OPTIONS, PLAN_INCLUDES, formatINR } from "@/lib
 export const metadata = {
   title: "Pricing",
   description:
-    "Simple per-user pricing for S2C Telecalling CRM. Pay monthly or save with 3, 6 and 12 month plans. Pay by UPI or QR after you sign in.",
+    "Simple per-user pricing for CallLead. Pay monthly or save with 3, 6 and 12 month plans. Pay by UPI or QR after you sign in.",
   alternates: { canonical: "/pricing" },
 };
 

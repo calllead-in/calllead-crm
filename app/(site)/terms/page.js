@@ -3,7 +3,7 @@ import { getPublicCompany } from "@/lib/companyPublic.server";
 
 export const metadata = {
   title: "Terms of use",
-  description: "Terms of use for S2C Telecalling CRM and its mobile app.",
+  description: "Terms of use for CallLead and its mobile app.",
   alternates: { canonical: "/terms" },
 };
 

@@ -31,12 +31,12 @@ export default async function Home() {
       <section className="hero">
         <div className="wrap">
           <div>
-            <span className="eyebrow">Telecalling CRM for sales teams</span>
+            <span className="eyebrow">Lead management and calling for sales teams</span>
             <h1>
               Call leads from your phone. <span className="grad">Chat with visitors. Every action logged.</span>
             </h1>
             <p className="lead">
-              S2C CRM gives telecallers one screen to call, record the outcome and follow up by SMS, WhatsApp or email.
+              CallLead gives telecallers one screen to call, record the outcome and follow up by SMS, WhatsApp or email.
               Add live chat to your website, and every visitor who wants to talk becomes a lead with a free agent
               already assigned. The Android app syncs call logs and lets you start a call from your laptop and finish it on your phone.
             </p>
@@ -144,7 +144,7 @@ export default async function Home() {
           <div>
             <span className="eyebrow">Mobile app</span>
             <h2>Call log sync and laptop-to-mobile handoff</h2>
-            <p>The browser alone cannot see a phone&apos;s call history. The S2C Android app can, with your permission, so every call lands on the right lead. Click Call, SMS, WhatsApp or Email on your laptop and get an alert on your phone to finish it.</p>
+            <p>The browser alone cannot see a phone&apos;s call history. The CallLead Android app can, with your permission, so every call lands on the right lead. Click Call, SMS, WhatsApp or Email on your laptop and get an alert on your phone to finish it.</p>
             <ul className="list">
               <li>Same CRM, same login, opens inside the app</li>
               <li>Call history captured after each call. The app never records audio</li>
