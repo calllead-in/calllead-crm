@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseCsvRows, safeJsonFetch } from "@/lib/crmHelpers";
+import { configuredAppUrl } from "@/lib/appUrl";
 import {
   buildLeadCsvSample,
   getTenantSampleUserIds,
@@ -1134,7 +1135,9 @@ export default function CampaignProspectsTab({
   }
 
   const origin =
-    apiBaseUrl || (typeof window !== "undefined" ? window.location.origin : "");
+    configuredAppUrl() ||
+    apiBaseUrl ||
+    (typeof window !== "undefined" ? window.location.origin : "");
   const campaignIngestUrl = campaign?.id
     ? `${origin}/api/campaigns/${campaign.id}/ingest`
     : "/api/campaigns/<campaign_id>/ingest";
