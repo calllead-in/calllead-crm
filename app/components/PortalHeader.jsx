@@ -93,23 +93,23 @@ export default function PortalHeader({
 
   return (
     <>
-      <header className="s2c-hdr">
+      <header className="cl-hdr">
         {logoPlaces.app && (
           <div style={{ marginBottom: 8 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} style={{ height: 30, width: "auto", display: "block" }} />
           </div>
         )}
-        <div className="s2c-hdr-top">
-          <span className="s2c-avatar" aria-hidden="true">
+        <div className="cl-hdr-top">
+          <span className="cl-avatar" aria-hidden="true">
             {initialsOf(profile)}
           </span>
 
-          <div className="s2c-hdr-id">
-            <span className="s2c-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
-            <div className="s2c-hdr-meta">
+          <div className="cl-hdr-id">
+            <span className="cl-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
+            <div className="cl-hdr-meta">
               <span
-                className="s2c-role"
+                className="cl-role"
                 style={{
                   "--role-bg": meta.bg,
                   "--role-color": meta.color,
@@ -120,42 +120,42 @@ export default function PortalHeader({
                 <span>{meta.label}</span>
               </span>
               {mobileOnline && (
-                <span className="s2c-mobile-pill" title="Your Android phone is signed in and ready to receive actions">
-                  <span className="s2c-mobile-dot" aria-hidden="true" />
+                <span className="cl-mobile-pill" title="Your Android phone is signed in and ready to receive actions">
+                  <span className="cl-mobile-dot" aria-hidden="true" />
                   Mobile Online
                 </span>
               )}
               <ChatAvailability profile={profile} />
               <ChatNotifier profile={profile} activeTab={activeTab} onOpen={() => onSelectTab?.("Chat")} />
-              {profile?.email && <span className="s2c-hdr-email">{profile.email}</span>}
+              {profile?.email && <span className="cl-hdr-email">{profile.email}</span>}
             </div>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <button
               type="button"
-              className="s2c-logout"
+              className="cl-logout"
               onClick={() => setHelpOpen(true)}
               aria-label="Open Help Guide"
             >
               <span aria-hidden="true">❓</span>
-              <span className="s2c-logout-label">Help</span>
+              <span className="cl-logout-label">Help</span>
             </button>
 
             <button
               type="button"
-              className="s2c-logout"
+              className="cl-logout"
               onClick={handleLogout}
               disabled={signingOut}
               aria-label="Logout"
             >
               <span aria-hidden="true">🚪</span>
-              <span className="s2c-logout-label">{signingOut ? "Signing out..." : "Logout"}</span>
+              <span className="cl-logout-label">{signingOut ? "Signing out..." : "Logout"}</span>
             </button>
           </div>
         </div>
 
-        <nav className="s2c-tabs" ref={stripRef} aria-label="Workspace sections">
+        <nav className="cl-tabs" ref={stripRef} aria-label="Workspace sections">
           {(tabs || []).map((tab) => {
             const isActive = activeTab === tab;
             const isLocked = disabledSet.has(tab);
@@ -164,7 +164,7 @@ export default function PortalHeader({
               <button
                 key={tab}
                 type="button"
-                className="s2c-tab"
+                className="cl-tab"
                 aria-current={isActive ? "page" : undefined}
                 aria-disabled={isLocked}
                 onClick={() => onSelectTab?.(tab)}

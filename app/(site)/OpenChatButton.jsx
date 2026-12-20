@@ -7,9 +7,9 @@ export default function OpenChatButton({ className = "btn", children = "Chat wit
       href="/contact"
       className={className}
       onClick={(e) => {
-        if (typeof window !== "undefined" && window.S2CChat && typeof window.S2CChat.open === "function") {
+        if (typeof window !== "undefined" && window.CallLeadChat && typeof window.CallLeadChat.open === "function") {
           e.preventDefault();
-          window.S2CChat.open();
+          window.CallLeadChat.open();
         }
       }}
     >

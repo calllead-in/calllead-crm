@@ -134,7 +134,7 @@ export default function ChatNotifier({ profile, activeTab, onOpen }) {
           desktopNote(
             type === "chat" ? `New chat: ${it.name}` : `New message from ${it.name}`,
             type === "chat" ? "A website visitor wants to talk. Click to open." : "Click to open the chat.",
-            `s2c-chat-${it.id}`
+            `cl-chat-${it.id}`
           );
         }
       });

@@ -11,19 +11,19 @@ export default function ChannelHandoffHost() {
   const timerRef = useRef(null);
 
   useEffect(() => {
-    window.__s2cHandoffHost = true;
+    window.__clHandoffHost = true;
     const onChoose = (e) => setChoice(e.detail);
     const onToast = (e) => {
       setToast(e.detail);
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setToast(null), 4500);
     };
-    window.addEventListener("s2c:handoff-choose", onChoose);
-    window.addEventListener("s2c:handoff-toast", onToast);
+    window.addEventListener("cl:handoff-choose", onChoose);
+    window.addEventListener("cl:handoff-toast", onToast);
     return () => {
-      window.__s2cHandoffHost = false;
-      window.removeEventListener("s2c:handoff-choose", onChoose);
-      window.removeEventListener("s2c:handoff-toast", onToast);
+      window.__clHandoffHost = false;
+      window.removeEventListener("cl:handoff-choose", onChoose);
+      window.removeEventListener("cl:handoff-toast", onToast);
       clearTimeout(timerRef.current);
     };
   }, []);
@@ -39,24 +39,24 @@ export default function ChannelHandoffHost() {
   return (
     <>
       {choice && (
-        <div className="s2c-handoff-back" role="dialog" aria-modal="true" aria-label={`Send ${label}`} onClick={() => pick(null)}>
-          <div className="s2c-handoff-card" onClick={(e) => e.stopPropagation()}>
-            <h3 className="s2c-handoff-title">Send {label}</h3>
-            <p className="s2c-handoff-sub">Where do you want to open it?</p>
-            <button type="button" className="s2c-handoff-btn" onClick={() => pick("laptop")} autoFocus>
+        <div className="cl-handoff-back" role="dialog" aria-modal="true" aria-label={`Send ${label}`} onClick={() => pick(null)}>
+          <div className="cl-handoff-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="cl-handoff-title">Send {label}</h3>
+            <p className="cl-handoff-sub">Where do you want to open it?</p>
+            <button type="button" className="cl-handoff-btn" onClick={() => pick("laptop")} autoFocus>
               <b>Continue on Laptop</b>
               <span>{label === "Email" ? "Opens Gmail compose here" : "Opens WhatsApp Web here"}</span>
             </button>
-            <button type="button" className="s2c-handoff-btn s2c-handoff-btn--mobile" onClick={() => pick("mobile")}>
+            <button type="button" className="cl-handoff-btn cl-handoff-btn--mobile" onClick={() => pick("mobile")}>
               <b>Send Alert to Mobile App</b>
               <span>{label === "Email" ? "Opens the Email app on your phone, pre-filled" : "Opens WhatsApp on your phone, pre-filled"}</span>
             </button>
-            <button type="button" className="s2c-handoff-cancel" onClick={() => pick(null)}>Cancel</button>
+            <button type="button" className="cl-handoff-cancel" onClick={() => pick(null)}>Cancel</button>
           </div>
         </div>
       )}
       {toast && (
-        <div className={`s2c-handoff-toast${toast.kind === "error" ? " s2c-handoff-toast--err" : ""}`} role="status">
+        <div className={`cl-handoff-toast${toast.kind === "error" ? " cl-handoff-toast--err" : ""}`} role="status">
           {toast.message}
         </div>
       )}

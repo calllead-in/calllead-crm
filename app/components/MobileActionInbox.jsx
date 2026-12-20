@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { toWhatsAppDigits } from "@/lib/phoneIndia";
 
-// Runs ONLY inside the Android app (its WebView user agent contains "S2CApp/").
+// Runs ONLY inside the Android app (its WebView user agent contains "CallLeadApp/" (older builds: "S2CApp/")).
 // Polls /api/mobile/device-actions for Call / SMS / WhatsApp / Email alerts the agent sent from the
 // laptop and shows one big tap-to-run card per alert. Android needs a tap to start an outside app,
 // and the app's own WebView handler already knows how to open tel:, sms:, https://wa.me and mailto:.
@@ -12,7 +12,7 @@ import { toWhatsAppDigits } from "@/lib/phoneIndia";
 
 const isAppWebView = () =>
   typeof navigator !== "undefined" &&
-  (/S2CApp\//i.test(navigator.userAgent || "") || (typeof window !== "undefined" && Boolean(window.S2CApp)));
+  (/(CallLeadApp|S2CApp)\//i.test(navigator.userAgent || "") || (typeof window !== "undefined" && Boolean(window.CallLeadApp || window.S2CApp)));
 
 const maskPhone = (p) => {
   const d = String(p || "").replace(/\D/g, "");
@@ -104,8 +104,9 @@ export default function MobileActionInbox({ userId }) {
     if (!url) return report(a.id, "failed", "Unsupported action");
     report(a.id, "completed");
     // Calls from the laptop open the phone's dialer with the number filled in, like SMS / WhatsApp open their apps.
-    if (a.action_type === "call" && typeof window.S2CApp?.dial === "function") {
-      try { window.S2CApp.dial(String(a.phone || "")); return; } catch {}
+    const bridge = window.CallLeadApp || window.S2CApp; // S2CApp = older installed builds
+    if (a.action_type === "call" && typeof bridge?.dial === "function") {
+      try { bridge.dial(String(a.phone || "")); return; } catch {}
     }
     window.location.href = url;
   }
@@ -118,23 +119,23 @@ export default function MobileActionInbox({ userId }) {
   if (!enabled || !cards.length) return null;
 
   return (
-    <div className="s2c-act-stack" role="region" aria-label="Actions from your laptop" aria-live="assertive">
+    <div className="cl-act-stack" role="region" aria-label="Actions from your laptop" aria-live="assertive">
       {cards.map((a) => {
         const hidden = Boolean(a.payload?.phone_hidden);
         const target = a.action_type === "email" ? a.payload?.to : hidden ? maskPhone(a.phone) : a.phone;
         return (
-          <div key={a.id} className="s2c-act">
-            <div className="s2c-act-top">
+          <div key={a.id} className="cl-act">
+            <div className="cl-act-top">
               <span aria-hidden="true">{ICON[a.action_type] || "📲"}</span>
-              <span className="s2c-act-from">Sent from your laptop</span>
-              <button type="button" className="s2c-act-x" onClick={() => dismiss(a)} aria-label="Dismiss">✕</button>
+              <span className="cl-act-from">Sent from your laptop</span>
+              <button type="button" className="cl-act-x" onClick={() => dismiss(a)} aria-label="Dismiss">✕</button>
             </div>
-            <div className="s2c-act-name">{a.customer_name || "Customer"}</div>
-            <div className="s2c-act-meta">
+            <div className="cl-act-name">{a.customer_name || "Customer"}</div>
+            <div className="cl-act-meta">
               {a.campaign_name ? `${a.campaign_name} · ` : ""}
               {target}
             </div>
-            <button type="button" className="s2c-act-go" onClick={() => run(a)}>
+            <button type="button" className="cl-act-go" onClick={() => run(a)}>
               {LABEL[a.action_type] || "Open"}
             </button>
           </div>

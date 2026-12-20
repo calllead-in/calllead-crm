@@ -152,25 +152,25 @@ export default function IncomingCallBanner({ userId, leads = [], onOpenLead, onN
   if (!cards.length) return null;
 
   return (
-    <div className="s2c-incall-stack" role="region" aria-label="Incoming calls" aria-live="assertive">
+    <div className="cl-incall-stack" role="region" aria-label="Incoming calls" aria-live="assertive">
       {cards.map((c) => (
-        <div key={c.id} className={`s2c-incall${c.event_state === "answered" ? " s2c-incall--on" : ""}`}>
-          <div className="s2c-incall-icon" aria-hidden="true">📲</div>
-          <div className="s2c-incall-body">
-            <div className="s2c-incall-title">
+        <div key={c.id} className={`cl-incall${c.event_state === "answered" ? " cl-incall--on" : ""}`}>
+          <div className="cl-incall-icon" aria-hidden="true">📲</div>
+          <div className="cl-incall-body">
+            <div className="cl-incall-title">
               {c.event_state === "answered" ? "On a call (Android phone)" : "Incoming call on your Android phone"}
             </div>
-            <div className="s2c-incall-name">{c.caller_name || "CRM customer"}</div>
-            <div className="s2c-incall-meta">
+            <div className="cl-incall-name">{c.caller_name || "CRM customer"}</div>
+            <div className="cl-incall-meta">
               {c.campaign_name ? <span>{c.campaign_name}</span> : null}
               <span>{showPhone(c.phone_normalized)}</span>
             </div>
           </div>
-          <div className="s2c-incall-actions">
-            <button type="button" className="s2c-incall-open" onClick={() => open(c)}>
+          <div className="cl-incall-actions">
+            <button type="button" className="cl-incall-open" onClick={() => open(c)}>
               Open Lead Workspace
             </button>
-            <button type="button" className="s2c-incall-x" onClick={() => markDismissed(c).then(() => {})} aria-label="Dismiss">
+            <button type="button" className="cl-incall-x" onClick={() => markDismissed(c).then(() => {})} aria-label="Dismiss">
               ✕
             </button>
           </div>

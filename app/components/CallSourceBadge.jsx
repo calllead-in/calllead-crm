@@ -50,7 +50,7 @@ export default function CallSourceBadge(props) {
   const b = callBadgeInfo(props || {});
   if (!b.isAndroid && !b.direction && !b.outcome) return null;
   return (
-    <span className="s2c-call-badges">
+    <span className="cl-call-badges">
       {b.isAndroid && <span style={pill("#dcfce7", "#166534")}>📱 Android App</span>}
       {b.direction && <span style={pill(b.callDirection === "missed" ? "#fee2e2" : "#e0f2fe", b.callDirection === "missed" ? "#991b1b" : "#075985")}>{b.direction}</span>}
       {b.outcome && <span style={b.bad ? pill("#fee2e2", "#991b1b") : pill("#f1f5f9", "#334155")}>{b.outcome}</span>}

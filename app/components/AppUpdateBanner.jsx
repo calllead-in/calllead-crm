@@ -1,12 +1,12 @@
 "use client";
 import React, { useEffect, useState } from "react";
 
-// Runs only inside the Android app (WebView user agent "S2CApp/1.0.<build>").
+// Runs only inside the Android app (WebView user agent "CallLeadApp/1.0.<build>").
 // Compares the installed build with /downloads/version.json and shows an update prompt.
 // If the installed build is below minVersionCode the prompt cannot be dismissed.
 function installedBuild() {
   if (typeof navigator === "undefined") return null;
-  const m = /S2CApp\/([\d.]+)/i.exec(navigator.userAgent || "");
+  const m = /(?:CallLeadApp|S2CApp)\/([\d.]+)/i.exec(navigator.userAgent || "");
   if (!m) return null;
   const n = Number(m[1].split(".").pop());
   return Number.isFinite(n) ? n : null;
@@ -55,7 +55,7 @@ export default function AppUpdateBanner() {
           After that, updates install over the top.
         </span>
       </span>
-      <a href="/downloads/s2c-crm.apk" download
+      <a href="/downloads/calllead.apk" download
          style={{ background: "#2563eb", color: "#fff", padding: "6px 12px", borderRadius: 8, textDecoration: "none" }}>
         Update now
       </a>

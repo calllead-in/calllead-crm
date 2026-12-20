@@ -359,7 +359,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
         </p>
         <CopyBox
           label="Chat button (recommended)"
-          text={`<script src="${origin}/s2c-chat.js" data-key="${state.settings.public_key}" async></script>`}
+          text={`<script src="${origin}/calllead-chat.js" data-key="${state.settings.public_key}" async></script>`}
           onNotify={onNotify}
         />
         <CopyBox

@@ -7,15 +7,15 @@ export default function TenantScopeBar({ tenants = [], value = "", onChange, bus
   const list = Array.isArray(tenants) ? tenants : [];
   const current = list.find((t) => String(t.id) === String(value));
   return (
-    <div className="s2c-scope">
-      <span className="s2c-scope-title">Viewing tenant</span>
+    <div className="cl-scope">
+      <span className="cl-scope-title">Viewing tenant</span>
       {list.length === 0 ? (
-        <span className="s2c-scope-note">
+        <span className="cl-scope-note">
           No tenants yet. Create one under Platform Setup → Tenants &amp; Licenses.
         </span>
       ) : (
         <select
-          className="s2c-scope-select"
+          className="cl-scope-select"
           value={value}
           disabled={busy}
           onChange={(e) => onChange?.(e.target.value)}
@@ -29,9 +29,9 @@ export default function TenantScopeBar({ tenants = [], value = "", onChange, bus
           ))}
         </select>
       )}
-      {busy && <span className="s2c-scope-note">Loading tenant…</span>}
+      {busy && <span className="cl-scope-note">Loading tenant…</span>}
       {current && !busy && (
-        <span className="s2c-scope-note">
+        <span className="cl-scope-note">
           All screens below show data for <strong>{current.name}</strong> only.
         </span>
       )}
