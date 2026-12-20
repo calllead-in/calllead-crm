@@ -1,4 +1,4 @@
--- CallLead FULL database schema = original schema.sql + migrations 20261224_01 and _02.
+-- CallLead FULL database schema = original schema.sql + migrations 20261224_01 to _04.
 -- Use this to build a complete empty database. Safe to re-run.
 
 -- =============================================================================
@@ -1568,3 +1568,321 @@ begin
       alter column transaction_date type date using transaction_date::date;
   end if;
 end $x$;
+
+-- ===== 20261224_03_constraints_and_indexes =====
+-- =============================================================================
+-- CallLead: constraints, indexes and security rules that exist in the OLD Supabase
+-- project but were missing in the NEW one (14 tables).
+-- Run in the NEW project's SQL Editor, after 20261224_01 and 20261224_02.
+-- Safe to run more than once: every item is skipped if it already exists.
+-- (Identical duplicate indexes from the old project are copied only once.)
+-- =============================================================================
+
+create extension if not exists pg_trgm with schema extensions;
+
+
+-- ---------- 1. Keys, unique rules and checks ----------
+-- call_logs
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_android_call_uniq' or pg_get_constraintdef(oid) = 'UNIQUE (tenant_id, agent_id, android_call_id)')) then alter table public.call_logs add constraint call_logs_android_call_uniq UNIQUE (tenant_id, agent_id, android_call_id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_call_direction_chk' or pg_get_constraintdef(oid) = 'CHECK (((call_direction IS NULL) OR (call_direction = ANY (ARRAY[''incoming''::text, ''outgoing''::text, ''missed''::text, ''outbound''::text]))))')) then alter table public.call_logs add constraint call_logs_call_direction_chk CHECK (((call_direction IS NULL) OR (call_direction = ANY (ARRAY['incoming'::text, 'outgoing'::text, 'missed'::text, 'outbound'::text])))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_call_outcome_chk' or pg_get_constraintdef(oid) = 'CHECK (((call_outcome IS NULL) OR (call_outcome = ANY (ARRAY[''outgoing_connected''::text, ''outgoing_not_connected''::text, ''incoming_connected''::text, ''incoming_missed''::text])))) NOT VALID')) then alter table public.call_logs add constraint call_logs_call_outcome_chk CHECK (((call_outcome IS NULL) OR (call_outcome = ANY (ARRAY['outgoing_connected'::text, 'outgoing_not_connected'::text, 'incoming_connected'::text, 'incoming_missed'::text])))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_call_state_check' or pg_get_constraintdef(oid) = 'CHECK ((call_state = ANY (ARRAY[''initiated''::text, ''ringing''::text, ''connected''::text, ''on_hold''::text, ''transferred''::text, ''ended''::text, ''failed''::text])))')) then alter table public.call_logs add constraint call_logs_call_state_check CHECK ((call_state = ANY (ARRAY['initiated'::text, 'ringing'::text, 'connected'::text, 'on_hold'::text, 'transferred'::text, 'ended'::text, 'failed'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_call_status_chk' or pg_get_constraintdef(oid) = 'CHECK (((call_status IS NULL) OR (call_status = ANY (ARRAY[''connected''::text, ''not_connected''::text, ''dropped''::text]))))')) then alter table public.call_logs add constraint call_logs_call_status_chk CHECK (((call_status IS NULL) OR (call_status = ANY (ARRAY['connected'::text, 'not_connected'::text, 'dropped'::text])))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_direction_chk' or pg_get_constraintdef(oid) = 'CHECK ((direction = ANY (ARRAY[''inbound''::text, ''outbound''::text]))) NOT VALID')) then alter table public.call_logs add constraint call_logs_direction_chk CHECK ((direction = ANY (ARRAY['inbound'::text, 'outbound'::text]))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_outcome_chk' or pg_get_constraintdef(oid) = 'CHECK ((call_outcome = ANY (ARRAY[''outgoing_connected''::text, ''outgoing_not_connected''::text, ''incoming_connected''::text, ''incoming_missed''::text]))) NOT VALID')) then alter table public.call_logs add constraint call_logs_outcome_chk CHECK ((call_outcome = ANY (ARRAY['outgoing_connected'::text, 'outgoing_not_connected'::text, 'incoming_connected'::text, 'incoming_missed'::text]))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.call_logs add constraint call_logs_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_source_chk' or pg_get_constraintdef(oid) = 'CHECK (((source IS NULL) OR (source = ANY (ARRAY[''web''::text, ''android_app''::text])))) NOT VALID')) then alter table public.call_logs add constraint call_logs_source_chk CHECK (((source IS NULL) OR (source = ANY (ARRAY['web'::text, 'android_app'::text])))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- chat_messages
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.chat_messages'::regclass and (conname = 'chat_messages_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.chat_messages add constraint chat_messages_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.chat_messages'::regclass and (conname = 'chat_messages_sender_type_check' or pg_get_constraintdef(oid) = 'CHECK ((sender_type = ANY (ARRAY[''visitor''::text, ''agent''::text, ''system''::text, ''bot''::text]))) NOT VALID')) then alter table public.chat_messages add constraint chat_messages_sender_type_check CHECK ((sender_type = ANY (ARRAY['visitor'::text, 'agent'::text, 'system'::text, 'bot'::text]))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- device_calls
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.device_calls'::regclass and (conname = 'device_calls_agent_id_device_call_id_key' or pg_get_constraintdef(oid) = 'UNIQUE (agent_id, device_call_id)')) then alter table public.device_calls add constraint device_calls_agent_id_device_call_id_key UNIQUE (agent_id, device_call_id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.device_calls'::regclass and (conname = 'device_calls_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.device_calls add constraint device_calls_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.device_calls'::regclass and (conname = 'device_calls_recording_status_chk' or pg_get_constraintdef(oid) = 'CHECK (((recording_status IS NULL) OR (recording_status = ANY (ARRAY[''none''::text, ''pending''::text, ''uploaded''::text, ''failed''::text, ''not_found''::text, ''blocked_quota''::text])))) NOT VALID')) then alter table public.device_calls add constraint device_calls_recording_status_chk CHECK (((recording_status IS NULL) OR (recording_status = ANY (ARRAY['none'::text, 'pending'::text, 'uploaded'::text, 'failed'::text, 'not_found'::text, 'blocked_quota'::text])))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- dispositions
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.dispositions'::regclass and (conname = 'dispositions_call_result_check' or pg_get_constraintdef(oid) = 'CHECK (((call_result IS NULL) OR (call_result = ANY (ARRAY[''connected''::text, ''not_connected''::text]))))')) then alter table public.dispositions add constraint dispositions_call_result_check CHECK (((call_result IS NULL) OR (call_result = ANY (ARRAY['connected'::text, 'not_connected'::text])))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.dispositions'::regclass and (conname = 'dispositions_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.dispositions add constraint dispositions_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.dispositions'::regclass and (conname = 'dispositions_project_id_name_key' or pg_get_constraintdef(oid) = 'UNIQUE (project_id, name)')) then alter table public.dispositions add constraint dispositions_project_id_name_key UNIQUE (project_id, name); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- incoming_call_events
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.incoming_call_events'::regclass and (conname = 'incoming_call_events_android_uniq' or pg_get_constraintdef(oid) = 'UNIQUE (user_id, android_call_id)')) then alter table public.incoming_call_events add constraint incoming_call_events_android_uniq UNIQUE (user_id, android_call_id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.incoming_call_events'::regclass and (conname = 'incoming_call_events_direction_chk' or pg_get_constraintdef(oid) = 'CHECK ((direction = ANY (ARRAY[''inbound''::text, ''outbound''::text]))) NOT VALID')) then alter table public.incoming_call_events add constraint incoming_call_events_direction_chk CHECK ((direction = ANY (ARRAY['inbound'::text, 'outbound'::text]))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.incoming_call_events'::regclass and (conname = 'incoming_call_events_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.incoming_call_events add constraint incoming_call_events_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.incoming_call_events'::regclass and (conname = 'incoming_call_events_state_chk' or pg_get_constraintdef(oid) = 'CHECK ((event_state = ANY (ARRAY[''ringing''::text, ''answered''::text, ''ended''::text, ''missed''::text, ''dismissed''::text]))) NOT VALID')) then alter table public.incoming_call_events add constraint incoming_call_events_state_chk CHECK ((event_state = ANY (ARRAY['ringing'::text, 'answered'::text, 'ended'::text, 'missed'::text, 'dismissed'::text]))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- leads
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and (conname = 'leads_call_status_check' or pg_get_constraintdef(oid) = 'CHECK ((call_status = ANY (ARRAY[''pending''::text, ''called''::text, ''follow_up''::text, ''completed''::text, ''cancelled''::text])))')) then alter table public.leads add constraint leads_call_status_check CHECK ((call_status = ANY (ARRAY['pending'::text, 'called'::text, 'follow_up'::text, 'completed'::text, 'cancelled'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and (conname = 'leads_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.leads add constraint leads_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- license_expiry_reminders
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_expiry_reminders'::regclass and (conname = 'license_expiry_reminders_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.license_expiry_reminders add constraint license_expiry_reminders_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_expiry_reminders'::regclass and (conname = 'license_expiry_reminders_status_check' or pg_get_constraintdef(oid) = 'CHECK ((status = ANY (ARRAY[''sent''::text, ''failed''::text, ''skipped''::text])))')) then alter table public.license_expiry_reminders add constraint license_expiry_reminders_status_check CHECK ((status = ANY (ARRAY['sent'::text, 'failed'::text, 'skipped'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- license_periods
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_periods'::regclass and (conname = 'license_periods_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.license_periods add constraint license_periods_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_periods'::regclass and (conname = 'license_periods_seat_count_check' or pg_get_constraintdef(oid) = 'CHECK ((seat_count >= 0))')) then alter table public.license_periods add constraint license_periods_seat_count_check CHECK ((seat_count >= 0)); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- mobile_devices
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.mobile_devices'::regclass and (conname = 'mobile_devices_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.mobile_devices add constraint mobile_devices_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.mobile_devices'::regclass and (conname = 'mobile_devices_token_hash_key' or pg_get_constraintdef(oid) = 'UNIQUE (token_hash)')) then alter table public.mobile_devices add constraint mobile_devices_token_hash_key UNIQUE (token_hash); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- profiles
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_email_key' or pg_get_constraintdef(oid) = 'UNIQUE (email)')) then alter table public.profiles add constraint profiles_email_key UNIQUE (email); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.profiles add constraint profiles_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_role_check' or pg_get_constraintdef(oid) = 'CHECK ((role = ANY (ARRAY[''super_admin''::text, ''platform_ops''::text, ''tenant_admin''::text, ''admin''::text, ''manager''::text, ''supervisor''::text, ''team_leader''::text, ''team_lead''::text, ''agent''::text, ''billing''::text, ''billing_admin''::text, ''support''::text, ''noc''::text, ''knock''::text, ''provisioning''::text]))) NOT VALID')) then alter table public.profiles add constraint profiles_role_check CHECK ((role = ANY (ARRAY['super_admin'::text, 'platform_ops'::text, 'tenant_admin'::text, 'admin'::text, 'manager'::text, 'supervisor'::text, 'team_leader'::text, 'team_lead'::text, 'agent'::text, 'billing'::text, 'billing_admin'::text, 'support'::text, 'noc'::text, 'knock'::text, 'provisioning'::text]))) NOT VALID; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_telephony_type_check' or pg_get_constraintdef(oid) = 'CHECK ((telephony_type = ANY (ARRAY[''mobile''::text, ''simple2call''::text])))')) then alter table public.profiles add constraint profiles_telephony_type_check CHECK ((telephony_type = ANY (ARRAY['mobile'::text, 'simple2call'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_user_id_length_check' or pg_get_constraintdef(oid) = 'CHECK (((user_id IS NOT NULL) AND ((char_length(TRIM(BOTH FROM user_id)) >= 1) AND (char_length(TRIM(BOTH FROM user_id)) <= 20))))')) then alter table public.profiles add constraint profiles_user_id_length_check CHECK (((user_id IS NOT NULL) AND ((char_length(TRIM(BOTH FROM user_id)) >= 1) AND (char_length(TRIM(BOTH FROM user_id)) <= 20)))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- project_fields
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.project_fields'::regclass and (conname = 'project_fields_field_type_check' or pg_get_constraintdef(oid) = 'CHECK ((field_type = ANY (ARRAY[''text''::text, ''dropdown''::text, ''number''::text])))')) then alter table public.project_fields add constraint project_fields_field_type_check CHECK ((field_type = ANY (ARRAY['text'::text, 'dropdown'::text, 'number'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.project_fields'::regclass and (conname = 'project_fields_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.project_fields add constraint project_fields_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.project_fields'::regclass and (conname = 'project_fields_project_id_scope_field_key_key' or pg_get_constraintdef(oid) = 'UNIQUE (project_id, scope, field_key)')) then alter table public.project_fields add constraint project_fields_project_id_scope_field_key_key UNIQUE (project_id, scope, field_key); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.project_fields'::regclass and (conname = 'project_fields_scope_check' or pg_get_constraintdef(oid) = 'CHECK ((scope = ANY (ARRAY[''lead''::text, ''call''::text])))')) then alter table public.project_fields add constraint project_fields_scope_check CHECK ((scope = ANY (ARRAY['lead'::text, 'call'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- tenant_kyc
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenant_kyc'::regclass and (conname = 'tenant_kyc_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.tenant_kyc add constraint tenant_kyc_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenant_kyc'::regclass and (conname = 'tenant_kyc_tenant_id_key' or pg_get_constraintdef(oid) = 'UNIQUE (tenant_id)')) then alter table public.tenant_kyc add constraint tenant_kyc_tenant_id_key UNIQUE (tenant_id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- tenants
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenants'::regclass and (conname = 'tenants_max_licenses_check' or pg_get_constraintdef(oid) = 'CHECK ((max_licenses >= 0))')) then alter table public.tenants add constraint tenants_max_licenses_check CHECK ((max_licenses >= 0)); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenants'::regclass and (conname = 'tenants_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.tenants add constraint tenants_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenants'::regclass and (conname = 'tenants_status_check' or pg_get_constraintdef(oid) = 'CHECK ((status = ANY (ARRAY[''active''::text, ''disabled''::text, ''suspended''::text, ''inactive''::text])))')) then alter table public.tenants add constraint tenants_status_check CHECK ((status = ANY (ARRAY['active'::text, 'disabled'::text, 'suspended'::text, 'inactive'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenants'::regclass and (conname = 'tenants_tenant_code_key' or pg_get_constraintdef(oid) = 'UNIQUE (tenant_code)')) then alter table public.tenants add constraint tenants_tenant_code_key UNIQUE (tenant_code); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- transactions
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_amount_check' or pg_get_constraintdef(oid) = 'CHECK ((amount >= 0))')) then alter table public.transactions add constraint transactions_amount_check CHECK ((amount >= 0)); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_duration_days_check' or pg_get_constraintdef(oid) = 'CHECK ((duration_days > 0))')) then alter table public.transactions add constraint transactions_duration_days_check CHECK ((duration_days > 0)); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_gateway_order_id_key' or pg_get_constraintdef(oid) = 'UNIQUE (gateway_order_id)')) then alter table public.transactions add constraint transactions_gateway_order_id_key UNIQUE (gateway_order_id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_gateway_payment_id_key' or pg_get_constraintdef(oid) = 'UNIQUE (gateway_payment_id)')) then alter table public.transactions add constraint transactions_gateway_payment_id_key UNIQUE (gateway_payment_id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.transactions add constraint transactions_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_seats_added_check' or pg_get_constraintdef(oid) = 'CHECK ((seats_added > 0))')) then alter table public.transactions add constraint transactions_seats_added_check CHECK ((seats_added > 0)); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- user_sessions
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.user_sessions'::regclass and (conname = 'user_sessions_device_type_check' or pg_get_constraintdef(oid) = 'CHECK ((device_type = ANY (ARRAY[''web''::text, ''mobile''::text])))')) then alter table public.user_sessions add constraint user_sessions_device_type_check CHECK ((device_type = ANY (ARRAY['web'::text, 'mobile'::text]))); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.user_sessions'::regclass and (conname = 'user_sessions_pkey' or pg_get_constraintdef(oid) = 'PRIMARY KEY (id)')) then alter table public.user_sessions add constraint user_sessions_pkey PRIMARY KEY (id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.user_sessions'::regclass and (conname = 'user_sessions_token_hash_key' or pg_get_constraintdef(oid) = 'UNIQUE (token_hash)')) then alter table public.user_sessions add constraint user_sessions_token_hash_key UNIQUE (token_hash); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+
+-- ---------- 2. Foreign keys (links between tables) ----------
+-- call_logs
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_agent_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (agent_id) REFERENCES profiles(id)')) then alter table public.call_logs add constraint call_logs_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES profiles(id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_disposition_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (disposition_id) REFERENCES dispositions(id)')) then alter table public.call_logs add constraint call_logs_disposition_id_fkey FOREIGN KEY (disposition_id) REFERENCES dispositions(id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_lead_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE')) then alter table public.call_logs add constraint call_logs_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_project_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE')) then alter table public.call_logs add constraint call_logs_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.call_logs'::regclass and (conname = 'call_logs_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.call_logs add constraint call_logs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- chat_messages
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.chat_messages'::regclass and (conname = 'chat_messages_conversation_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE')) then alter table public.chat_messages add constraint chat_messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- dispositions
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.dispositions'::regclass and (conname = 'dispositions_project_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE')) then alter table public.dispositions add constraint dispositions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.dispositions'::regclass and (conname = 'dispositions_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.dispositions add constraint dispositions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- leads
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and (conname = 'leads_assigned_to_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (assigned_to) REFERENCES profiles(id)')) then alter table public.leads add constraint leads_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES profiles(id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and (conname = 'leads_created_by_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL')) then alter table public.leads add constraint leads_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and (conname = 'leads_project_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE')) then alter table public.leads add constraint leads_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and (conname = 'leads_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.leads add constraint leads_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- license_expiry_reminders
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_expiry_reminders'::regclass and (conname = 'license_expiry_reminders_period_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (license_period_id) REFERENCES license_periods(id) ON DELETE SET NULL')) then alter table public.license_expiry_reminders add constraint license_expiry_reminders_period_fkey FOREIGN KEY (license_period_id) REFERENCES license_periods(id) ON DELETE SET NULL; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_expiry_reminders'::regclass and (conname = 'license_expiry_reminders_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.license_expiry_reminders add constraint license_expiry_reminders_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- license_periods
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_periods'::regclass and (conname = 'license_periods_changed_by_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (changed_by) REFERENCES profiles(id)')) then alter table public.license_periods add constraint license_periods_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES profiles(id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_periods'::regclass and (conname = 'license_periods_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.license_periods add constraint license_periods_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.license_periods'::regclass and (conname = 'license_periods_transaction_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE SET NULL')) then alter table public.license_periods add constraint license_periods_transaction_id_fkey FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE SET NULL; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- profiles
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE')) then alter table public.profiles add constraint profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_reports_to_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (reports_to) REFERENCES profiles(id) ON DELETE SET NULL')) then alter table public.profiles add constraint profiles_reports_to_fkey FOREIGN KEY (reports_to) REFERENCES profiles(id) ON DELETE SET NULL; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and (conname = 'profiles_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.profiles add constraint profiles_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- project_fields
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.project_fields'::regclass and (conname = 'project_fields_project_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE')) then alter table public.project_fields add constraint project_fields_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.project_fields'::regclass and (conname = 'project_fields_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.project_fields add constraint project_fields_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- tenant_kyc
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenant_kyc'::regclass and (conname = 'tenant_kyc_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.tenant_kyc add constraint tenant_kyc_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- tenants
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.tenants'::regclass and (conname = 'tenants_updated_by_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (updated_by) REFERENCES profiles(id)')) then alter table public.tenants add constraint tenants_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES profiles(id); end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- transactions
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_coupon_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (coupon_id) REFERENCES discount_coupons(id) ON DELETE SET NULL')) then alter table public.transactions add constraint transactions_coupon_id_fkey FOREIGN KEY (coupon_id) REFERENCES discount_coupons(id) ON DELETE SET NULL; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_created_by_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL')) then alter table public.transactions add constraint transactions_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.transactions'::regclass and (conname = 'transactions_tenant_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE')) then alter table public.transactions add constraint transactions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+-- user_sessions
+do $x$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.user_sessions'::regclass and (conname = 'user_sessions_user_id_fkey' or pg_get_constraintdef(oid) = 'FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE')) then alter table public.user_sessions add constraint user_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE; end if; exception when duplicate_table or duplicate_object then null; end $x$;
+
+-- ---------- 3. Indexes ----------
+-- call_logs
+CREATE UNIQUE INDEX IF NOT EXISTS call_logs_android_uniq ON public.call_logs USING btree (agent_id, android_call_id);
+CREATE INDEX IF NOT EXISTS call_logs_lead_recent ON public.call_logs USING btree (lead_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS call_logs_tenant_agent_created_idx ON public.call_logs USING btree (tenant_id, agent_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS call_logs_tenant_status_idx ON public.call_logs USING btree (tenant_id, call_status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_call_logs_agent_created ON public.call_logs USING btree (agent_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_call_logs_external_id ON public.call_logs USING btree (external_call_id);
+CREATE INDEX IF NOT EXISTS idx_call_logs_project ON public.call_logs USING btree (project_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_call_logs_tenant_created ON public.call_logs USING btree (tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_call_logs_tenant_project_created ON public.call_logs USING btree (tenant_id, project_id, created_at DESC);
+-- chat_messages
+CREATE INDEX IF NOT EXISTS chat_messages_conv_created ON public.chat_messages USING btree (conversation_id, created_at);
+-- device_calls
+CREATE INDEX IF NOT EXISTS device_calls_call_log_idx ON public.device_calls USING btree (call_log_id);
+CREATE INDEX IF NOT EXISTS device_calls_lead_idx ON public.device_calls USING btree (lead_id);
+CREATE INDEX IF NOT EXISTS device_calls_tenant_agent_started_idx ON public.device_calls USING btree (tenant_id, agent_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS device_calls_tenant_idx ON public.device_calls USING btree (tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS device_calls_tenant_status_idx ON public.device_calls USING btree (tenant_id, recording_status);
+CREATE INDEX IF NOT EXISTS device_calls_unlinked_idx ON public.device_calls USING btree (tenant_id, created_at DESC) WHERE (call_log_id IS NULL);
+-- dispositions
+CREATE INDEX IF NOT EXISTS idx_dispositions_campaign_id ON public.dispositions USING btree (campaign_id);
+-- incoming_call_events
+CREATE INDEX IF NOT EXISTS incoming_call_events_user_idx ON public.incoming_call_events USING btree (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS incoming_call_events_user_state_idx ON public.incoming_call_events USING btree (user_id, event_state, created_at DESC);
+-- leads
+CREATE INDEX IF NOT EXISTS idx_leads_assigned_to ON public.leads USING btree (assigned_to);
+CREATE INDEX IF NOT EXISTS idx_leads_campaign_id ON public.leads USING btree (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_leads_campaign_phone ON public.leads USING btree (project_id, phone);
+CREATE INDEX IF NOT EXISTS idx_leads_created_by ON public.leads USING btree (created_by);
+CREATE INDEX IF NOT EXISTS idx_leads_project_assigned ON public.leads USING btree (project_id, assigned_to);
+CREATE INDEX IF NOT EXISTS idx_leads_project_created ON public.leads USING btree (project_id, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_leads_project_disposition ON public.leads USING btree (project_id, disposition);
+CREATE INDEX IF NOT EXISTS idx_leads_project_status ON public.leads USING btree (project_id, call_status);
+CREATE INDEX IF NOT EXISTS idx_leads_project_unassigned ON public.leads USING btree (project_id) WHERE (assigned_to IS NULL);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_assigned ON public.leads USING btree (tenant_id, assigned_to);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_created ON public.leads USING btree (tenant_id, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_followup ON public.leads USING btree (tenant_id, follow_up_at) WHERE (follow_up_at IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_phone ON public.leads USING btree (tenant_id, phone);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_project ON public.leads USING btree (tenant_id, project_id);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_project_status ON public.leads USING btree (tenant_id, project_id, status);
+CREATE INDEX IF NOT EXISTS leads_email_trgm ON public.leads USING gin (email gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS leads_full_name_trgm ON public.leads USING gin (full_name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS leads_lead_origin_idx ON public.leads USING btree (tenant_id, lead_origin);
+CREATE INDEX IF NOT EXISTS leads_name_trgm ON public.leads USING gin (name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS leads_phone_trgm ON public.leads USING gin (phone gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS leads_phones_gin ON public.leads USING gin (phones_normalized);
+CREATE INDEX IF NOT EXISTS leads_tenant_phone_norm ON public.leads USING btree (tenant_id, phone_normalized);
+-- license_expiry_reminders
+CREATE INDEX IF NOT EXISTS idx_license_expiry_reminders_period ON public.license_expiry_reminders USING btree (license_period_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_license_expiry_reminders_tenant ON public.license_expiry_reminders USING btree (tenant_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS license_expiry_reminders_sent_once ON public.license_expiry_reminders USING btree (license_period_id, expires_at) WHERE ((status = 'sent'::text) AND (NOT is_override));
+-- license_periods
+CREATE INDEX IF NOT EXISTS idx_license_periods_tenant_ends ON public.license_periods USING btree (tenant_id, ends_at DESC);
+CREATE INDEX IF NOT EXISTS idx_license_periods_tenant_window ON public.license_periods USING btree (tenant_id, starts_at, ends_at);
+-- mobile_devices
+CREATE INDEX IF NOT EXISTS mobile_devices_install_idx ON public.mobile_devices USING btree (install_id) WHERE (revoked_at IS NULL);
+CREATE INDEX IF NOT EXISTS mobile_devices_user_active_idx ON public.mobile_devices USING btree (user_id) WHERE (revoked_at IS NULL);
+-- profiles
+CREATE INDEX IF NOT EXISTS idx_profiles_reports_to ON public.profiles USING btree (reports_to);
+CREATE INDEX IF NOT EXISTS idx_profiles_tenant ON public.profiles USING btree (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_profiles_tenant_reports_to ON public.profiles USING btree (tenant_id, reports_to);
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_user_id_unique_idx ON public.profiles USING btree (lower(TRIM(BOTH FROM user_id)));
+-- transactions
+CREATE INDEX IF NOT EXISTS idx_transactions_coupon ON public.transactions USING btree (coupon_id) WHERE (coupon_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_transactions_status_created ON public.transactions USING btree (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_transactions_tenant_created ON public.transactions USING btree (tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_transactions_tenant_status_created ON public.transactions USING btree (tenant_id, status, created_at DESC);
+-- user_sessions
+CREATE INDEX IF NOT EXISTS user_sessions_active ON public.user_sessions USING btree (user_id) WHERE (revoked_at IS NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS user_sessions_one_per_type ON public.user_sessions USING btree (user_id, device_type) WHERE ((revoked_at IS NULL) AND enforce_single);
+
+-- ---------- 4. Security rules (RLS policies) ----------
+-- chat_messages
+drop policy if exists chat_msg_read_own_tenant on public.chat_messages; create policy chat_msg_read_own_tenant on public.chat_messages as PERMISSIVE for SELECT to authenticated using ((tenant_id = current_user_tenant_id()));
+-- license_expiry_reminders
+drop policy if exists "Service role full access on license_expiry_reminders" on public.license_expiry_reminders; create policy "Service role full access on license_expiry_reminders" on public.license_expiry_reminders as PERMISSIVE for ALL to service_role using (true) with check (true);
+drop policy if exists super_admin_all_license_expiry_reminders on public.license_expiry_reminders; create policy super_admin_all_license_expiry_reminders on public.license_expiry_reminders as PERMISSIVE for ALL to public using ((current_user_role() = 'super_admin'::text)) with check ((current_user_role() = 'super_admin'::text));
+
+-- ===== 20261224_04_performance_indexes =====
+-- =============================================================================
+-- CallLead: extra indexes for lead-management workloads (speed for production).
+-- Run in the NEW project's SQL Editor AFTER 20261224_03_constraints_and_indexes.sql.
+-- Safe to run more than once: every index is skipped if the table/column is missing
+-- or if an existing index already starts with the same columns.
+-- =============================================================================
+
+-- Needed for fast "contains" search (name / phone / email) on leads.
+create extension if not exists pg_trgm with schema extensions;
+
+-- ---------- A. Hand-picked indexes (based on how the app queries) ----------
+do $x$
+declare
+  spec text; p text[]; v_tbl text; v_name text; v_cols text; v_where text;
+  v_first text[]; v_have text[]; v_n int; v_exists boolean; v_reg regclass; r record;
+begin
+  foreach spec in array array[
+    -- leads: campaign lead list (newest first), agent's leads by status, dashboard status counts
+    'leads|idx_leads_tenant_project_created|tenant_id, project_id, created_at desc|',
+    'leads|idx_leads_tenant_assigned_status|tenant_id, assigned_to, status|',
+    'leads|idx_leads_tenant_status|tenant_id, status|',
+    -- call_logs: reports by call start time
+    'call_logs|idx_call_logs_tenant_started|tenant_id, started_at desc|',
+    -- follow_ups: "due follow-ups" lists
+    'follow_ups|idx_follow_ups_tenant_status_scheduled|tenant_id, status, scheduled_at|',
+    -- profiles / team lookups
+    'profiles|idx_profiles_tenant_role|tenant_id, role|',
+    'campaign_members|idx_campaign_members_campaign_user|campaign_id, user_id|',
+    -- sessions
+    'user_session_logs|idx_session_logs_tenant_active|tenant_id, last_seen_at desc|status = ''active''',
+    -- clean-up jobs that delete old rows by date
+    'incoming_call_events|idx_incoming_call_events_created|created_at|',
+    'device_actions|idx_device_actions_created|created_at|',
+    'device_actions|idx_device_actions_expires_open|expires_at|status in (''pending'',''delivered'')',
+    'chat_rate_events|idx_chat_rate_events_created|created_at|',
+    -- chat
+    'chat_messages|idx_chat_messages_conversation_created|conversation_id, created_at|',
+    -- payments and licences
+    'transactions|idx_transactions_tenant_created|tenant_id, created_at desc|',
+    'transactions|idx_transactions_coupon|coupon_id|coupon_id is not null',
+    'license_periods|idx_license_periods_ends_at|ends_at|',
+    'license_periods|idx_license_periods_transaction|transaction_id|transaction_id is not null',
+    -- lead activity timeline for WhatsApp / SMS / email sends
+    'channel_send_logs|idx_channel_send_logs_lead_created|lead_id, created_at desc|'
+  ] loop
+    p := string_to_array(spec, '|');
+    v_tbl := p[1]; v_name := p[2]; v_cols := p[3]; v_where := coalesce(p[4], '');
+
+    v_reg := to_regclass('public.' || v_tbl);
+    if v_reg is null then raise notice 'skip % (table missing)', v_name; continue; end if;
+
+    select array_agg(split_part(trim(c), ' ', 1) order by o) into v_first
+      from unnest(string_to_array(v_cols, ',')) with ordinality as t(c, o);
+    select count(*) into v_n from pg_attribute a
+      where a.attrelid = v_reg and a.attname::text = any (v_first) and a.attnum > 0 and not a.attisdropped;
+    if v_n <> array_length(v_first, 1) then raise notice 'skip % (column missing)', v_name; continue; end if;
+
+    v_exists := false;
+    if v_where = '' then
+      for r in select i.indrelid, i.indkey::text as k from pg_index i
+               where i.indrelid = v_reg and i.indpred is null and i.indexprs is null loop
+        select array_agg(a.attname::text order by u.ord) into v_have
+          from unnest(string_to_array(r.k, ' ')::int2[]) with ordinality as u(attnum, ord)
+          join pg_attribute a on a.attrelid = r.indrelid and a.attnum = u.attnum;
+        if v_have[1:array_length(v_first, 1)] = v_first then v_exists := true; exit; end if;
+      end loop;
+    end if;
+    if v_exists then raise notice 'skip % (already covered)', v_name; continue; end if;
+
+    execute format('create index if not exists %I on public.%I (%s)%s',
+      v_name, v_tbl, v_cols, case when v_where <> '' then ' where ' || v_where else '' end);
+    raise notice 'created %', v_name;
+  end loop;
+end $x$;
+
+-- ---------- B. Search on leads (the app searches name, phone and email with "contains") ----------
+create index if not exists leads_name_trgm          on public.leads using gin (name          gin_trgm_ops);
+create index if not exists leads_full_name_trgm     on public.leads using gin (full_name     gin_trgm_ops);
+create index if not exists leads_customer_name_trgm on public.leads using gin (customer_name gin_trgm_ops);
+create index if not exists leads_phone_trgm         on public.leads using gin (phone         gin_trgm_ops);
+create index if not exists leads_email_trgm         on public.leads using gin (email         gin_trgm_ops);
+
+-- ---------- C. Every foreign key gets an index (makes deletes and joins fast) ----------
+-- Without this, deleting a lead or a tenant scans the whole follow_ups / call_logs table.
+do $x$
+declare r record;
+begin
+  for r in
+    select c.relname::text as tbl, k.conname,
+           (select string_agg(quote_ident(a.attname), ', ' order by u.ord)
+              from unnest(k.conkey) with ordinality as u(attnum, ord)
+              join pg_attribute a on a.attrelid = k.conrelid and a.attnum = u.attnum) as cols
+    from pg_constraint k
+    join pg_class c on c.oid = k.conrelid
+    where k.contype = 'f'
+      and k.connamespace = (select oid from pg_namespace where nspname = 'public')
+      and not exists (
+        select 1 from pg_index i
+        where i.indrelid = k.conrelid and i.indpred is null and i.indexprs is null
+          and (string_to_array(i.indkey::text, ' '))[1:array_length(k.conkey, 1)]
+              = (select array_agg(u.attnum::text order by u.ord)
+                   from unnest(k.conkey) with ordinality as u(attnum, ord)))
+  loop
+    execute format('create index if not exists %I on public.%I (%s)',
+      left('idx_' || r.tbl || '_' || regexp_replace(r.cols, '[^a-z0-9_]+', '_', 'g') || '_fk', 63), r.tbl, r.cols);
+    raise notice 'created foreign-key index on %.(%)', r.tbl, r.cols;
+  end loop;
+end $x$;
+
+-- ---------- D. Refresh statistics so the database uses the new indexes ----------
+analyze;
+
+analyze;
