@@ -32,9 +32,13 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
   const [mobileChat, setMobileChat] = useState(false);
   const [showQuick, setShowQuick] = useState(false);
   const [scope, setScope] = useState(agent ? "mine" : "all");
+  const [listErr, setListErr] = useState("");
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
   const afterRef = useRef(null);
   const selectedRef = useRef("");
   const endRef = useRef(null);
+  const loadMessagesRef = useRef(null);
 
   const selected = convos.find((c) => c.id === selectedId) || null;
 
@@ -44,8 +48,20 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
       setConvos(r.data.conversations || []);
       setFaqs(r.data.faqs || []);
       setLoaded(true);
+      setListErr("");
+      setUpdatedAt(new Date());
+    } else {
+      // Do not fail silently: the list would look frozen.
+      setListErr(r ? `Could not refresh the chat list${r.data?.error ? `: ${r.data.error}` : ""} (status ${r.status}).` : "Could not refresh the chat list (not signed in or no network).");
     }
   }, [scope]);
+
+  async function refreshNow() {
+    setRefreshing(true);
+    await loadList();
+    await loadMessages();
+    setRefreshing(false);
+  }
 
   useEffect(() => {
     setConvos([]);
@@ -58,6 +74,14 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     loadList();
     const t = setInterval(loadList, LIST_MS);
     return () => clearInterval(t);
+  }, [loadList]);
+
+  // Browsers slow down timers in background tabs: refresh straight away when the person comes back.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === "visible") { loadList(); loadMessagesRef.current?.(); } };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => { document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, [loadList]);
 
   // advance=false: a message we just sent must not move the "newer than" marker, or a visitor message that arrived
@@ -84,6 +108,8 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     if (r.ok) { mergeMessages(r.data.messages || []); setErr((e) => (e.startsWith("Could not load") ? "" : e)); }
     else setErr(`${r.data?.error || "Could not load messages."}${r.data?.detail ? ` (${r.data.detail})` : ""}`);
   }, [mergeMessages]);
+
+  loadMessagesRef.current = loadMessages;
 
   useEffect(() => {
     selectedRef.current = selectedId;
@@ -149,6 +175,10 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
           {openCount} open {openCount === 1 ? "chat" : "chats"}.{" "}
           {scope === "mine" ? 'Turn on "Available for chat" in the header to receive new chats.' : "You are viewing every chat of your company (read only)."}
         </span>
+        <button type="button" className="ci-refresh" onClick={refreshNow} disabled={refreshing}>
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </button>
+        {updatedAt && <span className="ci-muted">Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>}
         {supervisor && agent && (
           <span className="ci-scope">
             <button type="button" className={scope === "mine" ? "on" : ""} onClick={() => setScope("mine")}>My chats</button>
@@ -157,6 +187,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
         )}
       </div>
 
+      {listErr && <div className="ci-err" style={{ marginBottom: 8 }}>{listErr}</div>}
       <div className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
         <aside className="ci-list">
           {!loaded && <p className="ci-empty">Loading chats...</p>}
@@ -337,6 +368,7 @@ const CSS = `
 .ci-ghost{background:#fff;color:#2563eb;border:1px solid #2563eb;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:12px}
 .ci-quick{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto}
 .ci-quick button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}
+.ci-refresh{background:#fff;border:1px solid #2563eb;color:#2563eb;border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px}.ci-refresh:disabled{opacity:.6}
 .ci-err{color:#b91c1c;font-size:13px}
 .ci-ended{margin:0;padding:12px;text-align:center;color:#64748b;font-size:14px;border-top:1px solid #e2e8f0}
 @media (max-width:760px){

@@ -119,7 +119,8 @@ export async function POST(req) {
     .update({ status: "ended", ended_at: new Date().toISOString() })
     .eq("tenant_id", tenantId)
     .eq("visitor_phone", phone)
-    .in("status", ["waiting", "active"])
+    .is("ended_at", null)
+    .not("status", "in", "(ended,closed)")
     .then(() => {}, () => {});
 
   const token = newVisitorToken();
