@@ -12,7 +12,8 @@ function verifyWebhookSecret(req, expectedSecret) {
   }
 
   const provided = String(
-    req.headers.get("x-smartcall-secret") ||
+    req.headers.get("x-calllead-secret") ||
+      req.headers.get("x-smartcall-secret") || // old header name, still accepted
       req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
       ""
   ).trim();
@@ -34,7 +35,7 @@ export async function POST(req) {
   try {
     const authCheck = verifyWebhookSecret(
       req,
-      process.env.SMARTCALL_WEBHOOK_SECRET
+      process.env.CALLLEAD_WEBHOOK_SECRET || process.env.SMARTCALL_WEBHOOK_SECRET // old name, still accepted
     );
     if (!authCheck.ok) {
       return NextResponse.json(

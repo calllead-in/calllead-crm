@@ -26,7 +26,7 @@ const REQUEST_ROLES = new Set([
 ]);
 
 const KNOWN_TENANT_NAMES = {
-  "1d6f9b9e-5a55-4352-a8c2-f5b51c74827e": "CallLead Solutions",
+  "1d6f9b9e-5a55-4352-a8c2-f5b51c74827e": "CallLead Technologies",
 };
 
 function normalizeRole(role) {
@@ -103,7 +103,7 @@ function fallbackTenantName(tenantId, email) {
   const idStr = String(tenantId || "").trim().toLowerCase();
   if (idStr && KNOWN_TENANT_NAMES[idStr]) return KNOWN_TENANT_NAMES[idStr];
   const emailStr = String(email || "").trim().toLowerCase();
-  if (emailStr.endsWith("@simple2call.com") || emailStr.endsWith("@calllead.in")) return "CallLead Solutions";
+  if (emailStr.endsWith("@simple2call.com") || emailStr.endsWith("@calllead.in")) return "CallLead Technologies";
   return idStr ? `Tenant (${idStr.slice(0, 8)})` : "Unknown Tenant";
 }
 

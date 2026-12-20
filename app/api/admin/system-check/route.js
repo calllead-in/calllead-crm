@@ -58,7 +58,7 @@ export async function GET(req) {
     ["NEXT_PUBLIC_APP_URL (website address)", has("NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_SITE_URL"), "warn"],
     ["FIREBASE_PROJECT_ID + service account (Android push)", has("FIREBASE_PROJECT_ID") && has("FIREBASE_SERVICE_ACCOUNT_JSON", "FIREBASE_SERVICE_ACCOUNT_BASE64"), "warn"],
     ["CRON_SECRET (daily licence reminders)", has("CRON_SECRET"), "warn"],
-    ["WEBHOOK_SECRET (call webhook)", has("WEBHOOK_SECRET", "SIMPLE2CALL_WEBHOOK_SECRET", "WEBHOOK_SIGNING_SECRET"), "warn"],
+    ["WEBHOOK_SECRET (call webhook)", has("WEBHOOK_SECRET", "CALLLEAD_WEBHOOK_SECRET", "SIMPLE2CALL_WEBHOOK_SECRET", "WEBHOOK_SIGNING_SECRET"), "warn"],
     ["CAMPAIGN_INGEST_SECRET (lead API keys)", has("CAMPAIGN_INGEST_SECRET"), "warn"],
     ["NEXT_PUBLIC_SITE_CHAT_KEY (chat button on our own website)", has("NEXT_PUBLIC_SITE_CHAT_KEY", "NEXT_PUBLIC_CHAT_KEY"), "warn"],
   ];

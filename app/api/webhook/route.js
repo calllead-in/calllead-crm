@@ -30,7 +30,8 @@ function timingSafeEqualStr(a, b) {
 function verifyWebhookAuth(req, rawBodyText) {
   const secret =
     process.env.WEBHOOK_SECRET ||
-    process.env.SIMPLE2CALL_WEBHOOK_SECRET ||
+    process.env.CALLLEAD_WEBHOOK_SECRET ||
+    process.env.SIMPLE2CALL_WEBHOOK_SECRET || // old name, still accepted
     process.env.WEBHOOK_SIGNING_SECRET ||
     "";
 
@@ -45,7 +46,8 @@ function verifyWebhookAuth(req, rawBodyText) {
   const headerSecret =
     req.headers.get("x-webhook-secret") ||
     req.headers.get("x-api-key") ||
-    req.headers.get("x-simple2call-secret") ||
+    req.headers.get("x-calllead-secret") ||
+    req.headers.get("x-simple2call-secret") || // old header name, still accepted
     "";
 
   const authHeader = req.headers.get("authorization") || "";
@@ -77,7 +79,7 @@ function verifyWebhookAuth(req, rawBodyText) {
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    service: "s2c-telecalling-crm-webhook",
+    service: "calllead-webhook",
   });
 }
 

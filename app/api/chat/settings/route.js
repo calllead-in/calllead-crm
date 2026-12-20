@@ -124,7 +124,7 @@ export async function PATCH(req) {
   if (curErr) return NextResponse.json({ error: friendly(curErr) }, { status: 400 });
 
   const row = { tenant_id: tenantId, updated_at: new Date().toISOString() };
-  if (!current?.public_key) row.public_key = `s2c_${crypto.randomBytes(16).toString("hex")}`;
+  if (!current?.public_key) row.public_key = `cl_${crypto.randomBytes(16).toString("hex")}`;
   if (body.bot_name !== undefined) row.bot_name = String(body.bot_name || "").trim().slice(0, 40) || "Assistant";
   if (body.greeting !== undefined) row.greeting = String(body.greeting || "").trim().slice(0, 300) || "Hi! How can I help you today?";
   if (body.no_agent_message !== undefined) row.no_agent_message = String(body.no_agent_message || "").trim().slice(0, 300);
