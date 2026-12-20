@@ -17,8 +17,9 @@ export async function GET(req) {
   if (scopeAll && !isChatSupervisor(profile)) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
 
   const build = () => {
-    let q = supabase.from("chat_conversations").select("*").eq("tenant_id", profile.tenant_id);
-    if (!scopeAll) q = q.eq("assigned_to", profile.id);
+    // "My chats" = assigned to me (same rule the header count uses), whatever tenant_id the row carries.
+    let q = supabase.from("chat_conversations").select("*");
+    q = scopeAll ? q.eq("tenant_id", profile.tenant_id) : q.eq("assigned_to", profile.id);
     return q.limit(scopeAll ? 200 : 100);
   };
   let res = await build().order("created_at", { ascending: false });
@@ -74,5 +75,7 @@ export async function GET(req) {
     ? { data: [] }
     : await supabase.from("chat_faqs").select("id, question, answer").eq("tenant_id", profile.tenant_id).eq("is_active", true).order("sort_order", { ascending: true }).limit(40);
 
-  return NextResponse.json({ ok: true, supervisor: isChatSupervisor(profile), timeout_seconds: cfg.seconds, conversations: list, faqs: faqs || [] });
+  const open = (res.data || []).filter((c) => !c.ended_at && !["ended", "closed"].includes(c.status)).length;
+  const debug = { user: profile.id, tenant: profile.tenant_id, rows_found: (res.data || []).length, open_found: open, shown: list.length };
+  return NextResponse.json({ ok: true, debug, supervisor: isChatSupervisor(profile), timeout_seconds: cfg.seconds, conversations: list, faqs: faqs || [] });
 }

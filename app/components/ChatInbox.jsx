@@ -34,6 +34,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
   const [scope, setScope] = useState(agent ? "mine" : "all");
   const [listErr, setListErr] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [debug, setDebug] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const afterRef = useRef(null);
   const selectedRef = useRef("");
@@ -50,6 +51,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
       setLoaded(true);
       setListErr("");
       setUpdatedAt(new Date());
+      setDebug(r.data.debug || null);
     } else {
       // Do not fail silently: the list would look frozen.
       setListErr(r ? `Could not refresh the chat list${r.data?.error ? `: ${r.data.error}` : ""} (status ${r.status}).` : "Could not refresh the chat list (not signed in or no network).");
@@ -187,6 +189,11 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
         )}
       </div>
 
+      {debug && (
+        <div className="ci-muted" style={{ marginBottom: 6 }}>
+          Server found {debug.rows_found} chats ({debug.open_found} open), showing {debug.shown}. User {String(debug.user).slice(0, 8)}.
+        </div>
+      )}
       {listErr && <div className="ci-err" style={{ marginBottom: 8 }}>{listErr}</div>}
       <div className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
         <aside className="ci-list">

@@ -19,7 +19,6 @@ export async function GET(req) {
   const { data, error } = await supabase
     .from("chat_conversations")
     .select("id, status, visitor_name, assigned_at, ended_at, last_visitor_message_at, last_agent_message_at")
-    .eq("tenant_id", profile.tenant_id)
     .eq("assigned_to", profile.id)
     .is("ended_at", null)
     .not("status", "in", "(ended,closed)")
