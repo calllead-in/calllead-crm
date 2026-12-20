@@ -170,6 +170,40 @@ export default function CampaignProspectsTab({
     }
   }, [teamUsers, campaign?.id, apiPayloadCustomized]);
 
+  // API key for this campaign (shown to company admins only; calculated on the server).
+  const canSeeApiKey = ["super_admin", "admin", "tenant_admin"].includes(
+    String(profile?.role || "").toLowerCase()
+  );
+  const [apiKey, setApiKey] = useState("");
+  const [apiBaseUrl, setApiBaseUrl] = useState("");
+  const [apiKeyError, setApiKeyError] = useState("");
+  const [apiKeyVisible, setApiKeyVisible] = useState(false);
+
+  useEffect(() => {
+    setApiKey("");
+    setApiKeyError("");
+    setApiKeyVisible(false);
+    if (prospectMode !== "api" || !canSeeApiKey) return;
+    if (!session?.access_token || !campaign?.id) return;
+    let cancelled = false;
+    (async () => {
+      const res = await safeJsonFetch(
+        `/api/campaigns/${encodeURIComponent(campaign.id)}/ingest-key`,
+        { headers: { Authorization: `Bearer ${session.access_token}` } }
+      );
+      if (cancelled) return;
+      if (res.ok && res.data?.key) {
+        setApiKey(String(res.data.key));
+        setApiBaseUrl(String(res.data.base_url || ""));
+      } else {
+        setApiKeyError(res.data?.error || "Could not load the API key.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [prospectMode, canSeeApiKey, session?.access_token, campaign?.id]);
+
   const loadImportLogsFromDb = useCallback(async () => {
     if (!session?.access_token || !campaign?.id) return;
     setLoadingLogs(true);
@@ -1099,7 +1133,8 @@ export default function CampaignProspectsTab({
     return null;
   }
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin =
+    apiBaseUrl || (typeof window !== "undefined" ? window.location.origin : "");
   const campaignIngestUrl = campaign?.id
     ? `${origin}/api/campaigns/${campaign.id}/ingest`
     : "/api/campaigns/<campaign_id>/ingest";
@@ -1111,7 +1146,7 @@ export default function CampaignProspectsTab({
     } catch {
       // keep trimmed payload
     }
-    return `curl --location --request POST '${campaignIngestUrl}' --header 'Content-Type: application/json' --data-raw '${compact}'`;
+    return `curl --location --request POST '${campaignIngestUrl}' --header 'Content-Type: application/json' --header 'x-ingest-key: ${apiKey || "YOUR_CAMPAIGN_API_KEY"}' --data-raw '${compact}'`;
   })();
 
   return (
@@ -1704,6 +1739,41 @@ export default function CampaignProspectsTab({
               📋 Copy cURL (POST)
             </button>
           </div>
+          {canSeeApiKey ? (
+            <div className="cpt-muted-2">
+              <div>
+                <b>API key for this campaign</b> (keep it secret). Send it in the header{" "}
+                <code>x-ingest-key</code>. It works for this campaign only.
+              </div>
+              {apiKey ? (
+                <div className="cpt-row-sm-3">
+                  <code>
+                    {apiKeyVisible ? apiKey : "\u2022".repeat(24)}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => setApiKeyVisible((v) => !v)}
+                    className="cpt-btn-blue"
+                  >
+                    {apiKeyVisible ? "Hide" : "Show"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(apiKey, "API key")}
+                    className="cpt-btn-blue"
+                  >
+                    Copy key
+                  </button>
+                </div>
+              ) : (
+                <div>{apiKeyError || "Loading API key..."}</div>
+              )}
+            </div>
+          ) : (
+            <div className="cpt-muted-2">
+              Ask your company admin for this campaign&apos;s API key.
+            </div>
+          )}
           <textarea
             rows={10}
             value={apiSamplePayload}
