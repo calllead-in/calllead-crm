@@ -1,4 +1,4 @@
-# API — S2C Telecalling CRM
+# API — CallLead
 
 > Source: `app/api/**/route.js`, `lib/supabaseServer.js`, `lib/mobileAuth.js`. Methods below were read from the code; **request/response shapes are summarised and must be verified per route before changing** **[ASSUMPTION]**.
 
@@ -96,7 +96,7 @@
 |---|---|---|
 | Portal user | Supabase JWT | `lib/supabaseServer.js` (caller cache 20 s) |
 | Android app | Device token (hash stored) | `lib/mobileAuth.js` |
-| Telephony | `SMARTCALL_WEBHOOK_SECRET` / `WEBHOOK_SECRET` | Route code |
+| Telephony | `CALLLEAD_WEBHOOK_SECRET` / `WEBHOOK_SECRET` | Route code |
 | Lead ingest | Per-campaign `projects.ingest_token`; legacy shared `CAMPAIGN_INGEST_SECRET` while `CAMPAIGN_INGEST_ALLOW_SHARED` ≠ false | Route code |
 | Cron | `CRON_SECRET` bearer | Route code |
 | Chat widget | Tenant `public_key` + allowed domains | `chatPublic.server.js` |
@@ -148,7 +148,7 @@
 | `EXPIRY_REMINDER_NOTIFY_EMAIL` | server | Copy of expiry reminders |
 | `CRON_SECRET` | server | Cron auth |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_BASE64` / `_JSON` | server | Push |
-| `SMARTCALL_WEBHOOK_SECRET`, `SIMPLE2CALL_WEBHOOK_SECRET`, `WEBHOOK_SECRET`, `WEBHOOK_SIGNING_SECRET` | server | Webhooks |
+| `CALLLEAD_WEBHOOK_SECRET` (old names `SMARTCALL_WEBHOOK_SECRET`, `SIMPLE2CALL_WEBHOOK_SECRET` still work), `WEBHOOK_SECRET`, `WEBHOOK_SIGNING_SECRET` | server | Webhooks |
 | `CAMPAIGN_INGEST_SECRET`, `CAMPAIGN_INGEST_ALLOW_SHARED` | server | Lead ingest |
 | `NEXT_PUBLIC_SITE_CHAT_KEY` | public | Chat key of the tenant used for chat on our own website |
 | `NEXT_PUBLIC_ANDROID_VERSION`, `_ANDROID_APK_READY`, `_PLAY_STORE_URL`, `_APP_STORE_URL` | public | Download page |

@@ -1,7 +1,7 @@
 # Deployment & Production Setup Prompt
 
 > Paste everything below the line into your coding agent. Project documents live in `docs/` and `AGENTS.md`.
-> Project: **S2C Telecalling CRM** (Next.js 14 + Supabase + Vercel + Android WebView). The app **already exists**: inspect code before changing anything.
+> Project: **CallLead** (Next.js 14 + Supabase + Vercel + Android WebView). The app **already exists**: inspect code before changing anything.
 
 ---
 
@@ -15,7 +15,7 @@ Prepare/verify production deployment:
 - Production build passes locally and on Vercel
 - Environment variables set in Vercel (API.md §9), none committed
 - Supabase production project, migrations applied in order, RLS enabled
-- Domain, HTTPS, Supabase Auth redirect URLs and CORS (including `/s2c-chat.js` widget headers)
+- Domain, HTTPS, Supabase Auth redirect URLs and CORS (including `/calllead-chat.js` widget headers)
 - Cron configured with `CRON_SECRET`
 - Firebase service account configured
 - Android CI: keystore secrets, `CRM_BASE_URL`, tag `android-v*`

@@ -19,7 +19,7 @@ Read `docs/PRD.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`
 
 ## 3. Code quality and naming
 - Components: `PascalCase.jsx`. Helpers: `camelCase.js`. Routes: lowercase folders.
-- CSS classes use the screen's prefix (see `DESIGN.md` §5). New shared classes use `.s2c-`.
+- CSS classes use the screen's prefix (see `DESIGN.md` §5). New shared classes use `.cl-`.
 - Functions do one thing; extract a helper when logic repeats 3 times.
 - No dead code, commented-out blocks or `console.log` left behind.
 - Comments explain **why**, in plain English.
@@ -46,7 +46,7 @@ Read `docs/PRD.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`
 
 ## 8. Security and secrets
 - Never hardcode, print or commit secrets. Service key is server-only and never uses `NEXT_PUBLIC_`.
-- Never commit `.env*`, `*.jks`, `*.keystore`, `s2c-signing-secrets.txt`.
+- Never commit `.env*`, `*.jks`, `*.keystore`, `calllead-signing-secrets.txt`.
 - Do not weaken auth, RLS or validation to make something work.
 - Enforce authorization on the server on every route. Add the `tenant_id` filter on every service-key query.
 - Respect `hide_phone_numbers` and `download_data` in responses and exports.

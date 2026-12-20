@@ -1,4 +1,4 @@
-# DESIGN — S2C Telecalling CRM
+# DESIGN — CallLead
 
 > Single source of truth for visual design and UX. Written from the existing `app/globals.css`, `app/(site)/site.css` and the UI refactor rules.
 > Reusable rules only. Do not add one-off styling. **[DECISION]** marks items needing your approval.
@@ -20,21 +20,21 @@ Defined as CSS variables on `:root` in `app/globals.css`. Use the variable, neve
 
 | Token | Value | Use |
 |---|---|---|
-| `--s2c-ink` | `#0f172a` | Primary text, headings |
-| `--s2c-muted` | `#64748b` | Secondary text, hints, table headers |
-| `--s2c-line` | `#e2e8f0` | Card and table borders |
-| `--s2c-line-strong` | `#cbd5e1` | Input borders, dividers |
-| `--s2c-surface` | `#ffffff` | Cards, modals, inputs |
-| `--s2c-bg` | `#f4f6fb` | Page background |
-| `--s2c-brand` | `#4f46e5` | Primary buttons, links, focus ring, active tab |
-| `--s2c-brand-soft` | `#eef2ff` | Selected row, active chip background |
-| `--s2c-danger` | `#b91c1c` | Destructive actions, errors |
+| `--cl-ink` | `#0f172a` | Primary text, headings |
+| `--cl-muted` | `#64748b` | Secondary text, hints, table headers |
+| `--cl-line` | `#e2e8f0` | Card and table borders |
+| `--cl-line-strong` | `#cbd5e1` | Input borders, dividers |
+| `--cl-surface` | `#ffffff` | Cards, modals, inputs |
+| `--cl-bg` | `#f4f6fb` | Page background |
+| `--cl-brand` | `#4f46e5` | Primary buttons, links, focus ring, active tab |
+| `--cl-brand-soft` | `#eef2ff` | Selected row, active chip background |
+| `--cl-danger` | `#b91c1c` | Destructive actions, errors |
 
-**Semantic colors (to be tokenised) [DECISION]:** the CSS already uses green (`#15803d`, `#16a34a`) for success, red (`#b91c1c`, `#991b1b`, bg `#fef2f2`) for error, and blue (`#1d4ed8`) for info/links. Add `--s2c-success`, `--s2c-success-soft`, `--s2c-danger-soft`, `--s2c-info` and replace repeated hex values gradually, one stage at a time.
+**Semantic colors (to be tokenised) [DECISION]:** the CSS already uses green (`#15803d`, `#16a34a`) for success, red (`#b91c1c`, `#991b1b`, bg `#fef2f2`) for error, and blue (`#1d4ed8`) for info/links. Add `--cl-success`, `--cl-success-soft`, `--cl-danger-soft`, `--cl-info` and replace repeated hex values gradually, one stage at a time.
 
 **Rules**
 - Never rely on color alone. Pair status colors with a text label or icon.
-- Text on `--s2c-surface` must meet **4.5:1** contrast. `--s2c-muted` is for secondary text only, not for essential labels.
+- Text on `--cl-surface` must meet **4.5:1** contrast. `--cl-muted` is for secondary text only, not for essential labels.
 - Marketing site uses a separate scoped palette (`.site` in `site.css`: brand `#4f46e5`, accent `#06b6d4`, dark `#0b1020`). Do not mix it into the portal.
 
 ## 3. Typography
@@ -57,8 +57,8 @@ Defined as CSS variables on `:root` in `app/globals.css`. Use the variable, neve
 ## 4. Spacing and layout system
 
 - **Spacing scale:** 4 · 8 · 12 · 16 · 24 · 32 px. Use only these.
-- **Radius:** `--s2c-radius` (12 px) for cards and modals; 8 px for inputs and buttons; 999 px for pills and badges.
-- **Shadow:** `--s2c-shadow` for cards only. Modals may add a backdrop, not a heavier shadow.
+- **Radius:** `--cl-radius` (12 px) for cards and modals; 8 px for inputs and buttons; 999 px for pills and badges.
+- **Shadow:** `--cl-shadow` for cards only. Modals may add a backdrop, not a heavier shadow.
 - **Page width:** content fills the width up to a max container on very large screens (≥1600 px).
 - **Grids:** 1 column on phone, 2 on tablet, 3–4 on desktop.
 
@@ -75,8 +75,8 @@ Defined as CSS variables on `:root` in `app/globals.css`. Use the variable, neve
 ## 5. CSS organisation and naming
 
 - One portal stylesheet: `app/globals.css`. Website styles live only in `app/(site)/site.css`.
-- Classes are **prefixed per screen** to avoid collisions: `.s2c-` (shared), `.s8-`, `.fux-`, `.rpt-` (reports), `.dl-` (dialer), `.cw-`, `.pc-`, `.cpt-`, `.ss-`, `.cp-`, `.au-`, `.pb-`, `.rm-`, `.prof-`, `.tx-` (transactions), `.pf-`, `.pe-`, `.mb-`, `.lh-`.
-- **Rule:** new shared pieces get the `.s2c-` prefix. Screen-specific pieces keep their screen's prefix.
+- Classes are **prefixed per screen** to avoid collisions: `.cl-` (shared), `.s8-`, `.fux-`, `.rpt-` (reports), `.dl-` (dialer), `.cw-`, `.pc-`, `.cpt-`, `.ss-`, `.cp-`, `.au-`, `.pb-`, `.rm-`, `.prof-`, `.tx-` (transactions), `.pf-`, `.pe-`, `.mb-`, `.lh-`.
+- **Rule:** new shared pieces get the `.cl-` prefix. Screen-specific pieces keep their screen's prefix.
 - **Known issue:** a second `globals.css` sits in the repo root and differs from `app/globals.css`. Only `app/globals.css` is used. **[DECISION]** delete the root copy after you confirm.
 - **Known issue:** `globals_reminder_append.css` is an append file in the root. Merge it into `app/globals.css` and delete it. **[DECISION]**
 
@@ -87,10 +87,10 @@ Each component has one look. If a screen needs a variant, add a modifier class, 
 | Component | Rules |
 |---|---|
 | **Button** | Primary (brand fill), Secondary (white + border), Danger (red), Ghost/link. One primary per view. Min height 40 px on touch, 44 px on the website. Disabled = reduced opacity + `not-allowed` cursor + a visible reason nearby. Loading = label changes ("Saving…") and button disabled. |
-| **Input / Select / Textarea** | Label above, 8 px radius, `--s2c-line-strong` border, focus ring = brand outline. Errors: red border + message under the field. Required fields marked with `*`. |
-| **Card** | Surface background, `--s2c-line` border, 12 px radius, shared shadow, 16 px padding (12 px on phone). |
+| **Input / Select / Textarea** | Label above, 8 px radius, `--cl-line-strong` border, focus ring = brand outline. Errors: red border + message under the field. Required fields marked with `*`. |
+| **Card** | Surface background, `--cl-line` border, 12 px radius, shared shadow, 16 px padding (12 px on phone). |
 | **Badge / pill** | Rounded, small text, color + text for status (e.g. Active, Pending, Rejected, Expired). |
-| **Table** | Sticky header optional, muted header text, row hover, selected row = `--s2c-brand-soft`. On ≤767 px tables scroll inside their own container; for long lists with many columns use **cards** instead. |
+| **Table** | Sticky header optional, muted header text, row hover, selected row = `--cl-brand-soft`. On ≤767 px tables scroll inside their own container; for long lists with many columns use **cards** instead. |
 | **Tabs** | Horizontal, scrollable on phone, active tab has brand color + underline. |
 | **Modal** | Centered with backdrop on desktop; **full-screen or bottom sheet on phone**. Title, content, sticky footer actions. Esc and backdrop close unless unsaved changes exist. |
 | **Drawer** | Side panel on desktop (filters); full-screen on phone. |

@@ -1,4 +1,4 @@
-# PRD — S2C Telecalling CRM
+# PRD — CallLead
 
 > Source of truth for product scope. Written from the existing codebase (`PROJECT_GUIDE.md`, `supabase/schema.sql`, `lib/accessControl.js`, `lib/hierarchy.js`, `app/api/*`).
 > Items marked **[ASSUMPTION]** are inferred and need your confirmation. Items marked **[DECISION]** need your approval.
@@ -72,7 +72,7 @@
 - Call timer, call direction/outcome classification.
 - Laptop → phone handoff for call/SMS/WhatsApp/email.
 - Incoming call alert on laptop; call log sync from Android.
-- Call webhook ingestion from telephony (SmartCall / Simple2Call), secret-protected.
+- Call webhook ingestion from telephony (your telephony provider), secret-protected.
 
 ### 4.7 Follow-ups
 - Scheduled follow-ups per lead; alerts banner; list with filters.
@@ -132,7 +132,7 @@ Tenants, profiles, projects (campaigns), leads, calls and call logs, follow-ups,
 | Vercel | Hosting, cron (`/api/cron/license-expiry-reminders`, 04:30 UTC daily) |
 | Firebase Cloud Messaging | Push to Android app |
 | Brevo (Sendinblue) | Transactional email (verification, expiry reminders) |
-| SmartCall / Simple2Call / generic telephony | Call event webhooks |
+| Any telephony provider | Call event webhooks |
 | GitHub Actions | Android APK build |
 
 ## 10. Loading, empty and error states (global rules)

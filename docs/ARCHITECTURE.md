@@ -1,4 +1,4 @@
-# ARCHITECTURE — S2C Telecalling CRM
+# ARCHITECTURE — CallLead
 
 > Describes how the product **is built today** and the rules for extending it. Source: repo code, `PROJECT_GUIDE.md`, `vercel.json`, `supabase/schema.sql`.
 > **[DECISION]** marks items needing your approval. **[ASSUMPTION]** marks inferred items.
@@ -12,7 +12,7 @@
 | Hosting | **Vercel**, region `bom1` (Mumbai) | Low latency for Indian users; zero-ops |
 | Android app | **Kotlin WebView shell** + Firebase Cloud Messaging | Phone-side calling, call-log sync and push, reusing the same portal UI |
 | Email | **Brevo** API | Transactional email |
-| Telephony | Webhooks from SmartCall / Simple2Call | Call events in; no telephony code in-app |
+| Telephony | Webhooks from your telephony provider | Call events in; no telephony code in-app |
 | CI | GitHub Actions (`android-apk.yml`) | APK builds on tag `android-v*` |
 | Libraries | `@supabase/supabase-js`, `qrcode` only | Keep dependencies minimal |
 
@@ -85,7 +85,7 @@ app/
 lib/               shared logic
 supabase/          schema.sql, config.toml
 android-app/       Kotlin app
-public/            s2c-chat.js, downloads/
+public/            calllead-chat.js, downloads/
 doc/               setup and test guides
 docs/              (new) PRD, DESIGN, ARCHITECTURE, DATABASE, API, prompts
 .github/workflows/ android-apk.yml
@@ -109,7 +109,7 @@ docs/              (new) PRD, DESIGN, ARCHITECTURE, DATABASE, API, prompts
 | Supabase | everywhere | `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY` (server only) |
 | Brevo | signup email, expiry reminders | `BREVO_API_KEY` |
 | Firebase FCM | `lib/fcmPush.js` | `FIREBASE_SERVICE_ACCOUNT_BASE64` or `_JSON`, `FIREBASE_PROJECT_ID` |
-| Telephony webhooks | `/api/calls/webhook`, `/api/webhook` | `SMARTCALL_WEBHOOK_SECRET`, `WEBHOOK_SECRET` |
+| Telephony webhooks | `/api/calls/webhook`, `/api/webhook` | `CALLLEAD_WEBHOOK_SECRET`, `WEBHOOK_SECRET` |
 | Vercel Cron | expiry reminders | `CRON_SECRET` |
 
 ## 10. AI architecture

@@ -47,7 +47,7 @@ function getTenantLabel(tx, tenants = []) {
 
   const idStr = String(tx?.tenant_id || explicit || "").trim().toLowerCase();
   if (idStr === "1d6f9b9e-5a55-4352-a8c2-f5b51c74827e") {
-    return "Simple2call";
+    return "CallLead";
   }
   return explicit || (idStr ? `Tenant (${idStr.slice(0, 8)})` : "Unknown Tenant");
 }

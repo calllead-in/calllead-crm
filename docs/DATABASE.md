@@ -1,4 +1,4 @@
-# DATABASE — S2C Telecalling CRM
+# DATABASE — CallLead
 
 > Source: `supabase/schema.sql` (snapshot of 31 public tables + later additions). Describes the model and the rules for changing it.
 > **[DECISION]** = needs your approval. **[ASSUMPTION]** = inferred, verify against the live database.

@@ -1,7 +1,7 @@
 # Feature Development Prompt
 
 > Paste everything below the line into your coding agent. Project documents live in `docs/` and `AGENTS.md`.
-> Project: **S2C Telecalling CRM** (Next.js 14 + Supabase + Vercel + Android WebView). The app **already exists**: inspect code before changing anything.
+> Project: **CallLead** (Next.js 14 + Supabase + Vercel + Android WebView). The app **already exists**: inspect code before changing anything.
 
 ---
 
@@ -15,7 +15,7 @@ TASK:
 First inspect the relevant existing code and dependencies. Briefly state the approach, then implement the feature completely.
 
 Requirements:
-- Follow existing architecture and design system (use existing `.s2c-` / screen-prefixed classes)
+- Follow existing architecture and design system (use existing `.cl-` / screen-prefixed classes)
 - Reuse existing components and `lib/` utilities
 - Handle loading, empty, success and error states
 - Validate inputs and enforce authorization on the server (role, permission, tenant)

@@ -1,7 +1,7 @@
 # Final Production Audit Prompt
 
 > Paste everything below the line into your coding agent. Project documents live in `docs/` and `AGENTS.md`.
-> Project: **S2C Telecalling CRM** (Next.js 14 + Supabase + Vercel + Android WebView). The app **already exists**: inspect code before changing anything.
+> Project: **CallLead** (Next.js 14 + Supabase + Vercel + Android WebView). The app **already exists**: inspect code before changing anything.
 
 ---
 
