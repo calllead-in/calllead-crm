@@ -31,7 +31,7 @@ jobs:
       - name: Check CRM_BASE_URL is set and is https
         run: |
           if [ -z "$CRM_BASE_URL" ]; then
-            echo "::error::Repository variable CRM_BASE_URL is empty. Add it in GitHub > Settings > Secrets and variables > Actions > Variables (e.g. https://s2c-telecalling-crm.vercel.app)."
+            echo "::error::Repository variable CRM_BASE_URL is empty. Add it in GitHub > Settings > Secrets and variables > Actions > Variables (e.g. https://your-site-address)."
             exit 1
           fi
           case "$CRM_BASE_URL" in
@@ -115,10 +115,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: s2c-crm-apk
+          name: calllead-apk
           path: android-app/app/build/outputs/apk/release/*.apk
 
-      # Every successful build replaces public/downloads/s2c-crm.apk on main (Vercel then redeploys the site).
+      # Every successful build replaces public/downloads/calllead.apk on main (Vercel then redeploys the site).
       # Without a release keystore the APK is debug-signed: fine for testing, but Play Protect may warn.
       # A debug-signed APK gets a NEW random key on every GitHub run, so publishing it would make
       # every phone fail to update ("package conflicts"). It is only published with a release keystore.
@@ -132,12 +132,12 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             mkdir -p public/downloads
-            cp "$SRC" public/downloads/s2c-crm.apk
+            cp "$SRC" public/downloads/calllead.apk
             # version.json drives the in-app "Update available" prompt. minVersionCode is kept
             # from the existing file: raise it by hand to FORCE everyone below that build to update.
             MIN=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync("public/downloads/version.json","utf8")).minVersionCode||0)}catch(e){console.log(0)}')
             printf '{ "versionCode": %s, "versionName": "1.0.%s", "minVersionCode": %s }\n' "${{ github.run_number }}" "${{ github.run_number }}" "$MIN" > public/downloads/version.json
-            git add -f public/downloads/s2c-crm.apk public/downloads/version.json
+            git add -f public/downloads/calllead.apk public/downloads/version.json
             git commit -m "Update Android APK (build ${{ github.run_number }})" || { echo "no change"; exit 0; }
             if git push origin HEAD:main; then exit 0; fi
             echo "push rejected, retrying ($i/3)"; sleep 5
