@@ -72,12 +72,12 @@
 
     var panel = root.querySelector(".panel"), msgs = root.querySelector(".msgs");
     var input = root.querySelector(".ft input"), agentBtn = root.querySelector(".agent"), againBtn = root.querySelector(".again");
-    var started = false, poll = null, lastAt = saved.after || null;
+    var started = false, poll = null, lastAt = saved.after || null, seenIds = {};
 
     // Forget the saved chat in this browser and show "Talk to an agent" again.
     function resetChat() {
       if (poll) { clearInterval(poll); poll = null; }
-      saved = {}; lastAt = null; persist(); input.placeholder = PH_BOT;
+      saved = {}; lastAt = null; seenIds = {}; persist(); input.placeholder = PH_BOT;
       againBtn.className = "again"; agentBtn.style.display = "";
     }
     var PH_BOT = "Type your question...", PH_AGENT = "Type a message to the agent...";
@@ -190,7 +190,11 @@
       poll = setInterval(function () {
         http("GET", "/status?key=" + encodeURIComponent(key) + "&id=" + saved.convo + "&token=" + saved.token + (lastAt ? "&after=" + encodeURIComponent(lastAt) : "")).then(function (r) {
           if (r.__status === 404) { resetChat(); return; }
-          (r.messages || []).forEach(function (m) { add(m.body, "bot"); lastAt = m.created_at; saved.after = lastAt; persist(); });
+          (r.messages || []).forEach(function (m) {
+            if (m.id && (seenIds[m.id] || m.id === saved.afterId)) return; // the server repeats the newest message on purpose
+            if (m.id) seenIds[m.id] = 1;
+            add(m.body, "bot"); lastAt = m.created_at || lastAt; saved.after = lastAt; saved.afterId = m.id || saved.afterId; persist();
+          });
           if (r.status === "ended" || r.status === "closed") { resetChat(); add("This chat has ended.", "bot"); }
         }).catch(function () {});
       }, 3000);

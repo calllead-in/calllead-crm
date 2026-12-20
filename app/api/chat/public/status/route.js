@@ -29,13 +29,15 @@ export async function GET(req) {
   await sweepOverdue(supabase, tenantId, { conversationId: id, limit: 1 }).catch(() => {});
 
   const after = u.searchParams.get("after");
-  const { data: all } = await fetchChatMessages(supabase, id, { after, limit: 200 });
+  // `after` is inclusive and the widget removes repeats by id. (Comparing timestamp TEXT here is unsafe: Postgres
+  // drops trailing zeros, so ".5+00:00" sorts before ".49+00:00" and a newer message could be skipped forever.)
+  const { data: all, error: msgErr } = await fetchChatMessages(supabase, id, { after, limit: 200 });
+  if (msgErr) console.error("chat status: messages load failed:", msgErr.message);
   const messages = (all || [])
     .filter((m) => m.sender_type !== "visitor" && m.sender_type !== "system")
-    .filter((m) => !after || !m.created_at || m.created_at > after)
     .slice(0, 50);
   const { data: fresh } = await supabase.from("chat_conversations").select("status, ended_at").eq("id", id).maybeSingle();
   const status = fresh ? (fresh.ended_at ? "ended" : fresh.status) : convo.status;
 
-  return reply(req, { ok: true, status, messages });
+  return reply(req, { ok: true, status, messages, ...(msgErr ? { detail: String(msgErr.message || "").slice(0, 160) } : {}) });
 }

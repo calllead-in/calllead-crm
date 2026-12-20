@@ -60,16 +60,19 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     return () => clearInterval(t);
   }, [loadList]);
 
-  const mergeMessages = useCallback((incoming) => {
+  // advance=false: a message we just sent must not move the "newer than" marker, or a visitor message that arrived
+  // a moment earlier (and was not fetched yet) would be skipped for good.
+  const mergeMessages = useCallback((incoming, advance = true) => {
     if (!incoming?.length) return;
     setMessages((prev) => {
       const seen = new Set(prev.map((m) => m.id));
       const fresh = incoming.filter((m) => !seen.has(m.id));
       if (!fresh.length) return prev;
-      return [...prev, ...fresh].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      // Compare as times, not text: Postgres drops trailing zeros so text order can be wrong.
+      return [...prev, ...fresh].sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0));
     });
     const last = incoming[incoming.length - 1];
-    if (last?.created_at) afterRef.current = last.created_at;
+    if (advance && last?.created_at) afterRef.current = last.created_at;
   }, []);
 
   const loadMessages = useCallback(async () => {
@@ -112,7 +115,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     setBusy(false);
     if (r?.ok && r.data?.message) {
       setDraft("");
-      mergeMessages([r.data.message]);
+      mergeMessages([r.data.message], false);
       loadList();
     } else {
       setErr((r?.data?.error || "Could not send. Please try again.") + (r?.data?.detail ? ` (${r.data.detail})` : ""));
