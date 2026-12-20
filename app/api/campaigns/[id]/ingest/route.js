@@ -118,10 +118,12 @@ export async function POST(req, context) {
 
     const hasLoggedInCaller = !caller.error && Boolean(caller.profile);
     if (!hasLoggedInCaller && !hasValidIngestSecret) {
-      return NextResponse.json(
-        { error: caller.error || "Unauthorized" },
-        { status: caller.status || 401 }
-      );
+      // Say clearly what is wrong, so API users are not told about a "bearer token"
+      // when they actually sent an API key (or forgot to send one).
+      const message = providedIngestKey
+        ? "Invalid API key. Copy the key shown for this campaign (Prospects > API) and send it in the x-ingest-key header."
+        : "Missing API key. Send this campaign's key in the x-ingest-key header.";
+      return NextResponse.json({ error: message }, { status: 401 });
     }
 
     const { data: project, error: projErr } = await supabase
