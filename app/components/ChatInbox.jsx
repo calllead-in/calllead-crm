@@ -40,11 +40,17 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
   const selectedRef = useRef("");
   const endRef = useRef(null);
   const loadMessagesRef = useRef(null);
+  const listBusy = useRef(false);
+  const msgBusy = useRef(false);
 
   const selected = convos.find((c) => c.id === selectedId) || null;
 
   const loadList = useCallback(async () => {
-    const r = await chatApi(`/api/chat/agent/conversations${scope === "all" ? "?scope=all" : ""}`).catch(() => null);
+    if (listBusy.current) return; // one request at a time, so slow replies never pile up
+    listBusy.current = true;
+    let r = null;
+    try { r = await chatApi(`/api/chat/agent/conversations${scope === "all" ? "?scope=all" : ""}`); } catch { r = null; }
+    listBusy.current = false;
     if (r?.ok) {
       setConvos(r.data.conversations || []);
       setFaqs(r.data.faqs || []);
@@ -58,7 +64,14 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     }
   }, [scope]);
 
+  // Show a chat as ended straight away (the server has ended it), without waiting for the next refresh.
+  function markEnded(id) {
+    setConvos((prev) => prev.map((c) => (c.id === id ? { ...c, ended: true, status: "ended", needs_reply: false, overdue: false } : c)));
+  }
+
   async function refreshNow() {
+    listBusy.current = false;
+    msgBusy.current = false;
     setRefreshing(true);
     await loadList();
     await loadMessages();
@@ -105,7 +118,11 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     const id = selectedRef.current;
     if (!id) return;
     const qs = `id=${encodeURIComponent(id)}${afterRef.current ? `&after=${encodeURIComponent(afterRef.current)}` : ""}`;
-    const r = await chatApi(`/api/chat/agent/messages?${qs}`).catch(() => null);
+    if (msgBusy.current) return;
+    msgBusy.current = true;
+    let r = null;
+    try { r = await chatApi(`/api/chat/agent/messages?${qs}`); } catch { r = null; }
+    msgBusy.current = false;
     if (!r || id !== selectedRef.current) return;
     if (r.ok) { mergeMessages(r.data.messages || []); setErr((e) => (e.startsWith("Could not load") ? "" : e)); }
     else setErr(`${r.data?.error || "Could not load messages."}${r.data?.detail ? ` (${r.data.detail})` : ""}`);
@@ -147,7 +164,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
       loadList();
     } else {
       setErr((r?.data?.error || "Could not send. Please try again.") + (r?.data?.detail ? ` (${r.data.detail})` : ""));
-      if (r?.status === 409) loadList();
+      if (r?.status === 409) { markEnded(selected.id); loadList(); }
     }
   }
 
@@ -159,6 +176,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     const r = await chatApi("/api/chat/agent/end", "POST", { id: selected.id }).catch(() => null);
     setBusy(false);
     if (r?.ok) {
+      markEnded(selected.id);
       await loadList();
       loadMessages();
     } else {
