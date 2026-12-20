@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { seedNewCampaignDefaults } from "@/app/api/call-config/route";
+import { addAllEligible } from "@/lib/chatAgentsAdmin.server";
 import { recordAdminActivity } from "@/lib/activityTracker";
 
 export const dynamic = "force-dynamic";
@@ -149,6 +150,11 @@ export async function PATCH(req) {
 
   const { error } = await supabase.from("chat_settings").upsert(row, { onConflict: "tenant_id" });
   if (error) return NextResponse.json({ error: friendly(error) }, { status: 400 });
+
+  if (turningOn && row.project_id) {
+    // everybody whose role may take chats joins the chat campaign; the admin can remove people later
+    await addAllEligible(supabase, tenantId, row.project_id, { eligible_roles: row.eligible_roles || current?.eligible_roles }).catch(() => {});
+  }
 
   if (body.enabled !== undefined && (turningOn || (body.enabled === false && current?.enabled))) {
     await recordAdminActivity({

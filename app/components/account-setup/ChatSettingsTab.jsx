@@ -29,58 +29,96 @@ const ROLE_CHOICES = [
 ];
 
 // Who is in the chat campaign and who can receive a chat right now. Refreshes every 15 seconds.
-function AgentsLive({ token, tenantId }) {
+// The admin adds people here (only users with an allowed role are listed).
+function AgentsLive({ token, tenantId, onNotify }) {
   const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const qs = tenantId ? `?tenant_id=${tenantId}` : "";
+  const load = useCallback(async () => {
+    if (!token) return;
+    const res = await safeJsonFetch(`/api/chat/agents${qs}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) setData(res.data);
+  }, [token, qs]);
   useEffect(() => {
-    if (!token) return undefined;
-    let off = false;
-    const load = async () => {
-      const res = await safeJsonFetch(`/api/chat/agents${tenantId ? `?tenant_id=${tenantId}` : ""}`, {
-        cache: "no-store",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!off && res.ok) setData(res.data);
-    };
     load();
     const t = setInterval(load, 15000);
-    return () => {
-      off = true;
-      clearInterval(t);
-    };
-  }, [token, tenantId]);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const call = async (method, body, okMsg) => {
+    setBusy(true);
+    const res = await safeJsonFetch(`/api/chat/agents`, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...body, tenant_id: tenantId || undefined }),
+    });
+    setBusy(false);
+    if (!res.ok) onNotify?.(res.data?.error || "Could not save.");
+    else onNotify?.(okMsg(res.data));
+    load();
+  };
 
   const agents = data?.agents || [];
+  const candidates = data?.candidates || [];
+  const notIn = candidates.filter((c) => !c.member);
   const free = agents.filter((a) => a.available_now).length;
+  const cell = { padding: "6px 8px" };
   return (
     <div className="s8-card-17">
       <h3 className="s8-heading-8">Agents for chat</h3>
       <p className="s8-text">
         {agents.length
-          ? `${free} of ${agents.length} available now. A new chat goes to the available agent with the fewest open chats.`
-          : "No agents yet. Add your agents to the Website Chat campaign (Campaigns → Website Chat → Members). They then see an “Available for chat” switch at the top of their portal."}
+          ? `${free} of ${agents.length} available now. A new chat goes to the available agent with the fewest open chats. People you add here see an “Available for chat” switch at the top of their portal (they may need to refresh or sign in again).`
+          : "Nobody can take chats yet. Add your people below. They then see an “Available for chat” switch at the top of their portal."}
       </p>
+      {notIn.length > 0 && (
+        <div style={{ margin: "8px 0 12px" }}>
+          <div className="s8-text" style={{ fontWeight: 600, marginBottom: 6 }}>
+            Users with an allowed role who are not added yet ({notIn.length})
+          </div>
+          <button type="button" className="s8-btn-35" disabled={busy} onClick={() => call("POST", { all: true }, (d) => `${d.added || 0} added.`)}>
+            Add all ({notIn.length})
+          </button>
+          <div style={{ marginTop: 8, display: "grid", gap: 6 }}>
+            {notIn.map((c) => (
+              <div key={c.id} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 13 }}>
+                <span style={{ minWidth: 160 }}>{c.name}</span>
+                <span style={{ color: "#64748b", minWidth: 100 }}>{String(c.role || "").replace(/_/g, " ")}</span>
+                <button type="button" className="s8-btn-35" disabled={busy} onClick={() => call("POST", { user_ids: [c.id] }, () => `${c.name} added.`)}>Add</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {data && !candidates.length && (
+        <p className="s8-text" style={{ color: "#b45309" }}>
+          No users have an allowed role yet. Create users in Team &amp; Licenses (agent, team leader or supervisor), or tick more roles under “Roles that can take chats” above and save.
+        </p>
+      )}
       {agents.length > 0 && (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: "left", color: "#475569" }}>
-                <th style={{ padding: "6px 8px" }}>Agent</th>
-                <th style={{ padding: "6px 8px" }}>Role</th>
-                <th style={{ padding: "6px 8px" }}>Signed in</th>
-                <th style={{ padding: "6px 8px" }}>Chat</th>
-                <th style={{ padding: "6px 8px" }}>Open chats</th>
+                <th style={cell}>Agent</th>
+                <th style={cell}>Role</th>
+                <th style={cell}>Signed in</th>
+                <th style={cell}>Chat</th>
+                <th style={cell}>Open chats</th>
+                <th style={cell}></th>
               </tr>
             </thead>
             <tbody>
               {agents.map((a) => (
                 <tr key={a.id} style={{ borderTop: "1px solid #e2e8f0" }}>
-                  <td style={{ padding: "6px 8px" }}>{a.name}</td>
-                  <td style={{ padding: "6px 8px" }}>{String(a.role || "").replace(/_/g, " ")}</td>
-                  <td style={{ padding: "6px 8px" }}>{a.logged_in ? "Yes" : "No"}</td>
-                  <td style={{ padding: "6px 8px", color: a.available_now ? "#166534" : "#64748b", fontWeight: 600 }}>
-                    {a.available_now ? "Available" : "Off"}
+                  <td style={cell}>{a.name}</td>
+                  <td style={cell}>{String(a.role || "").replace(/_/g, " ")}</td>
+                  <td style={cell}>{a.logged_in ? "Yes" : "No"}</td>
+                  <td style={{ ...cell, color: a.available_now ? "#166534" : "#64748b", fontWeight: 600 }}>{a.available_now ? "Available" : "Off"}</td>
+                  <td style={cell}>{a.open_chats}{data?.max_open_chats ? ` / ${data.max_open_chats}` : ""}</td>
+                  <td style={cell}>
+                    <button type="button" className="s8-btn-35" disabled={busy} onClick={() => call("DELETE", { user_id: a.id }, () => `${a.name} removed.`)}>Remove</button>
                   </td>
-                  <td style={{ padding: "6px 8px" }}>{a.open_chats}{data?.max_open_chats ? ` / ${data.max_open_chats}` : ""}</td>
                 </tr>
               ))}
             </tbody>
@@ -311,7 +349,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
         </div>
       </form>
     </div>
-    {enabled && <AgentsLive token={token} tenantId={tenantId} />}
+    {enabled && <AgentsLive token={token} tenantId={tenantId} onNotify={onNotify} />}
     {state?.settings?.public_key && (
       <div className="s8-card-17">
         <h3 className="s8-heading-8">Add the chat to your website</h3>

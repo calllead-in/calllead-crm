@@ -6,6 +6,9 @@ import { getPublicCompany } from "@/lib/companyPublic.server";
 import SiteChatWidget from "@/app/components/SiteChatWidget";
 import OpenChatButton from "./OpenChatButton";
 
+// Pages are rebuilt at least every 5 minutes so company details saved by the Super Admin show up.
+export const revalidate = 300;
+
 export default async function SiteLayout({ children }) {
   const company = await getPublicCompany();
   const coName = company.name || SITE.short;

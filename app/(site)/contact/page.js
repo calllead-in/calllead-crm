@@ -7,6 +7,8 @@ export const metadata = {
   alternates: { canonical: "/contact" },
 };
 
+export const revalidate = 300;
+
 // Contact details come from the company details saved by the Super Admin. Nothing is hard-coded here.
 export default async function Contact() {
   const co = await getPublicCompany();
