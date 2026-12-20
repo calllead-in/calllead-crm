@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { agentWho, isChatSupervisor } from "@/lib/chatAgent.server";
+import { agentWho, isChatSupervisor, chatScopeAgentIds } from "@/lib/chatAgent.server";
 import { chatTimeoutSeconds, isOverdue } from "@/lib/chatSweep.server";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-const DAY = 24 * 3600 * 1000;
+const DAY = 7 * 24 * 3600 * 1000; // ended chats stay listed for 7 days
 const ts = (v) => (v ? new Date(v).getTime() || 0 : 0);
 
 // Default: the agent's own chats. ?scope=all (supervisors only): every chat of the company.
@@ -17,11 +17,14 @@ export async function GET(req) {
   const scopeAll = new URL(req.url).searchParams.get("scope") === "all";
   if (scopeAll && !isChatSupervisor(profile)) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
 
+  const scopeIds = scopeAll ? await chatScopeAgentIds(supabase, profile) : null;
   const build = () => {
     // "My chats" = assigned to me (same rule the header count uses), whatever tenant_id the row carries.
     let q = supabase.from("chat_conversations").select("*");
     q = scopeAll ? q.eq("tenant_id", profile.tenant_id) : q.eq("assigned_to", profile.id);
-    return q.limit(scopeAll ? 200 : 100);
+    // Supervisors see their own team (reporting hierarchy); tenant admin and admin see the whole company.
+    if (scopeAll && scopeIds) q = q.in("assigned_to", [...scopeIds]);
+    return q.limit(scopeAll ? 500 : 200);
   };
   let res = await build().order("created_at", { ascending: false });
   if (res.error) res = await build();
@@ -53,6 +56,9 @@ export async function GET(req) {
         status: ended ? "ended" : c.status,
         ended,
         is_mine: c.assigned_to === profile.id,
+        agent_id: c.assigned_to || null,
+        bucket: !ended ? "active" : c.end_reason === "no_response" ? "no_response" : "closed",
+        continued_from: c.parent_conversation_id || null,
         agent_name: c.assigned_to ? names.get(c.assigned_to) || "" : "",
         visitor_name: c.visitor_name || "Visitor",
         visitor_phone: c.visitor_phone || "",

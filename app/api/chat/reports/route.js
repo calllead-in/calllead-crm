@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { agentWho, isChatSupervisor } from "@/lib/chatAgent.server";
+import { agentWho, isChatSupervisor, chatScopeAgentIds } from "@/lib/chatAgent.server";
 import { fetchChatMessages } from "@/lib/chatMessages.server";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +25,13 @@ export async function GET(req) {
 
   const url = new URL(req.url);
   const r = range(url);
-  const build = (col) =>
-    supabase.from("chat_conversations").select("*").eq("tenant_id", profile.tenant_id).gte(col, r.fromIso).lte(col, r.toIso).limit(3000);
+  // Follows the reporting hierarchy: tenant admin and admin see the whole company, everyone else their own team.
+  const scopeIds = await chatScopeAgentIds(supabase, profile);
+  const build = (col) => {
+    let q = supabase.from("chat_conversations").select("*").eq("tenant_id", profile.tenant_id).gte(col, r.fromIso).lte(col, r.toIso);
+    if (scopeIds) q = q.in("assigned_to", [...scopeIds]);
+    return q.limit(3000);
+  };
   let res = await build("created_at");
   if (res.error) res = await build("started_at");
   if (res.error) return NextResponse.json({ error: "Could not load chats." }, { status: 500 });
@@ -48,7 +53,12 @@ export async function GET(req) {
     const withReply = list.filter((c) => c.last_agent_message_at);
     const frt = withReply.map((c) => (firstReply.has(c.id) ? Math.round((firstReply.get(c.id) - startOf(c)) / 1000) : null)).filter((v) => v !== null && v >= 0);
     const dur = list.filter((c) => c.ended_at && c.last_agent_message_at).map((c) => Math.round((ts(c.ended_at) - startOf(c)) / 1000)).filter((v) => v >= 0);
+    const isEnded = (c) => Boolean(c.ended_at) || ["ended", "closed"].includes(c.status);
     return {
+      open: list.filter((c) => !isEnded(c)).length,
+      no_response: list.filter((c) => isEnded(c) && c.end_reason === "no_response").length,
+      closed: list.filter((c) => isEnded(c) && c.end_reason !== "no_response").length,
+      continued: list.filter((c) => c.parent_conversation_id).length,
       chats: list.length,
       answered: withReply.length,
       unanswered: list.length - withReply.length,

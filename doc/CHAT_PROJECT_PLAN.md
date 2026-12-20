@@ -55,6 +55,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 7 | Notifications | Built; bell and list working; sound, desktop alert and Android push still to be tested |
 | 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
 | 9 | Chats in lead history ("Chat communication" with transcript) | Built (`s2c-chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
+| 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`s2c-chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
 | 10 | Website content and SEO (10A feature pages, 10B SEO and structured data) | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
 
@@ -156,3 +157,12 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
 - `ProspectCallWorkspace.jsx`: one import and one line `<LeadChatHistory leadId={lead?.id} />` between the History block and the Call block.
 - Outcome rule: Open / Not answered (ended, no agent message) / Answered / Answered, ended by agent.
 - Not done on purpose: no row in `call_logs`. If the owner wants chats inside the main History list too, add a merge in the workspace later.
+
+## STEP 9b as built: buckets, folders, hierarchy, report
+- SQL (run first, safe to repeat): adds `chat_conversations.end_reason`, `ended_by`, `parent_conversation_id`.
+- Buckets: Active (not ended), No response (ended with `end_reason = no_response`), Closed (any other ended). The agent's chat header has "No response" and "End chat" buttons.
+- Customer writes again after "No response": `app/api/chat/public/send/route.js` creates a NEW chat (same lead, same agent, `parent_conversation_id` = old chat, system note) and returns its id; the widget switches to it. The visitor's status call returns `quiet` (not `ended`) for such chats so their window stays open.
+- Visibility follows `profiles.reports_to`: `chatScopeAgentIds` in `lib/chatAgent.server.js` (cached 30 s). tenant_admin and admin see the whole company; supervisor, team leader and manager see themselves and everyone below them. Used by the all-chats list, opening a chat, and the report.
+- Inbox: tabs with counts; in "All chats" a folder row per agent with active/no response/closed counts.
+- Report (`ChatReport.jsx`, `app/api/chat/reports/route.js`): Open, No response, Closed columns per agent and per day, CSV included.
+- Lead history shows "No response" as the outcome.

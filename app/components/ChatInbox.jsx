@@ -32,6 +32,8 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
   const [mobileChat, setMobileChat] = useState(false);
   const [showQuick, setShowQuick] = useState(false);
   const [scope, setScope] = useState(agent ? "mine" : "all");
+  const [bucket, setBucket] = useState("active"); // active | no_response | closed
+  const [agentFilter, setAgentFilter] = useState(""); // supervisors: one agent's folder
   const [listErr, setListErr] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
   const [debug, setDebug] = useState(null);
@@ -44,6 +46,21 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
   const msgBusy = useRef(false);
 
   const selected = convos.find((c) => c.id === selectedId) || null;
+
+  const inFolder = convos.filter((c) => !agentFilter || c.agent_id === agentFilter);
+  const bucketCount = { active: 0, no_response: 0, closed: 0 };
+  inFolder.forEach((c) => { bucketCount[c.bucket || (c.ended ? "closed" : "active")] += 1; });
+  const visibleConvos = inFolder.filter((c) => (c.bucket || (c.ended ? "closed" : "active")) === bucket);
+  const folders = (() => {
+    const m = new Map();
+    convos.forEach((c) => {
+      const k = c.agent_id || "none";
+      const f = m.get(k) || { id: c.agent_id || "", name: c.agent_name || "Not assigned", active: 0, no_response: 0, closed: 0 };
+      f[c.bucket || (c.ended ? "closed" : "active")] += 1;
+      m.set(k, f);
+    });
+    return [...m.values()].sort((a, b) => b.active - a.active || a.name.localeCompare(b.name));
+  })();
 
   const loadList = useCallback(async () => {
     if (listBusy.current) return; // one request at a time, so slow replies never pile up
@@ -65,8 +82,8 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
   }, [scope]);
 
   // Show a chat as ended straight away (the server has ended it), without waiting for the next refresh.
-  function markEnded(id) {
-    setConvos((prev) => prev.map((c) => (c.id === id ? { ...c, ended: true, status: "ended", needs_reply: false, overdue: false } : c)));
+  function markEnded(id, to = "closed") {
+    setConvos((prev) => prev.map((c) => (c.id === id ? { ...c, ended: true, status: "ended", bucket: to, needs_reply: false, overdue: false } : c)));
   }
 
   async function refreshNow() {
@@ -168,15 +185,19 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     }
   }
 
-  async function endChat() {
+  async function endChat(reason) {
     if (!selected || selected.ended || busy) return;
-    if (typeof window !== "undefined" && !window.confirm("End this chat? The customer will see that the chat has ended.")) return;
+    const noResp = reason === "no_response";
+    const text = noResp
+      ? "Mark this chat as NO RESPONSE? If the customer writes again, it continues as a new chat."
+      : "End this chat? The customer will see that the chat has ended.";
+    if (typeof window !== "undefined" && !window.confirm(text)) return;
     setBusy(true);
     setErr("");
-    const r = await chatApi("/api/chat/agent/end", "POST", { id: selected.id }).catch(() => null);
+    const r = await chatApi("/api/chat/agent/end", "POST", { id: selected.id, ...(noResp ? { reason } : {}) }).catch(() => null);
     setBusy(false);
     if (r?.ok) {
-      markEnded(selected.id);
+      markEnded(selected.id, noResp ? "no_response" : "closed");
       await loadList();
       loadMessages();
     } else {
@@ -213,11 +234,29 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
         </div>
       )}
       {listErr && <div className="ci-err" style={{ marginBottom: 8 }}>{listErr}</div>}
+      <div className="ci-tabs">
+        {[["active", "Active"], ["no_response", "No response"], ["closed", "Closed"]].map(([k, label]) => (
+          <button key={k} type="button" className={bucket === k ? "on" : ""} onClick={() => setBucket(k)}>
+            {label} <span className="ci-count">{bucketCount[k]}</span>
+          </button>
+        ))}
+      </div>
+      {scope === "all" && folders.length > 0 && (
+        <div className="ci-folders">
+          <button type="button" className={!agentFilter ? "on" : ""} onClick={() => setAgentFilter("")}>All agents <span className="ci-count">{convos.length}</span></button>
+          {folders.map((f) => (
+            <button key={f.id || "none"} type="button" className={agentFilter && agentFilter === f.id ? "on" : ""} disabled={!f.id} onClick={() => setAgentFilter(f.id)} title={`Active ${f.active} · No response ${f.no_response} · Closed ${f.closed}`}>
+              {f.name} <span className="ci-count">{f.active}/{f.no_response}/{f.closed}</span>
+            </button>
+          ))}
+          <span className="ci-muted">Numbers: active / no response / closed</span>
+        </div>
+      )}
       <div className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
         <aside className="ci-list">
           {!loaded && <p className="ci-empty">Loading chats...</p>}
-          {loaded && !convos.length && <p className="ci-empty">No chats yet. New website chats assigned to you appear here.</p>}
-          {convos.map((c) => (
+          {loaded && !visibleConvos.length && <p className="ci-empty">{convos.length ? "No chats in this view." : "No chats yet. New website chats assigned to you appear here."}</p>}
+          {visibleConvos.map((c) => (
             <button
               key={c.id}
               type="button"
@@ -271,7 +310,12 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
                   </span>
                 </div>
                 {!selected.ended && selected.is_mine && (
-                  <button type="button" className="ci-end" onClick={endChat} disabled={busy}>
+                  <button type="button" className="ci-noresp" onClick={() => endChat("no_response")} disabled={busy}>
+                    No response
+                  </button>
+                )}
+                {!selected.ended && selected.is_mine && (
+                  <button type="button" className="ci-end" onClick={() => endChat()} disabled={busy}>
                     End chat
                   </button>
                 )}
@@ -394,6 +438,15 @@ const CSS = `
 .ci-quick{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto}
 .ci-quick button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}
 .ci-refresh{background:#fff;border:1px solid #2563eb;color:#2563eb;border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px}.ci-refresh:disabled{opacity:.6}
+.ci-tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.ci-tabs button,.ci-folders button{border:1px solid #cbd5e1;background:#fff;border-radius:18px;padding:5px 13px;cursor:pointer;font-size:13px;color:#334155}
+.ci-tabs button.on,.ci-folders button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.ci-count{display:inline-block;margin-left:4px;font-size:11px;background:#e2e8f0;color:#0f172a;border-radius:9px;padding:0 6px}
+.ci-tabs .on .ci-count,.ci-folders .on .ci-count{background:#fff;color:#1d4ed8}
+.ci-folders{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+.ci-folders button:disabled{opacity:.6;cursor:default}
+.ci-noresp{background:#fff;border:1px solid #d97706;color:#b45309;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;flex:none}
+.ci-noresp:disabled{opacity:.5}
 .ci-err{color:#b91c1c;font-size:13px}
 .ci-ended{margin:0;padding:12px;text-align:center;color:#64748b;font-size:14px;border-top:1px solid #e2e8f0}
 @media (max-width:760px){

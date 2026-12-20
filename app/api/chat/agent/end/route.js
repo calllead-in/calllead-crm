@@ -14,10 +14,12 @@ export async function POST(req) {
   if (!convo) return NextResponse.json({ error: "Chat not found." }, { status: 404 });
   if (convo.ended_at || ["ended", "closed"].includes(convo.status)) return NextResponse.json({ ok: true, already: true });
 
+  // reason "no_response": the customer stopped answering. A later message from the customer starts a NEW linked chat.
+  const noResponse = body.reason === "no_response";
   const now = new Date().toISOString();
   const res = await updateTolerant(
     supabase, "chat_conversations", convo.id,
-    { status: "ended", ended_at: now, ended_by: profile.id, end_reason: "agent_ended", updated_at: now },
+    { status: "ended", ended_at: now, ended_by: profile.id, end_reason: noResponse ? "no_response" : "agent_ended", updated_at: now },
     { status: "ended", ended_at: now }
   );
   if (res?.error) {
@@ -25,6 +27,6 @@ export async function POST(req) {
     return NextResponse.json({ error: "Could not end the chat. Please try again." }, { status: 500 });
   }
   const who = String(profile.full_name || "").trim() || "the agent";
-  await insertChatMessage(supabase, { tenant_id: profile.tenant_id, conversation_id: convo.id, sender_type: "system", body: `Chat ended by ${who}.` });
+  await insertChatMessage(supabase, { tenant_id: profile.tenant_id, conversation_id: convo.id, sender_type: "system", body: noResponse ? `Marked as no response by ${who}.` : `Chat ended by ${who}.` });
   return NextResponse.json({ ok: true });
 }

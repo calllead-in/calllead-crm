@@ -68,7 +68,8 @@ export async function GET(req) {
     const start = ts(c.started_at || c.created_at);
     const end = ts(c.ended_at);
     let outcome = "Open";
-    if (ended) outcome = k.agent > 0 ? (c.end_reason === "agent_ended" ? "Answered, ended by agent" : "Answered") : "Not answered";
+    if (ended && c.end_reason === "no_response") outcome = "No response";
+    else if (ended) outcome = k.agent > 0 ? (c.end_reason === "agent_ended" ? "Answered, ended by agent" : "Answered") : "Not answered";
     return {
       id: c.id,
       started_at: c.started_at || c.created_at || null,
@@ -81,6 +82,7 @@ export async function GET(req) {
       agent_messages: k.agent,
       message_count: k.visitor + k.agent,
       page_url: c.page_url || c.source_url || "",
+      continued_from: c.parent_conversation_id || null,
     };
   });
   return NextResponse.json({ ok: true, chats });

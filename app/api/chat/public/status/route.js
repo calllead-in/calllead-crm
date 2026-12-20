@@ -37,8 +37,10 @@ export async function GET(req) {
   const messages = (all || [])
     .filter((m) => m.sender_type !== "visitor" && m.sender_type !== "system")
     .slice(0, 50);
-  const { data: fresh } = await supabase.from("chat_conversations").select("status, ended_at").eq("id", id).maybeSingle();
-  const status = fresh ? (fresh.ended_at ? "ended" : fresh.status) : convo.status;
+  const { data: fresh } = await supabase.from("chat_conversations").select("*").eq("id", id).maybeSingle();
+  let status = fresh ? (fresh.ended_at ? "ended" : fresh.status) : convo.status;
+  // Marked "no response" by the agent: the visitor's window stays usable. Their next message starts a new chat.
+  if (fresh?.ended_at && fresh.end_reason === "no_response") status = "quiet";
 
   return reply(req, { ok: true, status, messages, ...(msgErr ? { detail: String(msgErr.message || "").slice(0, 160) } : {}) });
 }

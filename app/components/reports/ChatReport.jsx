@@ -38,12 +38,12 @@ export default function ChatReport() {
   function download() {
     if (!data) return;
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Agent", "Chats", "Answered", "Not answered", "Moved to another agent", "Avg first reply (sec)", "Avg chat time (sec)"];
+    const head = ["Agent", "Chats", "Open", "No response", "Closed", "Answered", "Not answered", "Moved to another agent", "Avg first reply (sec)", "Avg chat time (sec)"];
     const lines = [head.map(q).join(",")];
-    data.agents.forEach((a) => lines.push([a.agent, a.chats, a.answered, a.unanswered, a.reassigned, a.avg_first_reply_sec ?? "", a.avg_duration_sec ?? ""].map(q).join(",")));
+    data.agents.forEach((a) => lines.push([a.agent, a.chats, a.open, a.no_response, a.closed, a.answered, a.unanswered, a.reassigned, a.avg_first_reply_sec ?? "", a.avg_duration_sec ?? ""].map(q).join(",")));
     lines.push("");
-    lines.push(["Day", "Chats", "Answered", "Not answered", "Moved", "Avg first reply (sec)", "Avg chat time (sec)"].map(q).join(","));
-    data.days.forEach((d) => lines.push([d.day, d.chats, d.answered, d.unanswered, d.reassigned, d.avg_first_reply_sec ?? "", d.avg_duration_sec ?? ""].map(q).join(",")));
+    lines.push(["Day", "Chats", "Open", "No response", "Closed", "Answered", "Not answered", "Moved", "Avg first reply (sec)", "Avg chat time (sec)"].map(q).join(","));
+    data.days.forEach((d) => lines.push([d.day, d.chats, d.open, d.no_response, d.closed, d.answered, d.unanswered, d.reassigned, d.avg_first_reply_sec ?? "", d.avg_duration_sec ?? ""].map(q).join(",")));
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -66,17 +66,17 @@ export default function ChatReport() {
       <table style={{ borderCollapse: "collapse", width: "100%" }}>
         <thead>
           <tr>
-            {[first, "Chats", "Answered", "Not answered", "Moved", "Avg first reply", "Avg chat time"].map((h) => <th key={h} style={th}>{h}</th>)}
+            {[first, "Chats", "Open", "No response", "Closed", "Answered", "Not answered", "Moved", "Avg first reply", "Avg chat time"].map((h) => <th key={h} style={th}>{h}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r[key]}>
-              <td style={td}>{r[key]}</td><td style={td}>{r.chats}</td><td style={td}>{r.answered}</td><td style={td}>{r.unanswered}</td>
+              <td style={td}>{r[key]}</td><td style={td}>{r.chats}</td><td style={td}>{r.open}</td><td style={td}>{r.no_response}</td><td style={td}>{r.closed}</td><td style={td}>{r.answered}</td><td style={td}>{r.unanswered}</td>
               <td style={td}>{r.reassigned}</td><td style={td}>{fmtSec(r.avg_first_reply_sec)}</td><td style={td}>{fmtSec(r.avg_duration_sec)}</td>
             </tr>
           ))}
-          {!rows.length && <tr><td style={td} colSpan={7}>No chats in this period.</td></tr>}
+          {!rows.length && <tr><td style={td} colSpan={10}>No chats in this period.</td></tr>}
         </tbody>
       </table>
     </div>
@@ -101,19 +101,21 @@ export default function ChatReport() {
         <>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             {card("Chats started", t.chats)}
-            {card("Answered", t.answered)}
+            {card("Open now", t.open)}
+            {card("No response", t.no_response)}
+            {card("Closed", t.closed)}
+            {card("Answered by an agent", t.answered)}
             {card("Not answered", t.unanswered)}
             {card("Moved to another agent", t.reassigned)}
             {card("Avg first reply", fmtSec(t.avg_first_reply_sec))}
             {card("Avg chat time", fmtSec(t.avg_duration_sec))}
-            {card("Open now", t.open_now)}
           </div>
           <h4 style={{ margin: "8px 0", fontSize: 14 }}>By agent</h4>
           {table(data.agents, "Agent", "agent")}
           <h4 style={{ margin: "14px 0 8px", fontSize: 14 }}>By day</h4>
           {table(data.days, "Day", "day")}
           <p style={{ fontSize: 12, color: "#64748b", marginTop: 10 }}>
-            Times are India time. &quot;Avg first reply&quot; is from the visitor starting the chat to the agent&apos;s first message; it is counted only for answered chats.
+            Shows chats of your own team (your reporting hierarchy); tenant admin and admin see everyone. Times are India time. &quot;Avg first reply&quot; is from the visitor starting the chat to the agent&apos;s first message; it is counted only for answered chats.
             {data.truncated ? " Only the first 3000 chats of this period are counted." : ""}
           </p>
         </>
