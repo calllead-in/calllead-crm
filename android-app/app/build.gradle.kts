@@ -8,7 +8,7 @@ plugins {
 // Switching from the Vercel URL to your own domain = change this default, or build with
 //   -PapiBaseUrl=https://crm.yourdomain.com   (or env API_BASE_URL). No Kotlin changes needed.
 // ---------------------------------------------------------------------------------------------
-val defaultApiBaseUrl = "https://s2c-telecalling-crm.vercel.app"
+val defaultApiBaseUrl = "https://calllead.in"
 
 val apiBaseUrl: String = (
     (project.findProperty("apiBaseUrl") as String?)

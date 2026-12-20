@@ -1,4 +1,4 @@
-# S2C project documents (20 files)
+# CallLead project documents (20 files)
 
 Copy these into the repo root, keeping the folders:
 

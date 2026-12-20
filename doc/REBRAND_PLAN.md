@@ -12,10 +12,10 @@ All new brand values live in `lib/brand.js`; later steps import from there inste
 | 2 | Website text: header/footer name, page titles, descriptions, SEO, Open Graph image, FAQ, Terms, Privacy, Contact, Pricing, Download | Low | DONE |
 | 3 | Favicon, PWA manifest (name, icons), Open Graph image, apple-touch icon | Low | DONE |
 | 4 | Portal text after sign-in: portal title, help guide, "SmartCall Dialer Console", chat notifier title, system-check email | Low | DONE |
-| 5 | Receipts and emails: default company name (now "Simple2call"), signup/licence-reminder emails, UPI note (`S2C 5 users 3m`), sample receipt | Medium (money paperwork) | Next |
-| 6 | Seed data customers see: default message variable `SmartCall` in `lib/globalDefaultsPreset.js`, chat FAQs (`doc/website-chat-faqs.csv`, `lib/siteContent.js`) | Medium | |
-| 7 | Domain move: `NEXT_PUBLIC_APP_URL=https://calllead.in`, Vercel domain, redirect old `*.vercel.app`, Supabase auth redirect URLs, Brevo/email sender, Android `CRM_BASE_URL` | Medium (login can break if auth URLs are missed) | |
-| 8 | Chat widget script `public/s2c-chat.js` -> `calllead-chat.js` (keep the old file as a redirect so websites that already embed it keep working) | Medium | |
+| 5 | Receipts and emails: default company name (now "Simple2call"), signup/licence-reminder emails, UPI note (`S2C 5 users 3m`), sample receipt | Medium (money paperwork) | DONE (also covers chat FAQ file and the default message variable from step 6) |
+| 6 | Re-scan for anything still showing old names: downloaded file names (`S2C-...csv` now `CallLead-...csv`), doc titles | Low | DONE |
+| 7 | Domain move: `NEXT_PUBLIC_APP_URL=https://calllead.in`, Vercel domain, redirect old `*.vercel.app`, Supabase auth redirect URLs, Brevo/email sender, Android `CRM_BASE_URL` | Medium (login can break if auth URLs are missed) | Code DONE; follow `doc/DOMAIN_MOVE_CHECKLIST.md` when your tests pass |
+| 8 | Chat widget script `public/s2c-chat.js` -> `calllead-chat.js` (keep the old file as a redirect so websites that already embed it keep working) | Medium | Next |
 | 9 | Android app: app name, launcher icon, `s2c-crm.apk` -> `calllead.apk`, WebView user agent `S2CApp/` | High | |
 | 10 | Internal names: env var `SMARTCALL_WEBHOOK_SECRET`, CSS class prefix `s2c-`, localStorage keys, docs, package name | Low value, do last | |
 

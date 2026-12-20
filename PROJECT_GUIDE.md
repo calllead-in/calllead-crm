@@ -1,4 +1,4 @@
-# S2C Telecalling CRM — Project Guide
+# CallLead — Project Guide
 
 Next.js 14 (website, portal, API) + Supabase (database, login, storage) + Android app (Kotlin WebView) + Firebase push. Hosted on Vercel.
 
@@ -55,7 +55,7 @@ Next.js 14 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `leads/lookup-by-phone` | Find a lead by phone number (no caller in this repo) |
 | `leads/inbound-email` | Removed feature; only returns "gone" |
 | `calls` | Call history and dispositions |
-| `calls/webhook` | Call events from SmartCall (secret protected) |
+| `calls/webhook` | Call events from the calling system (secret protected) |
 | `webhook` | Call events from a telephony system (secret protected) |
 | `call-config` | Campaign fields, forms, dispositions, templates |
 | `campaign-statuses` | Lead statuses |

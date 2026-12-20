@@ -1030,7 +1030,7 @@ export default function AccountSetupSection({
                 );
                 saveBlob(
                   new Blob(["\uFEFF" + [head.map((h) => csvCell(h, true)).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8;" }),
-                  `S2C-activity-logs-backup_${new Date().toISOString().slice(0, 10)}.csv`
+                  `CallLead-activity-logs-backup_${new Date().toISOString().slice(0, 10)}.csv`
                 );
                 onNotify?.(`Backup downloaded: ${lines.length} log(s).`);
               }}

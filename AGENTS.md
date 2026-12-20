@@ -1,4 +1,4 @@
-# AGENTS.md — Rules for coding agents on S2C Telecalling CRM
+# AGENTS.md — Rules for coding agents on CallLead
 
 Read `docs/PRD.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md` and `PROJECT_GUIDE.md` before changing code. If a document and the code disagree, stop and ask.
 

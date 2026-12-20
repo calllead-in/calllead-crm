@@ -46,7 +46,7 @@ export async function GET(req) {
       upiId: dest.upi.upiId,
       payeeName: dest.upi.payeeName,
       amount: payAmount,
-      note: `S2C ${quote.users} users ${quote.months}m`,
+      note: `CallLead ${quote.users} users ${quote.months}m`,
     });
     let qrSvg = "";
     try {

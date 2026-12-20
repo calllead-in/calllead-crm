@@ -11,7 +11,7 @@
    ```
    GitHub > Settings > Secrets and variables > Actions:
    - Secrets: `ANDROID_KEYSTORE_BASE64` (output above), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`s2c`), `ANDROID_KEY_PASSWORD`
-   - Variable: `CRM_BASE_URL` = `https://s2c-telecalling-crm.vercel.app` (later your domain; must be https)
+   - Variable: `CRM_BASE_URL` = `https://calllead.in` (must be https; use the old Vercel address only while testing before the domain is live)
 
    Then Actions > "Build Android APK" > Run workflow. The build fails if the key is missing, if the APK ends up debug-signed, or if a
    risky permission (overlay, accessibility, install-packages, all-packages) is present. R8 shrinking is on and `debuggable` is off.
