@@ -170,6 +170,23 @@ export async function GET(req) {
   }
 }
 
+
+// Login "User ID" for a new tenant admin. The profiles table has a length check on user_id, and a missing
+// (null) value fails it, so every profile we create gets a real one: 8 to 15 characters, lowercase letters,
+// numbers, dot, underscore or hyphen, unique in the whole database.
+async function makeAdminUserId(supabase, email, name) {
+  const local = String(email || "").split("@")[0] || String(name || "") || "admin";
+  let base = local.toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 10) || "admin";
+  while (base.length < 4) base += "x";
+  for (let i = 0; i < 12; i += 1) {
+    let id = i === 0 && base.length >= 8 ? base : `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+    if (id.length > 15) id = `${base.slice(0, 11)}${id.slice(-4)}`;
+    const { data } = await supabase.from("profiles").select("id").ilike("user_id", id).limit(1);
+    if (!data || !data.length) return id;
+  }
+  return `adm${Date.now().toString(36)}`.slice(0, 15);
+}
+
 export async function POST(req) {
   try {
     const supabase = getServiceSupabase();
@@ -267,6 +284,7 @@ export async function POST(req) {
       .insert({
         id: authUser.user.id,
         tenant_id: tenant.id,
+        user_id: await makeAdminUserId(supabase, cleanEmail, admin_name),
         full_name: admin_name.trim(),
         email: cleanEmail,
         role: "tenant_admin",
