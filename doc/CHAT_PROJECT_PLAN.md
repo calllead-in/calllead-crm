@@ -50,9 +50,10 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 4 | Generic polish: starter FAQs, small talk, typing suggestions, related questions, save-error fix | Built (`s2c-chat-step4b-fixes.zip`); waiting for deploy (Vercel limit, 19 Dec 2026) |
 | - | System check page `/system-check` and `doc/SYSTEM_TEST_GUIDE.md` | Built, deployed, working |
 | 5 | Agent availability and distribution | Built (`s2c-chat-step5.zip`), SQL tested in Postgres; waiting for deploy and owner testing |
-| 6 | Agent chat inbox and two-way messages (6A inbox, 6B realtime and visitor sending) | NEXT (after Step 5 is tested) |
-| 7 | Notifications | Pending |
-| 8 | Reply timeout, reassignment, supervisor view, reports | Pending |
+| 5a | Fix: "Talk to an agent" button hidden by an old saved chat; repeat chats from the same phone replace the old open one | Built (`s2c-chat-step5a-fix.zip`) |
+| 6 | Agent chat inbox and two-way messages (6A and 6B built together, fast polling instead of Realtime) | Built (`s2c-chat-step6.zip`); no SQL needed; waiting for deploy and owner testing |
+| 7 | Notifications | Built (`s2c-chat-step7.zip`); no SQL; waiting for deploy and owner testing |
+| 8 | Reply timeout, reassignment, supervisor view, reports | NEXT (after Step 7 is tested) |
 | 9 | Chats in lead history and call log | Pending |
 | 10 | Website content and SEO (10A feature pages, 10B SEO and structured data) | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
@@ -94,12 +95,22 @@ Needed from the owner: the column lists of the five `chat_*` tables (query in th
 5. Nobody available: visitor sees the no-agent message, lead still saved, status `waiting`.
 6. Admin sees the live list in Account Setup -> Chat.
 
-## STEP 6 plan: agent chat inbox (build as 6A and 6B)
+## STEP 6 as built (6A + 6B together)
+No SQL. Agent screen polls the chat list every 4 s and the open chat every 2.5 s; the visitor widget polls every 3 s. Supabase Realtime was NOT used (no publication or policy changes); it can be added with Step 7.
+Agent side: `lib/chatAgent.server.js` (auth, ownership check, tolerant update), `app/api/chat/agent/{conversations,messages,send,end}/route.js`, `app/components/ChatInbox.jsx`, `lib/chatClient.js`. Portal: `app/portal/page.js` adds a "Chat" tab only for people eligible for chat (small additions: dynamic import, `chatTabOn` effect, `headerTabs`, one render block); `PortalHeader.jsx` icon only.
+Visitor side: `app/api/chat/public/send/route.js`; `public/s2c-chat.js` sends typed text to the agent once a request is open.
+Agents see only chats assigned to them; supervisor/admin all-chats view is Step 8.
+
+## STEP 6 original plan (kept for reference)
 6A (inbox, polling): new portal tab "Chat" (add to `ALL_WORKSPACE_TABS` and `ROLE_DEFAULT_TABS` in `app/portal/page.js`, shown only when chat is on): list of my chats (waiting/assigned/active/ended), open a chat, see customer details (name, phone, email, page URL, link to the lead), send a reply, End chat. New `app/components/ChatInbox.jsx`, `app/api/chat/agent/{conversations,messages,send,end}/route.js`. Every message stored in `chat_messages`. First agent reply sets status `active` and `last_agent_reply_at`. Quick-reply buttons from the tenant's FAQs.
 6B (live): visitor can type messages while waiting (new public route `app/api/chat/public/send/route.js` with the visitor token; widget gets a message box in agent mode and shows "agent is typing" optional); agents get instant updates via Supabase Realtime (pattern already used in `app/components/IncomingCallBanner.jsx`, channel on `postgres_changes`); SQL adds `chat_messages` and `chat_conversations` to the `supabase_realtime` publication plus read policies so an agent only sees their tenant's chats; visitor keeps polling `status` every 2 to 3 s.
 Tests: reply appears for the visitor within 3 s; visitor message appears for the agent instantly; ending a chat shows "chat ended" in the widget; an agent cannot open another agent's or another tenant's chat.
 
-## STEP 7 plan: notifications
+## STEP 7 as built
+No SQL. Bell in the portal header (`app/components/ChatNotifier.jsx`, mounted in `PortalHeader.jsx` next to the chat switch): checks `app/api/chat/agent/alerts/route.js` every 5 s; red count = my chats waiting for a reply; sound (two soft tones, mute button saved in the browser) for a new chat, and for a visitor message when the Chat screen is not in view (once per chat per 30 s); desktop notification when the tab is hidden or not focused (permission asked by an "Enable alerts" button); count in the tab title while hidden. Browsers slow timers in long-hidden tabs (about once a minute), so a desktop alert can be late; Web Push with a service worker is not built.
+Android: `lib/chatNotify.server.js` + `sendAndroidNotice` in `lib/fcmPush.js` send a plain FCM notification (no data, so the current APK needs no change and never mistakes it for a call action) to the agent's latest linked phone: one at new assignment (`public/start`), one per visitor message at most every 30 s (`public/send`, uses `chat_rate_events`). Tap opens the app. Needs the existing Firebase env vars. Optional later: deep link to the Chat tab (needs an APK change).
+
+## STEP 7 original plan (kept for reference)
 In-portal bell + sound on new assigned chat and new visitor message (`app/components/ChatNotifier.jsx`, mounted in the portal), desktop browser notification when the tab is in the background (permission asked from the chat switch), Android push through `lib/fcmPush.js` (new helper `sendChatNotification`, uses the existing device-token storage behind `app/api/mobile/incoming-call/route.js` and shows in `app/components/MobileActionInbox.jsx`). Quiet rules: one push per new chat, not per message within 30 s.
 Tests: chat assigned -> sound and badge; background tab -> desktop notification; app closed -> Android push opens the chat.
 

@@ -1,6 +1,7 @@
 import { publicContext, preflight, reply, rateLimit, clientIp, newVisitorToken, hashToken } from "@/lib/chatPublic.server";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { assignConversation } from "@/lib/chatRouting.server";
+import { pushToAgent } from "@/lib/chatNotify.server";
 
 export const dynamic = "force-dynamic";
 
@@ -159,6 +160,9 @@ export async function POST(req) {
       ...(agent ? [{ tenant_id: tenantId, conversation_id: convo.id, sender_type: "system", body: `Assigned to ${agent.name}.` }] : []),
     ])
     .then(() => {}, () => {});
+
+  // Android push to the agent who got the chat (one per new chat). Best effort.
+  if (agent) await pushToAgent(supabase, agent.id, { title: `New chat: ${name}`, body: "A website visitor wants to talk. Tap to open.", tag: `chat-${convo.id}` });
 
   const first = name.split(" ")[0];
   return reply(req, {

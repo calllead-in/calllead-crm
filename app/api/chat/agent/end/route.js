@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { agentWho, ownConversation, updateTolerant } from "@/lib/chatAgent.server";
 
-export const dynamic = "force-dynamic"; 
+export const dynamic = "force-dynamic";
 
 // The agent ends their chat. The visitor's widget shows "This chat has ended".
 export async function POST(req) {

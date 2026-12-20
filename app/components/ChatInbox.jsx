@@ -1,0 +1,316 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { chatApi } from "@/lib/chatClient";
+
+const LIST_MS = 4000;
+const MSG_MS = 2500;
+
+const STATUS_LABEL = { waiting: "Waiting", assigned: "New", active: "Active", transferred: "Transferred", ended: "Ended" };
+
+function fmtTime(v) {
+  if (!v) return "";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return "";
+  const today = new Date();
+  const sameDay = d.toDateString() === today.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+// Agent chat inbox: my chats on the left, the open chat on the right (one at a time on a phone).
+export default function ChatInbox({ profile }) {
+  const [convos, setConvos] = useState([]);
+  const [faqs, setFaqs] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [selectedId, setSelectedId] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [mobileChat, setMobileChat] = useState(false);
+  const [showQuick, setShowQuick] = useState(false);
+  const afterRef = useRef(null);
+  const selectedRef = useRef("");
+  const endRef = useRef(null);
+
+  const selected = convos.find((c) => c.id === selectedId) || null;
+
+  const loadList = useCallback(async () => {
+    const r = await chatApi("/api/chat/agent/conversations").catch(() => null);
+    if (r?.ok) {
+      setConvos(r.data.conversations || []);
+      setFaqs(r.data.faqs || []);
+      setLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadList();
+    const t = setInterval(loadList, LIST_MS);
+    return () => clearInterval(t);
+  }, [loadList]);
+
+  const mergeMessages = useCallback((incoming) => {
+    if (!incoming?.length) return;
+    setMessages((prev) => {
+      const seen = new Set(prev.map((m) => m.id));
+      const fresh = incoming.filter((m) => !seen.has(m.id));
+      if (!fresh.length) return prev;
+      return [...prev, ...fresh].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    });
+    const last = incoming[incoming.length - 1];
+    if (last?.created_at) afterRef.current = last.created_at;
+  }, []);
+
+  const loadMessages = useCallback(async () => {
+    const id = selectedRef.current;
+    if (!id) return;
+    const qs = `id=${encodeURIComponent(id)}${afterRef.current ? `&after=${encodeURIComponent(afterRef.current)}` : ""}`;
+    const r = await chatApi(`/api/chat/agent/messages?${qs}`).catch(() => null);
+    if (!r || id !== selectedRef.current) return;
+    if (r.ok) mergeMessages(r.data.messages || []);
+  }, [mergeMessages]);
+
+  useEffect(() => {
+    selectedRef.current = selectedId;
+    afterRef.current = null;
+    setMessages([]);
+    setErr("");
+    setShowQuick(false);
+    if (!selectedId) return undefined;
+    loadMessages();
+    const t = setInterval(loadMessages, MSG_MS);
+    return () => clearInterval(t);
+  }, [selectedId, loadMessages]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, selectedId]);
+
+  function openChat(id) {
+    setSelectedId(id);
+    setMobileChat(true);
+  }
+
+  async function send() {
+    const text = draft.trim();
+    if (!text || !selected || selected.ended || busy) return;
+    setBusy(true);
+    setErr("");
+    const r = await chatApi("/api/chat/agent/send", "POST", { id: selected.id, message: text }).catch(() => null);
+    setBusy(false);
+    if (r?.ok && r.data?.message) {
+      setDraft("");
+      mergeMessages([r.data.message]);
+      loadList();
+    } else {
+      setErr(r?.data?.error || "Could not send. Please try again.");
+      if (r?.status === 409) loadList();
+    }
+  }
+
+  async function endChat() {
+    if (!selected || selected.ended || busy) return;
+    if (typeof window !== "undefined" && !window.confirm("End this chat? The customer will see that the chat has ended.")) return;
+    setBusy(true);
+    setErr("");
+    const r = await chatApi("/api/chat/agent/end", "POST", { id: selected.id }).catch(() => null);
+    setBusy(false);
+    if (r?.ok) {
+      await loadList();
+      loadMessages();
+    } else {
+      setErr(r?.data?.error || "Could not end the chat.");
+    }
+  }
+
+  const openCount = convos.filter((c) => !c.ended).length;
+
+  return (
+    <section className="ci-wrap">
+      <style>{CSS}</style>
+      <div className="ci-top">
+        <h2 className="ci-title">Chat</h2>
+        <span className="ci-sub">
+          {openCount} open {openCount === 1 ? "chat" : "chats"}. Turn on &quot;Available for chat&quot; in the header to receive new chats.
+        </span>
+      </div>
+
+      <div className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
+        <aside className="ci-list">
+          {!loaded && <p className="ci-empty">Loading chats...</p>}
+          {loaded && !convos.length && <p className="ci-empty">No chats yet. New website chats assigned to you appear here.</p>}
+          {convos.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`ci-item ${c.id === selectedId ? "on" : ""} ${c.ended ? "ended" : ""}`}
+              onClick={() => openChat(c.id)}
+            >
+              <span className="ci-row">
+                <strong>{c.visitor_name}</strong>
+                {c.needs_reply && <span className="ci-dot" title="Needs your reply" />}
+              </span>
+              <span className="ci-row ci-muted">
+                <span className={`ci-pill ${c.status}`}>{STATUS_LABEL[c.status] || c.status}</span>
+                <span>{fmtTime(c.last_visitor_message_at || c.assigned_at || c.started_at)}</span>
+              </span>
+            </button>
+          ))}
+        </aside>
+
+        <div className="ci-chat">
+          {!selected && <p className="ci-empty ci-center">Choose a chat from the list.</p>}
+          {selected && (
+            <>
+              <div className="ci-head">
+                <button type="button" className="ci-back" onClick={() => setMobileChat(false)}>
+                  &larr; Chats
+                </button>
+                <div className="ci-who">
+                  <strong>{selected.visitor_name}</strong>
+                  <span className="ci-muted">
+                    {selected.visitor_phone && (
+                      <a href={`tel:${selected.visitor_phone}`}>{selected.visitor_phone}</a>
+                    )}
+                    {selected.visitor_email && <> &middot; {selected.visitor_email}</>}
+                  </span>
+                  <span className="ci-muted">
+                    Started {fmtTime(selected.started_at)}
+                    {selected.page_url && (
+                      <>
+                        {" "}&middot;{" "}
+                        <a href={selected.page_url} target="_blank" rel="noopener noreferrer">
+                          Page they were on
+                        </a>
+                      </>
+                    )}
+                  </span>
+                </div>
+                {!selected.ended && (
+                  <button type="button" className="ci-end" onClick={endChat} disabled={busy}>
+                    End chat
+                  </button>
+                )}
+              </div>
+
+              <div className="ci-msgs">
+                {messages.map((m) => (
+                  <div key={m.id} className={`ci-msg ${m.sender_type}`}>
+                    <div className="ci-bubble">{m.body}</div>
+                    <span className="ci-time">
+                      {m.sender_type === "visitor" ? selected.visitor_name : m.sender_type === "agent" ? "You" : ""} {fmtTime(m.created_at)}
+                    </span>
+                  </div>
+                ))}
+                {!messages.length && <p className="ci-empty">No messages yet.</p>}
+                <div ref={endRef} />
+              </div>
+
+              {selected.ended ? (
+                <p className="ci-ended">This chat has ended.</p>
+              ) : (
+                <div className="ci-compose">
+                  {showQuick && faqs.length > 0 && (
+                    <div className="ci-quick">
+                      {faqs.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => {
+                            setDraft(f.answer || "");
+                            setShowQuick(false);
+                          }}
+                        >
+                          {f.question}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {err && <div className="ci-err">{err}</div>}
+                  <div className="ci-box">
+                    <textarea
+                      value={draft}
+                      rows={2}
+                      maxLength={1000}
+                      placeholder="Type your reply. Enter to send, Shift+Enter for a new line."
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          send();
+                        }
+                      }}
+                    />
+                    <div className="ci-btns">
+                      {faqs.length > 0 && (
+                        <button type="button" className="ci-ghost" onClick={() => setShowQuick((v) => !v)}>
+                          Quick replies
+                        </button>
+                      )}
+                      <button type="button" className="ci-send" onClick={send} disabled={busy || !draft.trim()}>
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const CSS = `
+.ci-wrap{padding:12px;max-width:1200px;margin:0 auto}
+.ci-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:10px}
+.ci-title{margin:0;font-size:20px;color:#0f172a}
+.ci-sub{font-size:13px;color:#64748b}
+.ci-grid{display:grid;grid-template-columns:300px 1fr;gap:12px;height:calc(100vh - 230px);min-height:420px}
+.ci-list,.ci-chat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.ci-list{overflow-y:auto;padding:8px;gap:6px}
+.ci-item{display:flex;flex-direction:column;gap:4px;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 10px;cursor:pointer;font-size:14px;color:#0f172a}
+.ci-item.on{border-color:#2563eb;background:#eff6ff}
+.ci-item.ended{opacity:.65}
+.ci-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ci-muted{font-size:12px;color:#64748b}
+.ci-dot{width:10px;height:10px;border-radius:50%;background:#dc2626;flex:none}
+.ci-pill{border-radius:10px;padding:1px 8px;font-size:11px;background:#e2e8f0;color:#334155}
+.ci-pill.assigned{background:#fef3c7;color:#92400e}.ci-pill.active{background:#dcfce7;color:#166534}.ci-pill.waiting{background:#fee2e2;color:#991b1b}
+.ci-empty{color:#64748b;font-size:14px;padding:12px}.ci-center{margin:auto}
+.ci-head{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.ci-who{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;font-size:14px;color:#0f172a}
+.ci-who a{color:#2563eb}
+.ci-back{display:none;background:none;border:0;color:#2563eb;cursor:pointer;font-size:14px;padding:2px 0}
+.ci-end{background:#fff;border:1px solid #dc2626;color:#dc2626;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;flex:none}
+.ci-end:disabled,.ci-send:disabled{opacity:.5;cursor:default}
+.ci-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f8fafc}
+.ci-msg{display:flex;flex-direction:column;max-width:80%;gap:2px}
+.ci-msg.visitor{align-self:flex-start}.ci-msg.agent{align-self:flex-end;align-items:flex-end}
+.ci-msg.system,.ci-msg.bot{align-self:center;align-items:center;max-width:90%}
+.ci-bubble{padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;background:#fff;border:1px solid #e2e8f0;color:#0f172a}
+.ci-msg.agent .ci-bubble{background:#2563eb;border-color:#2563eb;color:#fff}
+.ci-msg.system .ci-bubble,.ci-msg.bot .ci-bubble{background:transparent;border:0;color:#64748b;font-size:12px;padding:2px}
+.ci-time{font-size:11px;color:#94a3b8}
+.ci-compose{border-top:1px solid #e2e8f0;padding:8px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.ci-box{display:flex;gap:8px;align-items:flex-end}
+.ci-box textarea{flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:9px;font-size:14px;resize:none;font-family:inherit}
+.ci-btns{display:flex;flex-direction:column;gap:6px}
+.ci-send{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-size:14px}
+.ci-ghost{background:#fff;color:#2563eb;border:1px solid #2563eb;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:12px}
+.ci-quick{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto}
+.ci-quick button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}
+.ci-err{color:#b91c1c;font-size:13px}
+.ci-ended{margin:0;padding:12px;text-align:center;color:#64748b;font-size:14px;border-top:1px solid #e2e8f0}
+@media (max-width:760px){
+ .ci-grid{grid-template-columns:1fr;height:calc(100vh - 210px)}
+ .ci-grid .ci-chat{display:none}
+ .ci-grid.ci-show-chat .ci-chat{display:flex}
+ .ci-grid.ci-show-chat .ci-list{display:none}
+ .ci-back{display:block}
+}
+`;

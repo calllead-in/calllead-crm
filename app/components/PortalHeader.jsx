@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import HelpGuideModal from "@/app/components/HelpGuideModal";
 import ChatAvailability, { chatGoOffline } from "@/app/components/ChatAvailability";
+import ChatNotifier from "@/app/components/ChatNotifier";
 
 const ROLE_META = {
   super_admin: { label: "Super Admin", bg: "#ede9fe", color: "#5b21b6", border: "#c4b5fd", icon: "🛡️" },
@@ -25,6 +26,7 @@ const TAB_ICONS = {
   Campaigns: "📋",
   Prospects: "🔎",
   "Follow-Ups": "⏰",
+  Chat: "💬",
   "Settings / Rules": "🎛️",
   Dialer: "📞",
   Profile: "👤",
@@ -105,6 +107,7 @@ export default function PortalHeader({
                 </span>
               )}
               <ChatAvailability profile={profile} />
+              <ChatNotifier profile={profile} activeTab={activeTab} onOpen={() => onSelectTab?.("Chat")} />
               {profile?.email && <span className="s2c-hdr-email">{profile.email}</span>}
             </div>
           </div>
