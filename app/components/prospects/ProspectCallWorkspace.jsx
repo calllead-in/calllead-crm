@@ -3,6 +3,7 @@
 import { mergeCallHistory, historyForSave } from "@/lib/mergeHistory";
 import { resolveFollowUp, resolveLinkedStatus } from "@/lib/dispositionConfig";
 import CallSourceBadge from "@/app/components/CallSourceBadge";
+import LeadChatHistory from "@/app/components/prospects/LeadChatHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { useCallTimer, formatCallClock } from "@/lib/useCallTimer";
@@ -1502,6 +1503,8 @@ export default function ProspectCallWorkspace({
             </div>
           )}
         </div>
+
+        <LeadChatHistory leadId={lead?.id} />
 
         <div className="cw-stack-8">
           <div

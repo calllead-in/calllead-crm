@@ -49,12 +49,12 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 3 | Public bot and embeddable widget | Done and deployed |
 | 4 | Generic polish: starter FAQs, small talk, typing suggestions, related questions, save-error fix | Built (`s2c-chat-step4b-fixes.zip`); waiting for deploy (Vercel limit, 19 Dec 2026) |
 | - | System check page `/system-check` and `doc/SYSTEM_TEST_GUIDE.md` | Built, deployed, working |
-| 5 | Agent availability and distribution | Built (`s2c-chat-step5.zip`), SQL tested in Postgres; waiting for deploy and owner testing |
-| 5a | Fix: "Talk to an agent" button hidden by an old saved chat; repeat chats from the same phone replace the old open one | Built (`s2c-chat-step5a-fix.zip`) |
-| 6 | Agent chat inbox and two-way messages (6A and 6B built together, fast polling instead of Realtime) | Built (`s2c-chat-step6.zip`); no SQL needed; waiting for deploy and owner testing |
-| 7 | Notifications | Built (`s2c-chat-step7.zip`); no SQL; waiting for deploy and owner testing |
-| 8 | Reply timeout, reassignment, supervisor view, reports | Built (`s2c-chat-step8.zip`, includes the Step 6 message fix and `supabase/chat_messages_repair.sql`); waiting for deploy and owner testing |
-| 9 | Chats in lead history and call log | Pending |
+| 5 | Agent availability and distribution | Done and tested (20 Dec 2026) |
+| 5a | Fix: "Talk to an agent" button hidden by an old saved chat; repeat chats from the same phone replace the old open one | Done |
+| 6 | Agent chat inbox and two-way messages (6A and 6B built together, fast polling instead of Realtime) | Done and working (live two-way messages confirmed 20 Dec 2026; fixes 8b to 8g) |
+| 7 | Notifications | Built; bell and list working; sound, desktop alert and Android push still to be tested |
+| 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
+| 9 | Chats in lead history ("Chat communication" with transcript) | Built (`s2c-chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
 | 10 | Website content and SEO (10A feature pages, 10B SEO and structured data) | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
 
@@ -141,3 +141,18 @@ Needs from the owner: real product wording, pricing (or "contact us"), screensho
 
 Helpful to attach: the latest repo zip, and the result of this query run in the Supabase SQL editor:
 select table_name, column_name, data_type, is_nullable from information_schema.columns where table_schema='public' and table_name like 'chat_%' order by table_name, ordinal_position;
+
+
+## Lessons from the live fixes (20 Dec 2026) - keep these rules
+- Next.js 14 caches server-side fetch calls, including Supabase reads. `lib/supabaseServer.js` now forces `cache: "no-store"` for the service client, and chat routes export `fetchCache = "force-no-store"`. Any NEW server Supabase client must do the same, or lists show old data until the next deploy.
+- Never compare timestamp text (Postgres drops trailing zeros). Use Date.parse, and remove repeats by message id.
+- Every browser request for chat screens must have a timeout and one request in flight at a time (`lib/chatClient.js`, `ChatInbox.jsx`).
+- The reply-timeout sweep (`lib/chatSweep.server.js`) is throttled: once per 10 s per company, and a chat is moved at most once per 60 s.
+- "My chats" and the bell use `assigned_to = me` (same rule as the header count).
+
+## STEP 9 as built: lead history
+- `app/api/chat/lead-history/route.js`: `?lead_id=` lists the lead's website chats (start, duration, agent, outcome, message counts); `?conversation_id=` returns one transcript. Same company only. Read only.
+- `app/components/prospects/LeadChatHistory.jsx`: "Chat communication" panel with expandable transcripts. Renders nothing when the lead has no chats.
+- `ProspectCallWorkspace.jsx`: one import and one line `<LeadChatHistory leadId={lead?.id} />` between the History block and the Call block.
+- Outcome rule: Open / Not answered (ended, no agent message) / Answered / Answered, ended by agent.
+- Not done on purpose: no row in `call_logs`. If the owner wants chats inside the main History list too, add a merge in the workspace later.
