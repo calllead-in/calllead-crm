@@ -21,7 +21,7 @@ import {
   buildIngestCurlSample,
 } from "@/lib/leadSampleHelpers";
 import PortalHeader from "@/app/components/PortalHeader";
-import { fetchChatEligible } from "@/lib/chatClient";
+import { fetchChatAccess } from "@/lib/chatClient";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
 import AppUpdateBanner from "@/app/components/AppUpdateBanner";
 import { isChunkLoadError, reloadOnceForChunkError, installChunkErrorListener } from "@/lib/chunkReload";
@@ -796,11 +796,16 @@ export default function HomePage() {
   }, [hasZeroLicenseForTenantAdmin, baseAllowedTabs]);
 
   // "Chat" tab: only for people who may take website chats (chat on, allowed role, member of the chat campaign).
-  const [chatTabOn, setChatTabOn] = useState(false);
+  const [chatAccess, setChatAccess] = useState({ agent: false, supervisor: false });
+  const chatTabOn = chatAccess.agent || chatAccess.supervisor;
   useEffect(() => {
     if (!profile?.id) return undefined;
     let alive = true;
-    const check = () => fetchChatEligible().then((ok) => alive && setChatTabOn(ok)).catch(() => {});
+    const supervisorRole = ["tenant_admin", "admin", "manager", "supervisor", "team_leader", "team_lead"].includes(String(profile?.role || "").toLowerCase());
+    const check = () =>
+      fetchChatAccess()
+        .then((a) => alive && setChatAccess({ agent: a.eligible, supervisor: a.enabled && supervisorRole }))
+        .catch(() => {});
     check();
     const t = setInterval(check, 120000);
     return () => { alive = false; clearInterval(t); };
@@ -2669,7 +2674,7 @@ export default function HomePage() {
 
       {effectiveActiveTab === "Chat" && chatTabOn && (
         <SectionErrorBoundary>
-          <ChatInbox profile={profile} />
+          <ChatInbox profile={profile} agent={chatAccess.agent} supervisor={chatAccess.supervisor} />
         </SectionErrorBoundary>
       )}
 

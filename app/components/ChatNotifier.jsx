@@ -13,6 +13,7 @@ const SOUND_KEY = "s2c_chat_sound";
 export default function ChatNotifier({ profile, activeTab, onOpen }) {
   const [eligible, setEligible] = useState(false);
   const [count, setCount] = useState(0);
+  const [overdue, setOverdue] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const [perm, setPerm] = useState("unsupported");
   const seen = useRef(new Map()); // chat id -> last visitor message time we have already alerted for
@@ -105,6 +106,7 @@ export default function ChatNotifier({ profile, activeTab, onOpen }) {
       const needs = items.filter((i) => i.needs_reply).length;
       countRef.current = needs;
       setCount(needs);
+      setOverdue(items.filter((i) => i.overdue).length);
 
       const events = [];
       items.forEach((it) => {
@@ -187,12 +189,13 @@ export default function ChatNotifier({ profile, activeTab, onOpen }) {
       <button
         type="button"
         onClick={() => onOpen?.()}
-        title={count ? `${count} chat${count === 1 ? "" : "s"} waiting for your reply` : "No chats waiting for a reply"}
+        title={overdue ? `${overdue} chat${overdue === 1 ? "" : "s"} overdue. Reply now or it moves to another agent.` : count ? `${count} chat${count === 1 ? "" : "s"} waiting for your reply` : "No chats waiting for a reply"}
         aria-label="Open chats"
-        style={{ ...btn, ...(count ? { borderColor: "#fca5a5", background: "#fef2f2", color: "#b91c1c" } : {}) }}
+        style={{ ...btn, ...(overdue ? { borderColor: "#dc2626", background: "#dc2626", color: "#fff" } : count ? { borderColor: "#fca5a5", background: "#fef2f2", color: "#b91c1c" } : {}) }}
       >
         <span aria-hidden="true">🔔</span>
         {count > 0 && <span>{count}</span>}
+        {overdue > 0 && <span>Reply now</span>}
       </button>
       <button
         type="button"

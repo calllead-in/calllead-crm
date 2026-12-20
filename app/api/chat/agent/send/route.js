@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { agentWho, ownConversation, updateTolerant } from "@/lib/chatAgent.server";
+import { insertChatMessage } from "@/lib/chatMessages.server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +19,12 @@ export async function POST(req) {
     return NextResponse.json({ error: "This chat has ended." }, { status: 409 });
   }
 
-  const { data: msg, error } = await supabase
-    .from("chat_messages")
-    .insert({ tenant_id: profile.tenant_id, conversation_id: convo.id, sender_type: "agent", sender_id: profile.id, body: text })
-    .select("id, sender_type, sender_id, body, created_at")
-    .single();
+  const { data: msg, error } = await insertChatMessage(supabase, {
+    tenant_id: profile.tenant_id, conversation_id: convo.id, sender_type: "agent", sender_id: profile.id, body: text,
+  });
   if (error) {
     console.error("chat send failed:", error.message);
-    return NextResponse.json({ error: "Could not send. Please try again." }, { status: 500 });
+    return NextResponse.json({ error: "Could not send. Please try again.", detail: String(error.message || "").slice(0, 200) }, { status: 500 });
   }
 
   const now = new Date().toISOString();

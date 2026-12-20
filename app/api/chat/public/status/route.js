@@ -1,4 +1,6 @@
 import { publicContext, preflight, reply, rateLimit, hashToken, sameHash } from "@/lib/chatPublic.server";
+import { fetchChatMessages } from "@/lib/chatMessages.server";
+import { sweepOverdue } from "@/lib/chatSweep.server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,17 +25,17 @@ export async function GET(req) {
     .from("chat_conversations").select("*").eq("id", id).eq("tenant_id", tenantId).maybeSingle();
   if (!convo || !(sameHash(convo.visitor_token_hash, hashToken(token)) || sameHash(convo.visitor_token, hashToken(token)))) return reply(req, { error: "Chat not found." }, 404);
 
-  const after = u.searchParams.get("after");
-  let q = supabase
-    .from("chat_messages")
-    .select("id, sender_type, body, created_at")
-    .eq("conversation_id", id)
-    .neq("sender_type", "visitor")
-    .neq("sender_type", "system")
-    .order("created_at", { ascending: true })
-    .limit(50);
-  if (after && !Number.isNaN(Date.parse(after))) q = q.gt("created_at", after);
-  const { data: messages } = await q;
+  // Fallback timer: if the agent has not replied in time, hand this chat to another agent (Step 8).
+  await sweepOverdue(supabase, tenantId, { conversationId: id, limit: 1 }).catch(() => {});
 
-  return reply(req, { ok: true, status: convo.status, messages: messages || [] });
+  const after = u.searchParams.get("after");
+  const { data: all } = await fetchChatMessages(supabase, id, { after, limit: 200 });
+  const messages = (all || [])
+    .filter((m) => m.sender_type !== "visitor" && m.sender_type !== "system")
+    .filter((m) => !after || !m.created_at || m.created_at > after)
+    .slice(0, 50);
+  const { data: fresh } = await supabase.from("chat_conversations").select("status, ended_at").eq("id", id).maybeSingle();
+  const status = fresh ? (fresh.ended_at ? "ended" : fresh.status) : convo.status;
+
+  return reply(req, { ok: true, status, messages });
 }

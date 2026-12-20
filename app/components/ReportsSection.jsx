@@ -34,6 +34,7 @@ import AgentDurationReport from "@/app/components/reports/AgentDurationReport";
 import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 import ReportTablesAndExports from "@/app/components/reports/ReportTablesAndExports";
 import ChannelSendsReport from "@/app/components/reports/ChannelSendsReport";
+import ChatReport from "@/app/components/reports/ChatReport";
 
 const WALLBOARD_ALLOWED_ROLES = new Set([
   "supervisor",
@@ -2385,6 +2386,7 @@ export default function ReportsSection({
           statusEditError={statusEditError}
         />
       )}
+      <ChatReport />
     </section>
   );
 }

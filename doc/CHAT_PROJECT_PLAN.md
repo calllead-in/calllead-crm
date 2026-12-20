@@ -53,7 +53,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 5a | Fix: "Talk to an agent" button hidden by an old saved chat; repeat chats from the same phone replace the old open one | Built (`s2c-chat-step5a-fix.zip`) |
 | 6 | Agent chat inbox and two-way messages (6A and 6B built together, fast polling instead of Realtime) | Built (`s2c-chat-step6.zip`); no SQL needed; waiting for deploy and owner testing |
 | 7 | Notifications | Built (`s2c-chat-step7.zip`); no SQL; waiting for deploy and owner testing |
-| 8 | Reply timeout, reassignment, supervisor view, reports | NEXT (after Step 7 is tested) |
+| 8 | Reply timeout, reassignment, supervisor view, reports | Built (`s2c-chat-step8.zip`, includes the Step 6 message fix and `supabase/chat_messages_repair.sql`); waiting for deploy and owner testing |
 | 9 | Chats in lead history and call log | Pending |
 | 10 | Website content and SEO (10A feature pages, 10B SEO and structured data) | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
@@ -114,7 +114,13 @@ Android: `lib/chatNotify.server.js` + `sendAndroidNotice` in `lib/fcmPush.js` se
 In-portal bell + sound on new assigned chat and new visitor message (`app/components/ChatNotifier.jsx`, mounted in the portal), desktop browser notification when the tab is in the background (permission asked from the chat switch), Android push through `lib/fcmPush.js` (new helper `sendChatNotification`, uses the existing device-token storage behind `app/api/mobile/incoming-call/route.js` and shows in `app/components/MobileActionInbox.jsx`). Quiet rules: one push per new chat, not per message within 30 s.
 Tests: chat assigned -> sound and badge; background tab -> desktop notification; app closed -> Android push opens the chat.
 
-## STEP 8 plan: timeout, reassignment, supervisors, reports
+## STEP 8 as built
+Message fix: `chat_messages` may have an older layout, so saving and reading messages now goes through `lib/chatMessages.server.js` (drops missing columns, tries `message`/`content`/`text` for the body, reads any layout, returns the real database error as `detail`). `supabase/chat_messages_repair.sql` makes the table match (run once).
+Timeout: `lib/chatSweep.server.js`. An `assigned` chat with no agent reply after `reply_timeout_seconds` is claimed atomically, moved to the next free agent (excluding the agent who missed it and `transferred_from`; max 3 moves via `transfer_count`), with a system note and an Android push. If nobody else is free it stays with the same agent, a "Reply overdue" note is added once, and the bell turns red. Also assigns `waiting` chats (under 30 min old) as soon as an agent becomes available. No cron and no SQL: runs from the agent bell check (`agent/alerts`, every ~5 s) and the visitor status poll (`public/status`). pg_cron is optional later.
+Supervisors (roles tenant_admin, admin, manager, supervisor, team_leader, team_lead): Chat tab shows a "My chats | All chats" switch; all-chats is read only (`agent/conversations?scope=all`, `agent/messages` allows reading any company chat). Company-wide, not limited by hierarchy.
+Reports: `app/api/chat/reports/route.js` + `app/components/reports/ChatReport.jsx` (at the bottom of the Reports tab): chats, answered, not answered, moved, avg first reply, avg chat time, by agent and by day (India time), CSV download.
+
+## STEP 8 original plan (kept for reference)
 - 60 s rule (`reply_timeout_seconds`): if an `assigned` chat has no agent reply, hand it to the next eligible agent (exclude `tried_agent_ids`, increment `reassign_count`); if nobody else is free, warn the agent and keep the chat `waiting`. Runs by Supabase `pg_cron` every minute (Vercel free plan cannot run a per-minute cron), with a fallback check whenever the visitor polls `status`. Migration `20261223_01_chat_timeout.sql`, route `app/api/chat/cron/sweep/route.js` protected like `app/api/cron/license-expiry-reminders/route.js`.
 - Waiting chats are picked up when an agent switches ON or finishes a chat.
 - Supervisor and admin "All chats" view (status, agent, waiting time) with a manual reassign button.

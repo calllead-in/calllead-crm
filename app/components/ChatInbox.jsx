@@ -20,7 +20,7 @@ function fmtTime(v) {
 }
 
 // Agent chat inbox: my chats on the left, the open chat on the right (one at a time on a phone).
-export default function ChatInbox({ profile }) {
+export default function ChatInbox({ profile, supervisor = false, agent = true }) {
   const [convos, setConvos] = useState([]);
   const [faqs, setFaqs] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -31,6 +31,7 @@ export default function ChatInbox({ profile }) {
   const [err, setErr] = useState("");
   const [mobileChat, setMobileChat] = useState(false);
   const [showQuick, setShowQuick] = useState(false);
+  const [scope, setScope] = useState(agent ? "mine" : "all");
   const afterRef = useRef(null);
   const selectedRef = useRef("");
   const endRef = useRef(null);
@@ -38,13 +39,20 @@ export default function ChatInbox({ profile }) {
   const selected = convos.find((c) => c.id === selectedId) || null;
 
   const loadList = useCallback(async () => {
-    const r = await chatApi("/api/chat/agent/conversations").catch(() => null);
+    const r = await chatApi(`/api/chat/agent/conversations${scope === "all" ? "?scope=all" : ""}`).catch(() => null);
     if (r?.ok) {
       setConvos(r.data.conversations || []);
       setFaqs(r.data.faqs || []);
       setLoaded(true);
     }
-  }, []);
+  }, [scope]);
+
+  useEffect(() => {
+    setConvos([]);
+    setSelectedId("");
+    setMobileChat(false);
+    setLoaded(false);
+  }, [scope]);
 
   useEffect(() => {
     loadList();
@@ -70,7 +78,8 @@ export default function ChatInbox({ profile }) {
     const qs = `id=${encodeURIComponent(id)}${afterRef.current ? `&after=${encodeURIComponent(afterRef.current)}` : ""}`;
     const r = await chatApi(`/api/chat/agent/messages?${qs}`).catch(() => null);
     if (!r || id !== selectedRef.current) return;
-    if (r.ok) mergeMessages(r.data.messages || []);
+    if (r.ok) { mergeMessages(r.data.messages || []); setErr((e) => (e.startsWith("Could not load") ? "" : e)); }
+    else setErr(`${r.data?.error || "Could not load messages."}${r.data?.detail ? ` (${r.data.detail})` : ""}`);
   }, [mergeMessages]);
 
   useEffect(() => {
@@ -106,7 +115,7 @@ export default function ChatInbox({ profile }) {
       mergeMessages([r.data.message]);
       loadList();
     } else {
-      setErr(r?.data?.error || "Could not send. Please try again.");
+      setErr((r?.data?.error || "Could not send. Please try again.") + (r?.data?.detail ? ` (${r.data.detail})` : ""));
       if (r?.status === 409) loadList();
     }
   }
@@ -134,8 +143,15 @@ export default function ChatInbox({ profile }) {
       <div className="ci-top">
         <h2 className="ci-title">Chat</h2>
         <span className="ci-sub">
-          {openCount} open {openCount === 1 ? "chat" : "chats"}. Turn on &quot;Available for chat&quot; in the header to receive new chats.
+          {openCount} open {openCount === 1 ? "chat" : "chats"}.{" "}
+          {scope === "mine" ? 'Turn on "Available for chat" in the header to receive new chats.' : "You are viewing every chat of your company (read only)."}
         </span>
+        {supervisor && agent && (
+          <span className="ci-scope">
+            <button type="button" className={scope === "mine" ? "on" : ""} onClick={() => setScope("mine")}>My chats</button>
+            <button type="button" className={scope === "all" ? "on" : ""} onClick={() => setScope("all")}>All chats</button>
+          </span>
+        )}
       </div>
 
       <div className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
@@ -154,9 +170,15 @@ export default function ChatInbox({ profile }) {
                 {c.needs_reply && <span className="ci-dot" title="Needs your reply" />}
               </span>
               <span className="ci-row ci-muted">
-                <span className={`ci-pill ${c.status}`}>{STATUS_LABEL[c.status] || c.status}</span>
+                <span>
+                  <span className={`ci-pill ${c.status}`}>{STATUS_LABEL[c.status] || c.status}</span>
+                  {c.overdue && <span className="ci-pill waiting"> Reply overdue</span>}
+                </span>
                 <span>{fmtTime(c.last_visitor_message_at || c.assigned_at || c.started_at)}</span>
               </span>
+              {scope === "all" && (
+                <span className="ci-muted">{c.agent_name ? `Agent: ${c.agent_name}` : "Not assigned yet"}{c.transfers ? ` · moved ${c.transfers}x` : ""}</span>
+              )}
             </button>
           ))}
         </aside>
@@ -189,7 +211,7 @@ export default function ChatInbox({ profile }) {
                     )}
                   </span>
                 </div>
-                {!selected.ended && (
+                {!selected.ended && selected.is_mine && (
                   <button type="button" className="ci-end" onClick={endChat} disabled={busy}>
                     End chat
                   </button>
@@ -205,12 +227,17 @@ export default function ChatInbox({ profile }) {
                     </span>
                   </div>
                 ))}
-                {!messages.length && <p className="ci-empty">No messages yet.</p>}
+                {!messages.length && !err && <p className="ci-empty">No messages yet.</p>}
+                {err && selected.ended && <div className="ci-err">{err}</div>}
                 <div ref={endRef} />
               </div>
 
               {selected.ended ? (
                 <p className="ci-ended">This chat has ended.</p>
+              ) : !selected.is_mine ? (
+                <p className="ci-ended">
+                  {selected.agent_name ? `Handled by ${selected.agent_name}.` : "Waiting for an agent."} You can read this chat but not reply to it.
+                </p>
               ) : (
                 <div className="ci-compose">
                   {showQuick && faqs.length > 0 && (
@@ -287,6 +314,9 @@ const CSS = `
 .ci-who a{color:#2563eb}
 .ci-back{display:none;background:none;border:0;color:#2563eb;cursor:pointer;font-size:14px;padding:2px 0}
 .ci-end{background:#fff;border:1px solid #dc2626;color:#dc2626;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;flex:none}
+.ci-scope{display:inline-flex;gap:0;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
+.ci-scope button{border:0;background:#fff;padding:5px 12px;cursor:pointer;font-size:13px;color:#334155}
+.ci-scope button.on{background:#2563eb;color:#fff}
 .ci-end:disabled,.ci-send:disabled{opacity:.5;cursor:default}
 .ci-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f8fafc}
 .ci-msg{display:flex;flex-direction:column;max-width:80%;gap:2px}

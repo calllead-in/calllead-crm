@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { agentWho, ownConversation, updateTolerant } from "@/lib/chatAgent.server";
+import { insertChatMessage } from "@/lib/chatMessages.server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,6 @@ export async function POST(req) {
     return NextResponse.json({ error: "Could not end the chat. Please try again." }, { status: 500 });
   }
   const who = String(profile.full_name || "").trim() || "the agent";
-  await supabase.from("chat_messages").insert({ tenant_id: profile.tenant_id, conversation_id: convo.id, sender_type: "system", body: `Chat ended by ${who}.` }).then(() => {}, () => {});
+  await insertChatMessage(supabase, { tenant_id: profile.tenant_id, conversation_id: convo.id, sender_type: "system", body: `Chat ended by ${who}.` });
   return NextResponse.json({ ok: true });
 }

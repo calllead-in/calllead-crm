@@ -85,7 +85,7 @@
       hideSug(); add(text, "me");
       http("POST", "/send", { id: saved.convo, token: saved.token, message: text }).then(function (r) {
         if (r.__status === 404 || r.__status === 409) { resetChat(); add("This chat has ended.", "bot"); return; }
-        if (!r.ok) add(r.error || "Message not sent. Please try again.", "bot");
+        if (!r.ok) add((r.error || "Message not sent. Please try again.") + (r.detail ? " (" + r.detail + ")" : ""), "bot");
       }).catch(function () { add("Message not sent. Please try again.", "bot"); });
     }
     againBtn.onclick = function () { resetChat(); add("OK. Tap 'Talk to an agent' to send a new request.", "bot"); };

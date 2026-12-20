@@ -1,6 +1,7 @@
 import { publicContext, preflight, reply, rateLimit, hashToken, sameHash } from "@/lib/chatPublic.server";
 import { updateTolerant, UUID_RE } from "@/lib/chatAgent.server";
 import { pushToAgent } from "@/lib/chatNotify.server";
+import { insertChatMessage } from "@/lib/chatMessages.server";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,10 @@ export async function POST(req) {
   if (!convo || !(sameHash(convo.visitor_token_hash, h) || sameHash(convo.visitor_token, h))) return reply(req, { error: "Chat not found." }, 404);
   if (convo.ended_at || ["ended", "closed"].includes(convo.status)) return reply(req, { error: "This chat has ended." }, 409);
 
-  const { error } = await supabase.from("chat_messages").insert({ tenant_id: tenantId, conversation_id: id, sender_type: "visitor", body: text });
+  const { error } = await insertChatMessage(supabase, { tenant_id: tenantId, conversation_id: id, sender_type: "visitor", body: text });
   if (error) {
     console.error("chat visitor send failed:", error.message);
-    return reply(req, { error: "Could not send. Please try again." }, 500);
+    return reply(req, { error: "Could not send. Please try again.", detail: String(error.message || "").slice(0, 160) }, 500);
   }
   const now = new Date().toISOString();
   await updateTolerant(supabase, "chat_conversations", id, { last_visitor_message_at: now, updated_at: now }, { updated_at: now });
