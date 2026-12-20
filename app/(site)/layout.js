@@ -2,6 +2,7 @@ import Link from "next/link";
 import "./site.css";
 import { SITE, NAV } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
+import SiteChatWidget from "@/app/components/SiteChatWidget";
 
 export default async function SiteLayout({ children }) {
   const company = await getPublicCompany();
@@ -69,6 +70,7 @@ export default async function SiteLayout({ children }) {
           </div>
         </div>
       </footer>
+      <SiteChatWidget />
     </div>
   );
 }

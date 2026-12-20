@@ -56,7 +56,9 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
 | 9 | Chats in lead history ("Chat communication" with transcript) | Built (`s2c-chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
 | 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`s2c-chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
-| 10 | Website content and SEO (10A feature pages, 10B SEO and structured data) | Pending |
+| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `doc/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`s2c-chat-step10.zip`); no SQL; waiting for owner setup and test |
+| 10A | Website content: expanded feature pages, use-cases page, FAQ page (includes a Chat feature card) | NEXT (needs real wording, screenshots and contact details from the owner) |
+| 10B | SEO and structured data | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
 
 ## STEP 5 plan: agent availability and distribution
@@ -166,3 +168,10 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
 - Inbox: tabs with counts; in "All chats" a folder row per agent with active/no response/closed counts.
 - Report (`ChatReport.jsx`, `app/api/chat/reports/route.js`): Open, No response, Closed columns per agent and per day, CSV included.
 - Lead history shows "No response" as the outcome.
+
+## STEP 10 (chat part) as built: our own website as a tenant
+- No SQL. `app/components/SiteChatWidget.jsx` renders the normal script tag (`/s2c-chat.js`, `data-key`) on the marketing pages only (`app/(site)/layout.js`, one import and one line). The portal and signup pages do not get it.
+- The key comes from the Vercel env var `NEXT_PUBLIC_CHAT_KEY` (the tenant's `s2c_...` public key). Empty = nothing loads. Redeploy after setting it, because `NEXT_PUBLIC_` values are fixed at build time.
+- The site's own host is always an allowed website. When the custom domain is bought, add it under Allowed websites in the Chat tab.
+- FAQ file: `doc/website-chat-faqs.csv`, 164 questions about the product, price, trial, payments, security, campaigns, calling, messaging, Android app, reports and chat. Answers use only facts from the repo (pricing from `lib/pricing.js`). Re-check them whenever prices or features change.
+- Full steps: `doc/WEBSITE_CHAT_SETUP.md`.
