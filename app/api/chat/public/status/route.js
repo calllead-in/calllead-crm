@@ -3,6 +3,7 @@ import { fetchChatMessages } from "@/lib/chatMessages.server";
 import { sweepOverdue } from "@/lib/chatSweep.server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export async function OPTIONS(req) {
   return preflight(req);

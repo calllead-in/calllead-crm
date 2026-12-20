@@ -3,6 +3,7 @@ import { agentWho, visibleConversation } from "@/lib/chatAgent.server";
 import { fetchChatMessages } from "@/lib/chatMessages.server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Messages of a chat the agent owns (supervisors can read any chat of their company). `after` returns only newer ones; the screen removes repeats by id.
 export async function GET(req) {

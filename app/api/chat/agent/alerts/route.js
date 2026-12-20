@@ -3,6 +3,7 @@ import { agentWho } from "@/lib/chatAgent.server";
 import { sweepOverdue, chatTimeoutSeconds, isOverdue } from "@/lib/chatSweep.server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 const ts = (v) => (v ? new Date(v).getTime() || 0 : 0);
 

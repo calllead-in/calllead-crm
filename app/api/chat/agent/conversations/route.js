@@ -3,6 +3,7 @@ import { agentWho, isChatSupervisor } from "@/lib/chatAgent.server";
 import { chatTimeoutSeconds, isOverdue } from "@/lib/chatSweep.server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 const DAY = 24 * 3600 * 1000;
 const ts = (v) => (v ? new Date(v).getTime() || 0 : 0);
