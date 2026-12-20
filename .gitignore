@@ -9,3 +9,5 @@ node_modules/
 *.jks
 *.keystore
 s2c-signing-secrets.txt
+calllead-signing-secrets.txt
+calllead-release.jks
