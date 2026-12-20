@@ -60,7 +60,7 @@ export async function GET(req) {
     ["CRON_SECRET (daily licence reminders)", has("CRON_SECRET"), "warn"],
     ["WEBHOOK_SECRET (call webhook)", has("WEBHOOK_SECRET", "SIMPLE2CALL_WEBHOOK_SECRET", "WEBHOOK_SIGNING_SECRET"), "warn"],
     ["CAMPAIGN_INGEST_SECRET (lead API keys)", has("CAMPAIGN_INGEST_SECRET"), "warn"],
-    ["NEXT_PUBLIC_CONTACT_EMAIL (website contact)", has("NEXT_PUBLIC_CONTACT_EMAIL"), "warn"],
+    ["NEXT_PUBLIC_SITE_CHAT_KEY (chat button on our own website)", has("NEXT_PUBLIC_SITE_CHAT_KEY", "NEXT_PUBLIC_CHAT_KEY"), "warn"],
   ];
   for (const [name, ok, level] of env) {
     checks.push({ group: "Settings", name, status: ok ? "ok" : level, detail: ok ? "Set" : "Not set" });

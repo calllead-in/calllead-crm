@@ -18,7 +18,7 @@ Our website is just another tenant. Do these steps once.
 ## 3. Put the chat on the website
 Our marketing pages already contain the code (`app/components/SiteChatWidget.jsx`, used in `app/(site)/layout.js`). You only set one value:
 1. Chat tab -> copy the key from the script tag shown there: the part after data-key=" (it starts with `s2c_`).
-2. Vercel -> your project -> Settings -> Environment Variables -> add `NEXT_PUBLIC_CHAT_KEY` = that key (Production). Save.
+2. Vercel -> your project -> Settings -> Environment Variables -> add `NEXT_PUBLIC_SITE_CHAT_KEY` = that key (Production). Save.
 3. Redeploy (Deployments -> Redeploy). The value is read at build time, so a redeploy is required.
 4. Open the home page in a private window: the chat button appears at the bottom corner.
 

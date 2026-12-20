@@ -19,7 +19,7 @@
    Never commit the `.jks` (it is in `.gitignore`).
    For a throw-away test build without a key: run the workflow with "allow_debug_signing" ticked (not published to the website).
 4. **Publish for download** - copy the APK to `public/downloads/s2c-crm.apk`, set Vercel env `NEXT_PUBLIC_ANDROID_APK_READY=true`, redeploy.
-5. **Website details** - set Vercel env `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_CONTACT_PHONE`, `NEXT_PUBLIC_CONTACT_WHATSAPP`, `NEXT_PUBLIC_COMPANY_NAME`; edit prices in `app/(site)/pricing/page.js`. Have a lawyer review privacy/terms pages.
+5. **Website details** - company name, email, phone and address come from the company details saved by the Super Admin (no env vars); edit prices in `app/(site)/pricing/page.js`. Have a lawyer review privacy/terms pages.
 6. **New domain later (config only, no code changes)** - Vercel > Domains, set `NEXT_PUBLIC_APP_URL=https://yourdomain.com`
    (`NEXT_PUBLIC_SITE_URL` still works), change GitHub variable `CRM_BASE_URL`, re-run the Android build. The address is read from one
    place per side: `lib/siteConfig.js` (web) and `defaultApiBaseUrl` / `-PapiBaseUrl` in `android-app/app/build.gradle.kts` (Android,

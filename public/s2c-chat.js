@@ -24,7 +24,11 @@
   }
 
   http("GET", "/config?key=" + encodeURIComponent(key)).then(function (c) {
-    if (!c || !c.ok) return; // chat off or website not allowed: show nothing
+    if (!c || !c.ok) { // chat off, wrong key or website not allowed
+      try { console.warn("S2C chat not shown: " + ((c && c.error) || "unknown reason") + " (key " + key.slice(0, 8) + "...)"); } catch (e) {}
+      if (embedded) { var m = document.createElement("p"); m.style.cssText = "font-family:sans-serif;padding:16px"; m.textContent = "Chat is not available right now."; document.body.appendChild(m); }
+      return;
+    }
     cfg = Object.assign(cfg, c);
     build();
   }).catch(function () {});
@@ -121,6 +125,7 @@
     var closeBtn = root.querySelector(".x");
     if (closeBtn) closeBtn.onclick = function () { panel.classList.remove("open"); };
     if (embedded) open();
+    window.S2CChat = { open: open, close: function () { panel.classList.remove("open"); } };
 
     var asked = []; // questions already shown or asked, so suggestions keep moving forward
     function ask(text) {

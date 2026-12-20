@@ -1,4 +1,5 @@
 import { SITE } from "@/lib/siteConfig";
+import { getPublicCompany } from "@/lib/companyPublic.server";
 
 export const metadata = {
   title: "Privacy policy",
@@ -7,7 +8,9 @@ export const metadata = {
 };
 
 // NOTE: starter policy for review by your lawyer before going live / Play Store submission.
-export default function Privacy() {
+export default async function Privacy() {
+  const co = await getPublicCompany();
+  const email = co.email;
   return (
     <>
       <section className="page-h"><div className="wrap"><h1>Privacy policy</h1><p>Last updated: December 2026</p></div></section>
@@ -36,10 +39,10 @@ export default function Privacy() {
           <p>Data is transmitted over HTTPS and stored with access limited by company and role. Each company&apos;s data is kept separate.</p>
 
           <h2>Retention and deletion</h2>
-          <p>Data is kept while your account is active. To request deletion of your data, contact us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+          <p>Data is kept while your account is active. To request deletion of your data, contact us {email ? <>at <a href={`mailto:${email}`}>{email}</a></> : "through the Contact page"}.</p>
 
           <h2>Contact</h2>
-          <p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+          {email ? <p><a href={`mailto:${email}`}>{email}</a></p> : <p>Use the Contact page on this website.</p>}
         </div>
       </section>
     </>

@@ -1,4 +1,5 @@
 import { SITE } from "@/lib/siteConfig";
+import { getPublicCompany } from "@/lib/companyPublic.server";
 
 export const metadata = {
   title: "Terms of use",
@@ -7,7 +8,9 @@ export const metadata = {
 };
 
 // NOTE: starter terms; have a lawyer review before going live.
-export default function Terms() {
+export default async function Terms() {
+  const co = await getPublicCompany();
+  const email = co.email;
   return (
     <>
       <section className="page-h"><div className="wrap"><h1>Terms of use</h1><p>Last updated: December 2026</p></div></section>
@@ -25,7 +28,7 @@ export default function Terms() {
           <h2>Service</h2>
           <p>We work to keep the service available but do not guarantee it will be uninterrupted.</p>
           <h2>Contact</h2>
-          <p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+          {email ? <p><a href={`mailto:${email}`}>{email}</a></p> : <p>Use the Contact page on this website.</p>}
         </div>
       </section>
     </>

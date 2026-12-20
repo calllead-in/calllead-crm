@@ -1,11 +1,14 @@
 import Link from "next/link";
 import "./site.css";
+import "./site-extra.css";
 import { SITE, NAV } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 import SiteChatWidget from "@/app/components/SiteChatWidget";
+import OpenChatButton from "./OpenChatButton";
 
 export default async function SiteLayout({ children }) {
   const company = await getPublicCompany();
+  const coName = company.name || SITE.short;
   return (
     <div className="site">
       <header className="hdr">
@@ -43,13 +46,19 @@ export default async function SiteLayout({ children }) {
                 <i>S2C</i> {SITE.name}
               </div>
               <p>
-                Lead management, mobile calling, call log sync and laptop-to-mobile actions for telecalling and sales
-                teams.
+                Lead management, mobile calling, call log sync, live website chat and laptop-to-mobile actions for
+                telecalling and sales teams.
               </p>
+              {company.name && <p className="co"><b>{company.name}</b></p>}
+              {company.address && <p className="co">{company.address}</p>}
+              {company.email && <p className="co"><a href={`mailto:${company.email}`}>{company.email}</a></p>}
+              {company.phone && <p className="co"><a href={`tel:${company.phone}`}>{company.phone}</a></p>}
             </div>
             <div>
               <h4>Product</h4>
               <Link href="/features">Features</Link>
+              <Link href="/features#chat">Website chat</Link>
+              <Link href="/use-cases">Use cases</Link>
               <Link href="/download">Download app</Link>
               <Link href="/pricing">Pricing</Link>
             </div>
@@ -57,7 +66,9 @@ export default async function SiteLayout({ children }) {
               <h4>Account</h4>
               <Link href="/portal">Sign in</Link>
               <Link href="/signup">Sign up</Link>
+              <Link href="/faq">FAQ</Link>
               <Link href="/contact">Contact</Link>
+              <OpenChatButton className="">Chat with us</OpenChatButton>
             </div>
             <div>
               <h4>Legal</h4>
@@ -66,7 +77,7 @@ export default async function SiteLayout({ children }) {
             </div>
           </div>
           <div className="copy">
-            © {new Date().getFullYear()} {company.name || SITE.company}. All rights reserved.
+            © {new Date().getFullYear()} {coName}. All rights reserved.
           </div>
         </div>
       </footer>

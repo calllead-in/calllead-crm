@@ -1,10 +1,10 @@
 import Script from "next/script";
 
-// Our own marketing site is just another chat tenant: it loads the same script tag any customer pastes.
-// Set NEXT_PUBLIC_CHAT_KEY (the tenant's public key, starts with s2c_) in Vercel to switch it on.
-// Leave it empty and nothing is loaded. The widget script itself shows nothing if chat is off for that tenant.
+// Our own marketing site is just another chat tenant: it loads the same script any customer pastes.
+// Vercel env NEXT_PUBLIC_SITE_CHAT_KEY = that tenant's public key (starts with s2c_). Redeploy after changing it.
+// (NEXT_PUBLIC_CHAT_KEY and SITE_CHAT_KEY are also accepted.) Empty = nothing is loaded.
 export default function SiteChatWidget() {
-  const key = String(process.env.NEXT_PUBLIC_CHAT_KEY || "").trim();
+  const key = String(process.env.NEXT_PUBLIC_SITE_CHAT_KEY || process.env.NEXT_PUBLIC_CHAT_KEY || process.env.SITE_CHAT_KEY || "").trim();
   if (!key) return null;
   return <Script id="s2c-site-chat" src="/s2c-chat.js" data-key={key} strategy="afterInteractive" />;
 }

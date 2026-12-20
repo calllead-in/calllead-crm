@@ -1,5 +1,5 @@
-import { SITE } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
+import OpenChatButton from "../OpenChatButton";
 
 export const metadata = {
   title: "Contact us",
@@ -7,27 +7,34 @@ export const metadata = {
   alternates: { canonical: "/contact" },
 };
 
+// Contact details come from the company details saved by the Super Admin. Nothing is hard-coded here.
 export default async function Contact() {
   const co = await getPublicCompany();
-  const email = co.email || SITE.email;
-  const phone = co.phone || SITE.phone;
+  const hasAny = co.email || co.phone || co.address;
   return (
     <>
       <section className="page-h">
         <div className="wrap">
           <span className="eyebrow">Contact</span>
           <h1>Talk to us</h1>
-          <p className="lead">Ask for a demo, pricing, or early access to the Android app.</p>
+          <p className="lead">Ask for a demo, pricing, or early access to the Android app. The fastest way is the chat button.</p>
+          <div className="row mt18">
+            <OpenChatButton className="btn p">Chat with an agent</OpenChatButton>
+          </div>
         </div>
       </section>
+
       <section className="sec">
         <div className="wrap">
-          <div className="grid g3 flush">
-            <article className="card"><div className="ico">✉️</div><h3>Email</h3><p><a href={`mailto:${email}`} className="lk">{email}</a></p></article>
-            {phone && <article className="card"><div className="ico">📞</div><h3>Phone</h3><p><a href={`tel:${phone}`} className="lk">{phone}</a></p></article>}
-            {co.address && <article className="card"><div className="ico">📍</div><h3>{co.name || "Address"}</h3><p>{co.address}</p></article>}
-            {SITE.whatsapp && <article className="card"><div className="ico">💬</div><h3>WhatsApp</h3><p><a href={`https://wa.me/${SITE.whatsapp}`} rel="noopener" className="lk">Chat with us</a></p></article>}
-          </div>
+          {hasAny ? (
+            <div className="grid g3 flush">
+              {co.email && <article className="card"><div className="ico">✉️</div><h3>Email</h3><p><a href={`mailto:${co.email}`} className="lk">{co.email}</a></p></article>}
+              {co.phone && <article className="card"><div className="ico">📞</div><h3>Phone</h3><p><a href={`tel:${co.phone}`} className="lk">{co.phone}</a></p></article>}
+              {co.address && <article className="card"><div className="ico">📍</div><h3>{co.name || "Address"}</h3><p>{co.address}</p></article>}
+            </div>
+          ) : (
+            <p className="cards-empty">Contact details will appear here soon. Please use the chat button to reach us.</p>
+          )}
         </div>
       </section>
     </>
