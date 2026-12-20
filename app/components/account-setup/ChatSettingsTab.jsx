@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import ChatFaqSection from "@/app/components/account-setup/ChatFaqSection";
 
+import { configuredAppUrl } from "@/lib/appUrl";
 function CopyBox({ label, text, onNotify }) {
   return (
     <div style={{ margin: "10px 0" }}>
@@ -214,7 +215,8 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const enabled = Boolean(state?.settings?.enabled);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin =
+    configuredAppUrl() || (typeof window !== "undefined" ? window.location.origin : "");
 
   if (loading) return <div className="s8-card-17">Loading chat settings…</div>;
 
