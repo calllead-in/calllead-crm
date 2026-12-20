@@ -12,8 +12,8 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 
 ## How it works today (Steps 1 to 4 done)
 - Tenant admin: Account Setup -> Chat tab. Turn chat ON (creates the "Website Chat" campaign and starter FAQs), set bot name, greeting, colour, allowed websites, manage FAQs, copy the script tag.
-- The tenant's `public_key` (`s2c_...`) is created once and never changes. The tenant pastes
-  `<script src="https://APP/s2c-chat.js" data-key="KEY" async></script>` on their website once.
+- The tenant's `public_key` (`cl_...`) is created once and never changes. The tenant pastes
+  `<script src="https://APP/calllead-chat.js" data-key="KEY" async></script>` on their website once.
 - Visitor: bot answers FAQs (keyword matching, no AI), small talk (hi, thanks, bye, Hinglish), typing suggestions (up to 3 matching questions), related questions after every answer. "Talk to an agent" asks name, phone, email, creates the lead (lead_origin `chat`, source `website_chat`, in the chat campaign; same phone reuses the lead) and a conversation (status `waiting`). The widget then polls for agent messages every 3 s.
 - Visitors never touch the database: all public routes use the service key, check the public key, the tenant's allowed websites (own host always allowed), and rate limits (database counted, memory for typing suggestions). The visitor's private token is stored only as a SHA-256 hash.
 
@@ -28,7 +28,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 ## Files by step
 - Step 1: chat settings API `app/api/chat/settings/route.js`, `lib/chatAuth.server.js`, `app/components/account-setup/ChatSettingsTab.jsx`.
 - Step 2: `app/api/chat/faqs/route.js`, `app/components/account-setup/ChatFaqSection.jsx`, `lib/chatFaq.js` (matcher, CSV reader, STARTER_FAQS, typing suggestions, related questions).
-- Step 3: `lib/chatPublic.server.js`, `app/api/chat/public/{config,ask,start,status,suggest}/route.js`, `public/s2c-chat.js` (widget, Shadow DOM), `app/embed/chat/page.js`, header block in `next.config.js`.
+- Step 3: `lib/chatPublic.server.js`, `app/api/chat/public/{config,ask,start,status,suggest}/route.js`, `public/calllead-chat.js` (widget, Shadow DOM), `app/embed/chat/page.js`, header block in `next.config.js`.
 - Step 4 (generic): `lib/chatSmallTalk.js`, starter FAQs seeded when chat is first switched on, example and related question chips.
 
 ## Facts about the existing app (needed for Steps 5 to 9)
@@ -47,17 +47,17 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 1 | Database and chat settings | Done and deployed |
 | 2 | FAQ management (CSV upload, test box) | Done and deployed |
 | 3 | Public bot and embeddable widget | Done and deployed |
-| 4 | Generic polish: starter FAQs, small talk, typing suggestions, related questions, save-error fix | Built (`s2c-chat-step4b-fixes.zip`); waiting for deploy (Vercel limit, 19 Dec 2026) |
+| 4 | Generic polish: starter FAQs, small talk, typing suggestions, related questions, save-error fix | Built (`chat-step4b-fixes.zip`); waiting for deploy (Vercel limit, 19 Dec 2026) |
 | - | System check page `/system-check` and `doc/SYSTEM_TEST_GUIDE.md` | Built, deployed, working |
 | 5 | Agent availability and distribution | Done and tested (20 Dec 2026) |
 | 5a | Fix: "Talk to an agent" button hidden by an old saved chat; repeat chats from the same phone replace the old open one | Done |
 | 6 | Agent chat inbox and two-way messages (6A and 6B built together, fast polling instead of Realtime) | Done and working (live two-way messages confirmed 20 Dec 2026; fixes 8b to 8g) |
 | 7 | Notifications | Built; bell and list working; sound, desktop alert and Android push still to be tested |
 | 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
-| 9 | Chats in lead history ("Chat communication" with transcript) | Built (`s2c-chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
-| 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`s2c-chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
-| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `doc/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`s2c-chat-step10.zip`); no SQL; waiting for owner setup and test |
-| 10A | Website content: new home page (feature explorer, chat section, calculator, FAQ), features with Chat, use-cases, FAQ page; contact details read from Super Admin company details (no env vars); chat key env `NEXT_PUBLIC_SITE_CHAT_KEY` | Built (`s2c-chat-step10a.zip`); waiting for owner test. Screenshots still to add |
+| 9 | Chats in lead history ("Chat communication" with transcript) | Built (`chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
+| 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
+| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `doc/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`chat-step10.zip`); no SQL; waiting for owner setup and test |
+| 10A | Website content: new home page (feature explorer, chat section, calculator, FAQ), features with Chat, use-cases, FAQ page; contact details read from Super Admin company details (no env vars); chat key env `NEXT_PUBLIC_SITE_CHAT_KEY` | Built (`chat-step10a.zip`); waiting for owner test. Screenshots still to add |
 | 10B | SEO and structured data | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
 
@@ -101,7 +101,7 @@ Needed from the owner: the column lists of the five `chat_*` tables (query in th
 ## STEP 6 as built (6A + 6B together)
 No SQL. Agent screen polls the chat list every 4 s and the open chat every 2.5 s; the visitor widget polls every 3 s. Supabase Realtime was NOT used (no publication or policy changes); it can be added with Step 7.
 Agent side: `lib/chatAgent.server.js` (auth, ownership check, tolerant update), `app/api/chat/agent/{conversations,messages,send,end}/route.js`, `app/components/ChatInbox.jsx`, `lib/chatClient.js`. Portal: `app/portal/page.js` adds a "Chat" tab only for people eligible for chat (small additions: dynamic import, `chatTabOn` effect, `headerTabs`, one render block); `PortalHeader.jsx` icon only.
-Visitor side: `app/api/chat/public/send/route.js`; `public/s2c-chat.js` sends typed text to the agent once a request is open.
+Visitor side: `app/api/chat/public/send/route.js`; `public/calllead-chat.js` sends typed text to the agent once a request is open.
 Agents see only chats assigned to them; supervisor/admin all-chats view is Step 8.
 
 ## STEP 6 original plan (kept for reference)
@@ -170,8 +170,8 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
 - Lead history shows "No response" as the outcome.
 
 ## STEP 10 (chat part) as built: our own website as a tenant
-- No SQL. `app/components/SiteChatWidget.jsx` renders the normal script tag (`/s2c-chat.js`, `data-key`) on the marketing pages only (`app/(site)/layout.js`, one import and one line). The portal and signup pages do not get it.
-- The key comes from the Vercel env var `NEXT_PUBLIC_SITE_CHAT_KEY` (the tenant's `s2c_...` public key). Empty = nothing loads. Redeploy after setting it, because `NEXT_PUBLIC_` values are fixed at build time.
+- No SQL. `app/components/SiteChatWidget.jsx` renders the normal script tag (`/calllead-chat.js`, `data-key`) on the marketing pages only (`app/(site)/layout.js`, one import and one line). The portal and signup pages do not get it.
+- The key comes from the Vercel env var `NEXT_PUBLIC_SITE_CHAT_KEY` (the tenant's `cl_...` public key). Empty = nothing loads. Redeploy after setting it, because `NEXT_PUBLIC_` values are fixed at build time.
 - The site's own host is always an allowed website. When the custom domain is bought, add it under Allowed websites in the Chat tab.
 - FAQ file: `doc/website-chat-faqs.csv`, 164 questions about the product, price, trial, payments, security, campaigns, calling, messaging, Android app, reports and chat. Answers use only facts from the repo (pricing from `lib/pricing.js`). Re-check them whenever prices or features change.
 - Full steps: `doc/WEBSITE_CHAT_SETUP.md`.

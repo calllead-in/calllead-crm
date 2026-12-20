@@ -1,7 +1,7 @@
-# Supabase CLI configuration for s2c-telecalling-crm
+# Supabase CLI configuration for calllead-crm
 # Place this file at: supabase/config.toml
 
-project_id = "s2c-telecalling-crm"
+project_id = "calllead-crm"
 
 [api]
 enabled = true

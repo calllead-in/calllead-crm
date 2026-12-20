@@ -1,5 +1,5 @@
 -- =============================================================================
--- Supabase Public Schema Snapshot (s2c-telecalling-crm)
+-- Supabase Public Schema Snapshot (CallLead)
 -- Generated from live Supabase catalog (31 tables in public schema)
 -- Safe to re-run: constraints are added only if missing, policies are dropped and
 -- recreated, tables/columns/indexes use IF NOT EXISTS.

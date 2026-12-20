@@ -1,6 +1,6 @@
 # CallLead rebrand plan
 
-Product: **CallLead** · Company: **CallLead Solutions Private Limited** · Domain: **calllead.in**
+Product: **CallLead** · Company: **CallLead Technologies Private Limited** · Domain: **calllead.in**
 Old names to retire: S2C, Simple2Call / Simple To Call, SmartCall, "Telecalling CRM" as a brand.
 
 Rule: one step at a time, each step is small, can be deployed alone, and can be rolled back alone.
@@ -15,9 +15,9 @@ All new brand values live in `lib/brand.js`; later steps import from there inste
 | 5 | Receipts and emails: default company name (now "Simple2call"), signup/licence-reminder emails, UPI note (`S2C 5 users 3m`), sample receipt | Medium (money paperwork) | DONE (also covers chat FAQ file and the default message variable from step 6) |
 | 6 | Re-scan for anything still showing old names: downloaded file names (`S2C-...csv` now `CallLead-...csv`), doc titles | Low | DONE |
 | 7 | Domain move: `NEXT_PUBLIC_APP_URL=https://calllead.in`, Vercel domain, redirect old `*.vercel.app`, Supabase auth redirect URLs, Brevo/email sender, Android `CRM_BASE_URL` | Medium (login can break if auth URLs are missed) | Code DONE; follow `doc/DOMAIN_MOVE_CHECKLIST.md` when your tests pass |
-| 8 | Chat widget script `public/s2c-chat.js` -> `calllead-chat.js` (keep the old file as a redirect so websites that already embed it keep working) | Medium | Next |
-| 9 | Android app: app name, launcher icon, `s2c-crm.apk` -> `calllead.apk`, WebView user agent `S2CApp/` | High | |
-| 10 | Internal names: env var `SMARTCALL_WEBHOOK_SECRET`, CSS class prefix `s2c-`, localStorage keys, docs, package name | Low value, do last | |
+| 8 | Chat widget script `public/s2c-chat.js` -> `calllead-chat.js`. The old file stays as a small loader so websites that already embed it keep working. New chat keys start with `cl_` (old `s2c_` keys still work). | Medium | DONE |
+| 9 | Android app: app name "CallLead", launcher icon, `s2c-crm.apk` -> `calllead.apk` (old link redirects), WebView user agent `CallLeadApp/` and JS bridge `CallLeadApp` (website still accepts the old `S2CApp`). Package id and signing key unchanged. Needs a new APK build to take effect. | High | Code DONE; build a new APK |
+| 10 | Internal names: `CALLLEAD_WEBHOOK_SECRET` (old names still read), CSS prefix `s2c-` -> `cl-`, package name, docs. Left on purpose: localStorage keys `s2c_*` (renaming signs everyone out), device token prefix `s2cd_`, database values `simple2call` / `smartcall`, Android package id and on-device storage names. | Low value, do last | DONE (see notes) |
 
 ## Decisions needed before the risky steps
 - **Android package id `com.s2c.crm`**: changing it makes Android treat it as a different app (users must reinstall, Play Store listing cannot be moved). Recommend keeping the package id and changing only the visible app name and icon, unless the app is not published yet.
@@ -35,3 +35,6 @@ All new brand values live in `lib/brand.js`; later steps import from there inste
 
 ## Known limits of the Gemini logos
 They are raster (PNG/JPG), so they get soft when printed large. For stationery, signboards or the Play Store, ask for an SVG or a 2000px+ version. The "Pvt. Ltd." mono version is the one meant for invoices; step 5 can switch receipts to it.
+
+## Company renamed (20 Dec 2026)
+Legal name is now **CallLead Technologies Private Limited** (was "CallLead Solutions Private Limited", which is already taken). Updated: `lib/brand.js`, logos in `public/brand/` (colour and mono now say TECHNOLOGIES), Open Graph image, embedded receipt logo `lib/brandLogoPdf.js`, `sample-receipt.pdf`, tenant-name fallbacks, docs. Saved company details in the database are updated by `supabase/migrations/20261223_01_rebrand_stored_text.sql` or by editing Company Details in the CRM.

@@ -8,7 +8,7 @@ Nothing below has been run for you yet. Tick each box on a real phone and laptop
 - [ ] Android APK built from the latest code (new version number) with your release key, installed over the old one.
 
 ## B. Sign-in and sessions
-- [ ] Sign in on the laptop and on the phone (inside the S2C app) with the same agent. Both stay signed in.
+- [ ] Sign in on the laptop and on the phone (inside the CallLead app) with the same agent. Both stay signed in.
 - [ ] Laptop header shows **Mobile Online** within about a minute of opening the app.
 - [ ] Log out on the phone: the laptop stays signed in. Log out on the laptop: the phone stays signed in.
 - [ ] Open WhatsApp from an alert and come back: the phone is NOT logged out.

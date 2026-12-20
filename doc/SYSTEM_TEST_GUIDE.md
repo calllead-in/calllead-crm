@@ -45,7 +45,7 @@ Campaign -> Prospects -> upload. Expect 3 added; upload again and expect duplica
 Save as chat_test.html, replace APP and KEY (key is in Account Setup -> Chat), open it in a browser:
 ```
 <!doctype html><html><body><h1>Chat test</h1>
-<script src="https://APP/s2c-chat.js" data-key="KEY" async></script></body></html>
+<script src="https://APP/calllead-chat.js" data-key="KEY" async></script></body></html>
 ```
 - Type: hi, hello, thanks, "kitna price hai", "pay", "demo" -> friendly answers, typing suggestions and related questions.
 - Type something unrelated -> example questions appear.

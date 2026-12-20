@@ -13,7 +13,7 @@ Order matters: add the new address first, switch things over second, retire the 
 |---|---|
 | `NEXT_PUBLIC_APP_URL` | `https://calllead.in` |
 | `COMPANY_WEBSITE` | `https://calllead.in` (or leave empty) |
-| `COMPANY_NAME` | `CallLead Solutions Private Limited` (or leave empty) |
+| `COMPANY_NAME` | `CallLead Technologies Private Limited` (or leave empty) |
 | `BREVO_SENDER_NAME` / `SMTP_FROM_NAME` | `CallLead` |
 | `BREVO_SENDER_EMAIL` / `SMTP_FROM` | an address on calllead.in, e.g. `no-reply@calllead.in` (see section 4) |
 
@@ -23,7 +23,7 @@ Then in the CRM: Account Setup > Company Details > change Website from `https://
 ## 3. Supabase — login addresses (Dashboard > Authentication > URL Configuration)
 - Site URL: `https://calllead.in`
 - Redirect URLs, keep the old one and add: `https://calllead.in/**`, `https://www.calllead.in/**`, `https://s2c-telecalling-crm.vercel.app/**`
-- Check Authentication > Email Templates: replace any "S2C / Simple2Call" wording in the confirm-signup and reset-password mails with CallLead.
+- Check Authentication > Email Templates: replace any "the old product name" wording in the confirm-signup and reset-password mails with CallLead.
 
 If this step is missed, sign-up confirmation and password-reset links fail.
 

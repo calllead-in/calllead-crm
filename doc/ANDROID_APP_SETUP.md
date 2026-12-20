@@ -6,11 +6,11 @@
 3. **Create your signing key (one time) and build the APK** - release builds now REQUIRE your own key. A debug-signed APK is what
    Play Protect and banking/UPI apps treat as untrusted.
    ```
-   keytool -genkeypair -v -storetype PKCS12 -keystore s2c-release.jks -alias s2c -keyalg RSA -keysize 2048 -validity 10000
-   base64 -w0 s2c-release.jks      # macOS: base64 -i s2c-release.jks
+   keytool -genkeypair -v -storetype PKCS12 -keystore calllead-release.jks -alias calllead -keyalg RSA -keysize 2048 -validity 10000
+   base64 -w0 calllead-release.jks      # macOS: base64 -i calllead-release.jks
    ```
    GitHub > Settings > Secrets and variables > Actions:
-   - Secrets: `ANDROID_KEYSTORE_BASE64` (output above), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`s2c`), `ANDROID_KEY_PASSWORD`
+   - Secrets: `ANDROID_KEYSTORE_BASE64` (output above), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`calllead`), `ANDROID_KEY_PASSWORD`
    - Variable: `CRM_BASE_URL` = `https://calllead.in` (must be https; use the old Vercel address only while testing before the domain is live)
 
    Then Actions > "Build Android APK" > Run workflow. The build fails if the key is missing, if the APK ends up debug-signed, or if a
@@ -18,7 +18,7 @@
    **Back up the `.jks` file and passwords and keep the same key forever** - phones refuse updates signed with a different key.
    Never commit the `.jks` (it is in `.gitignore`).
    For a throw-away test build without a key: run the workflow with "allow_debug_signing" ticked (not published to the website).
-4. **Publish for download** - copy the APK to `public/downloads/s2c-crm.apk`, set Vercel env `NEXT_PUBLIC_ANDROID_APK_READY=true`, redeploy.
+4. **Publish for download** - copy the APK to `public/downloads/calllead.apk`, set Vercel env `NEXT_PUBLIC_ANDROID_APK_READY=true`, redeploy.
 5. **Website details** - company name, email, phone and address come from the company details saved by the Super Admin (no env vars); edit prices in `app/(site)/pricing/page.js`. Have a lawyer review privacy/terms pages.
 6. **New domain later (config only, no code changes)** - Vercel > Domains, set `NEXT_PUBLIC_APP_URL=https://yourdomain.com`
    (`NEXT_PUBLIC_SITE_URL` still works), change GitHub variable `CRM_BASE_URL`, re-run the Android build. The address is read from one
