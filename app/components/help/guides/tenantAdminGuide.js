@@ -8,7 +8,7 @@ const tenantAdminGuide = {
       items: [
         "Open Account Setup > User Configuration to create, edit, disable, delete, or reset passwords for Agents, Team Leaders, and Supervisors.",
         "Set Reports To for every user to control lead visibility and reporting hierarchy.",
-        "Choose Telephony Option: mobile (phone optional) or simple2call (10-digit phone required).",
+        "Choose Telephony Option: mobile (phone optional) or CallLead calling (10-digit phone required).",
         "Tenant Admin accounts do not consume a paid license seat and cannot be disabled here.",
       ],
     },

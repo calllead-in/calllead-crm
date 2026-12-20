@@ -36,7 +36,7 @@ export function resolveTenantNameFromRecord(item, tenants = []) {
   const parenMatch = reasonStr.match(/\(([^()]+)\)/);
   if (parenMatch?.[1]) return parenMatch[1];
   if (String(item?.tenant_id || "").toLowerCase() === "1d6f9b9e-5a55-4352-a8c2-f5b51c74827e") {
-    return "Simple2call";
+    return "CallLead Solutions";
   }
   return item?.tenant_id ? `Tenant (${String(item.tenant_id).slice(0, 8)})` : "Global / Unassigned";
 }

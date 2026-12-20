@@ -1276,7 +1276,7 @@ export default function DialerSection({
     <section className="dl-console">
       <div className="dl-head">
         <h3 className="dl-title">
-          📞 {isAgent ? "My Calling Desk" : "SmartCall Dialer Console"} ({computedQueueLeads.length}{" "}
+          📞 {isAgent ? "My Calling Desk" : "CallLead Dialer Console"} ({computedQueueLeads.length}{" "}
           pending)
         </h3>
         <div className="dl-stats">

@@ -11,8 +11,8 @@ All new brand values live in `lib/brand.js`; later steps import from there inste
 | 1 | Logo files + `lib/brand.js` + logo on/off per place (website, app, receipts) | Low | DONE |
 | 2 | Website text: header/footer name, page titles, descriptions, SEO, Open Graph image, FAQ, Terms, Privacy, Contact, Pricing, Download | Low | DONE |
 | 3 | Favicon, PWA manifest (name, icons), Open Graph image, apple-touch icon | Low | DONE |
-| 4 | Portal text after sign-in: portal title, help guide, "SmartCall Dialer Console", chat notifier title, system-check email | Low | Next |
-| 5 | Receipts and emails: default company name (now "Simple2call"), signup/licence-reminder emails, UPI note (`S2C 5 users 3m`), sample receipt | Medium (money paperwork) | |
+| 4 | Portal text after sign-in: portal title, help guide, "SmartCall Dialer Console", chat notifier title, system-check email | Low | DONE |
+| 5 | Receipts and emails: default company name (now "Simple2call"), signup/licence-reminder emails, UPI note (`S2C 5 users 3m`), sample receipt | Medium (money paperwork) | Next |
 | 6 | Seed data customers see: default message variable `SmartCall` in `lib/globalDefaultsPreset.js`, chat FAQs (`doc/website-chat-faqs.csv`, `lib/siteContent.js`) | Medium | |
 | 7 | Domain move: `NEXT_PUBLIC_APP_URL=https://calllead.in`, Vercel domain, redirect old `*.vercel.app`, Supabase auth redirect URLs, Brevo/email sender, Android `CRM_BASE_URL` | Medium (login can break if auth URLs are missed) | |
 | 8 | Chat widget script `public/s2c-chat.js` -> `calllead-chat.js` (keep the old file as a redirect so websites that already embed it keep working) | Medium | |

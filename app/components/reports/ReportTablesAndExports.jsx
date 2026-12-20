@@ -1,6 +1,7 @@
 "use client";
 
 import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
+import { providerLabel } from "@/lib/brand";
 import CallSourceBadge, { DirectionPill, StatusPill } from "@/app/components/CallSourceBadge";
 import { normalizeCallDirection, normalizeCallStatus, formatDuration as formatCallDuration } from "@/lib/callClassification";
 import { exportRowsToCsv, formatDuration } from "@/app/components/reports/reportHelpers";
@@ -870,7 +871,7 @@ export default function ReportTablesAndExports({
                       normalizeCallStatus(c),
                       c.call_outcome || "-",
                       u ? u.full_name || u.user_id || u.email : "-",
-                      c.provider || "smartcall",
+                      providerLabel(c.provider),
                       c.status || "-",
                       c.lead_status || "-",
                       c.disposition || "-",
@@ -1094,7 +1095,7 @@ export default function ReportTablesAndExports({
                 <td>{c.created_at ? new Date(c.created_at).toLocaleString() : "-"}</td>
                 <td><strong>{c.phone}</strong></td>
                 <td>{u ? u.full_name || u.user_id || u.email : "-"}</td>
-                <td>{c.provider || "smartcall"}</td>
+                <td>{providerLabel(c.provider)}</td>
                 <td>{c.status}</td>
                 <td>{c.disposition || "-"}</td>
                 <td>{c.duration_seconds || 0}s</td>

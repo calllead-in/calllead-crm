@@ -236,7 +236,7 @@ export default function ProfileSection({
               className="prof-control"
             >
               <option value="mobile">mobile (Phone optional)</option>
-              <option value="simple2call">simple2call (Phone mandatory)</option>
+              <option value="simple2call">CallLead calling (Phone mandatory)</option>
             </select>
           </label>
 

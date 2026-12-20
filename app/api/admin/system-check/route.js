@@ -124,9 +124,9 @@ export async function POST(req) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   const r = await sendBrevoTransactionalEmail({
     toEmail: to,
-    subject: "S2C CRM test email",
-    htmlContent: "<p>This is a test email from your S2C CRM system check. If you can read this, email delivery works.</p>",
-    textContent: "This is a test email from your S2C CRM system check. If you can read this, email delivery works.",
+    subject: "CallLead test email",
+    htmlContent: "<p>This is a test email from your CallLead system check. If you can read this, email delivery works.</p>",
+    textContent: "This is a test email from your CallLead system check. If you can read this, email delivery works.",
   });
   return NextResponse.json({ ok: Boolean(r.sent), sent: Boolean(r.sent), reason: r.reason || "" }, { status: r.sent ? 200 : 502 });
 }

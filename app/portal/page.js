@@ -1957,7 +1957,7 @@ export default function HomePage() {
         <style>{`@keyframes s2cspin{to{transform:rotate(360deg)}}@keyframes s2cbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
         <div style={{ display: "grid", placeItems: "center", minHeight: "70vh", gap: 14, textAlign: "center" }}>
           <div style={{ width: 54, height: 54, borderRadius: "50%", border: "5px solid #e2e8f0", borderTopColor: "#2563eb", animation: "s2cspin 0.9s linear infinite" }} />
-          <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>📞 S2C Telecalling CRM</div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>📞 CallLead</div>
           <div style={{ fontSize: 13, color: "#64748b" }}>Preparing your workspace…</div>
         </div>
       </div>
@@ -1978,7 +1978,7 @@ export default function HomePage() {
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
-        <h2 style={{ marginTop: 0, marginBottom: 4 }}>📞 S2C Telecalling CRM</h2>
+        <h2 style={{ marginTop: 0, marginBottom: 4 }}>📞 CallLead</h2>
         <p
           style={{
             marginTop: 0,

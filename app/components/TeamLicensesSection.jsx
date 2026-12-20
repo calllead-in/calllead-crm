@@ -557,7 +557,7 @@ export default function TeamLicensesSection({
                 className="s8-control-7"
               >
                 <option value="mobile">mobile (Phone optional)</option>
-                <option value="simple2call">simple2call (Phone required)</option>
+                <option value="simple2call">CallLead calling (Phone required)</option>
               </select>
             </label>
             <label className="s8-label">
@@ -728,7 +728,7 @@ export default function TeamLicensesSection({
                               className="s8-control-11"
                             >
                               <option value="mobile">mobile</option>
-                              <option value="simple2call">simple2call</option>
+                              <option value="simple2call">CallLead calling</option>
                             </select>
                             <input
                               type="text"

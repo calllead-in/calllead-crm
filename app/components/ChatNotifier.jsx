@@ -150,7 +150,7 @@ export default function ChatNotifier({ profile, activeTab, onOpen }) {
     if (!eligible) return undefined;
     if (!baseTitle.current) baseTitle.current = document.title.replace(/^\(\d+\)\s*/, "");
     const apply = () => {
-      const base = baseTitle.current || "S2C";
+      const base = baseTitle.current || "CallLead";
       document.title = countRef.current > 0 && document.hidden ? `(${countRef.current}) Chat waiting - ${base}` : base;
     };
     apply();
