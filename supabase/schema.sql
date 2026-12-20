@@ -1,6 +1,8 @@
 -- =============================================================================
 -- Supabase Public Schema Snapshot (s2c-telecalling-crm)
 -- Generated from live Supabase catalog (31 tables in public schema)
+-- Safe to re-run: constraints are added only if missing, policies are dropped and
+-- recreated, tables/columns/indexes use IF NOT EXISTS.
 -- Note: RLS policies referencing helper functions like current_user_role()
 --       and current_user_tenant_id() assume those helper functions exist.
 -- =============================================================================
@@ -210,6 +212,7 @@ CREATE TABLE IF NOT EXISTS public.campaign_email_templates (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
   tenant_id uuid NOT NULL,
   project_id uuid NOT NULL,
+  campaign_id uuid,
   name text NOT NULL,
   from_name text DEFAULT ''::text NOT NULL,
   reply_to_email text DEFAULT ''::text NOT NULL,
@@ -287,6 +290,7 @@ CREATE TABLE IF NOT EXISTS public.campaign_sms_templates (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
   tenant_id uuid NOT NULL,
   project_id uuid NOT NULL,
+  campaign_id uuid,
   name text NOT NULL,
   sender_id text DEFAULT ''::text NOT NULL,
   dlt_template_id text DEFAULT ''::text NOT NULL,
@@ -318,6 +322,7 @@ CREATE TABLE IF NOT EXISTS public.campaign_whatsapp_templates (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
   tenant_id uuid NOT NULL,
   project_id uuid NOT NULL,
+  campaign_id uuid,
   name text NOT NULL,
   body text NOT NULL,
   is_default boolean DEFAULT false NOT NULL,
@@ -606,39 +611,198 @@ CREATE TABLE IF NOT EXISTS public.admin_activity_logs (
   CONSTRAINT admin_activity_logs_pkey PRIMARY KEY (id)
 );
 
+-- Columns added after the first release (CREATE TABLE IF NOT EXISTS does not add columns to existing tables)
+ALTER TABLE public.campaign_email_templates    ADD COLUMN IF NOT EXISTS campaign_id uuid;
+ALTER TABLE public.campaign_sms_templates      ADD COLUMN IF NOT EXISTS campaign_id uuid;
+ALTER TABLE public.campaign_whatsapp_templates ADD COLUMN IF NOT EXISTS campaign_id uuid;
+UPDATE public.campaign_email_templates    SET campaign_id = project_id WHERE campaign_id IS NULL;
+UPDATE public.campaign_sms_templates      SET campaign_id = project_id WHERE campaign_id IS NULL;
+UPDATE public.campaign_whatsapp_templates SET campaign_id = project_id WHERE campaign_id IS NULL;
+
+-- RLS helper functions used by the policies below.
+-- Created ONLY if missing, so an existing database keeps its own versions untouched.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public' AND p.proname = 'current_user_role') THEN
+    CREATE FUNCTION public.current_user_role() RETURNS text
+      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
+      $f$ SELECT role FROM public.profiles WHERE id = auth.uid() $f$;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public' AND p.proname = 'current_user_tenant_id') THEN
+    CREATE FUNCTION public.current_user_tenant_id() RETURNS uuid
+      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
+      $f$ SELECT tenant_id FROM public.profiles WHERE id = auth.uid() $f$;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public' AND p.proname = 'crm_auth_tenant_id') THEN
+    CREATE FUNCTION public.crm_auth_tenant_id() RETURNS text
+      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
+      $f$ SELECT tenant_id::text FROM public.profiles WHERE id = auth.uid() $f$;
+  END IF;
+END $$;
+
 -- Foreign Keys
-ALTER TABLE public.tenants ADD CONSTRAINT tenants_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id);
-ALTER TABLE public.profiles ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.profiles ADD CONSTRAINT profiles_reports_to_fkey FOREIGN KEY (reports_to) REFERENCES public.profiles(id) ON DELETE SET NULL;
-ALTER TABLE public.profiles ADD CONSTRAINT profiles_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.projects ADD CONSTRAINT projects_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
-ALTER TABLE public.projects ADD CONSTRAINT projects_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.dispositions ADD CONSTRAINT dispositions_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
-ALTER TABLE public.dispositions ADD CONSTRAINT dispositions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.leads ADD CONSTRAINT leads_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.profiles(id);
-ALTER TABLE public.leads ADD CONSTRAINT leads_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-ALTER TABLE public.leads ADD CONSTRAINT leads_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
-ALTER TABLE public.leads ADD CONSTRAINT leads_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.profiles(id);
-ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_disposition_id_fkey FOREIGN KEY (disposition_id) REFERENCES public.dispositions(id);
-ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
-ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
-ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.profiles(id);
-ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_call_log_id_fkey FOREIGN KEY (call_log_id) REFERENCES public.call_logs(id) ON DELETE SET NULL;
-ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
-ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
-ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.call_fields ADD CONSTRAINT call_fields_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.project_fields ADD CONSTRAINT project_fields_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
-ALTER TABLE public.project_fields ADD CONSTRAINT project_fields_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.license_periods ADD CONSTRAINT license_periods_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.profiles(id);
-ALTER TABLE public.license_periods ADD CONSTRAINT license_periods_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.tenant_kyc ADD CONSTRAINT tenant_kyc_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.transactions ADD CONSTRAINT transactions_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
-ALTER TABLE public.transactions ADD CONSTRAINT transactions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-ALTER TABLE public.user_sessions ADD CONSTRAINT user_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE public.user_session_logs ADD CONSTRAINT user_session_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tenants_updated_by_fkey' AND conrelid = 'public.tenants'::regclass) THEN
+    ALTER TABLE public.tenants ADD CONSTRAINT tenants_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_id_fkey' AND conrelid = 'public.profiles'::regclass) THEN
+    ALTER TABLE public.profiles ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_reports_to_fkey' AND conrelid = 'public.profiles'::regclass) THEN
+    ALTER TABLE public.profiles ADD CONSTRAINT profiles_reports_to_fkey FOREIGN KEY (reports_to) REFERENCES public.profiles(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_tenant_id_fkey' AND conrelid = 'public.profiles'::regclass) THEN
+    ALTER TABLE public.profiles ADD CONSTRAINT profiles_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'projects_created_by_fkey' AND conrelid = 'public.projects'::regclass) THEN
+    ALTER TABLE public.projects ADD CONSTRAINT projects_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'projects_tenant_id_fkey' AND conrelid = 'public.projects'::regclass) THEN
+    ALTER TABLE public.projects ADD CONSTRAINT projects_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'dispositions_project_id_fkey' AND conrelid = 'public.dispositions'::regclass) THEN
+    ALTER TABLE public.dispositions ADD CONSTRAINT dispositions_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'dispositions_tenant_id_fkey' AND conrelid = 'public.dispositions'::regclass) THEN
+    ALTER TABLE public.dispositions ADD CONSTRAINT dispositions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leads_assigned_to_fkey' AND conrelid = 'public.leads'::regclass) THEN
+    ALTER TABLE public.leads ADD CONSTRAINT leads_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.profiles(id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leads_created_by_fkey' AND conrelid = 'public.leads'::regclass) THEN
+    ALTER TABLE public.leads ADD CONSTRAINT leads_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leads_project_id_fkey' AND conrelid = 'public.leads'::regclass) THEN
+    ALTER TABLE public.leads ADD CONSTRAINT leads_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leads_tenant_id_fkey' AND conrelid = 'public.leads'::regclass) THEN
+    ALTER TABLE public.leads ADD CONSTRAINT leads_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'call_logs_agent_id_fkey' AND conrelid = 'public.call_logs'::regclass) THEN
+    ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.profiles(id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'call_logs_disposition_id_fkey' AND conrelid = 'public.call_logs'::regclass) THEN
+    ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_disposition_id_fkey FOREIGN KEY (disposition_id) REFERENCES public.dispositions(id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'call_logs_lead_id_fkey' AND conrelid = 'public.call_logs'::regclass) THEN
+    ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'call_logs_project_id_fkey' AND conrelid = 'public.call_logs'::regclass) THEN
+    ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'call_logs_tenant_id_fkey' AND conrelid = 'public.call_logs'::regclass) THEN
+    ALTER TABLE public.call_logs ADD CONSTRAINT call_logs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_ups_agent_id_fkey' AND conrelid = 'public.follow_ups'::regclass) THEN
+    ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.profiles(id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_ups_call_log_id_fkey' AND conrelid = 'public.follow_ups'::regclass) THEN
+    ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_call_log_id_fkey FOREIGN KEY (call_log_id) REFERENCES public.call_logs(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_ups_lead_id_fkey' AND conrelid = 'public.follow_ups'::regclass) THEN
+    ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_ups_project_id_fkey' AND conrelid = 'public.follow_ups'::regclass) THEN
+    ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_ups_tenant_id_fkey' AND conrelid = 'public.follow_ups'::regclass) THEN
+    ALTER TABLE public.follow_ups ADD CONSTRAINT follow_ups_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'call_fields_tenant_id_fkey' AND conrelid = 'public.call_fields'::regclass) THEN
+    ALTER TABLE public.call_fields ADD CONSTRAINT call_fields_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_fields_project_id_fkey' AND conrelid = 'public.project_fields'::regclass) THEN
+    ALTER TABLE public.project_fields ADD CONSTRAINT project_fields_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_fields_tenant_id_fkey' AND conrelid = 'public.project_fields'::regclass) THEN
+    ALTER TABLE public.project_fields ADD CONSTRAINT project_fields_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'license_periods_changed_by_fkey' AND conrelid = 'public.license_periods'::regclass) THEN
+    ALTER TABLE public.license_periods ADD CONSTRAINT license_periods_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.profiles(id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'license_periods_tenant_id_fkey' AND conrelid = 'public.license_periods'::regclass) THEN
+    ALTER TABLE public.license_periods ADD CONSTRAINT license_periods_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tenant_kyc_tenant_id_fkey' AND conrelid = 'public.tenant_kyc'::regclass) THEN
+    ALTER TABLE public.tenant_kyc ADD CONSTRAINT tenant_kyc_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'transactions_created_by_fkey' AND conrelid = 'public.transactions'::regclass) THEN
+    ALTER TABLE public.transactions ADD CONSTRAINT transactions_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'transactions_tenant_id_fkey' AND conrelid = 'public.transactions'::regclass) THEN
+    ALTER TABLE public.transactions ADD CONSTRAINT transactions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_sessions_user_id_fkey' AND conrelid = 'public.user_sessions'::regclass) THEN
+    ALTER TABLE public.user_sessions ADD CONSTRAINT user_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_session_logs_user_id_fkey' AND conrelid = 'public.user_session_logs'::regclass) THEN
+    ALTER TABLE public.user_session_logs ADD CONSTRAINT user_session_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+  END IF;
+END $$;
 
 -- Indexes
 CREATE UNIQUE INDEX IF NOT EXISTS tenants_tenant_code_key ON public.tenants USING btree (tenant_code);
@@ -692,6 +856,9 @@ CREATE INDEX IF NOT EXISTS idx_campaign_sms_templates_tenant_project ON public.c
 CREATE INDEX IF NOT EXISTS campaign_statuses_campaign_idx ON public.campaign_statuses USING btree (campaign_id);
 CREATE INDEX IF NOT EXISTS campaign_statuses_project_idx ON public.campaign_statuses USING btree (project_id);
 CREATE INDEX IF NOT EXISTS campaign_statuses_tenant_idx ON public.campaign_statuses USING btree (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_campaign_email_templates_campaign_id ON public.campaign_email_templates USING btree (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_campaign_sms_templates_campaign_id ON public.campaign_sms_templates USING btree (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_campaign_whatsapp_templates_campaign_id ON public.campaign_whatsapp_templates USING btree (campaign_id);
 CREATE INDEX IF NOT EXISTS idx_campaign_whatsapp_templates_project ON public.campaign_whatsapp_templates USING btree (project_id);
 CREATE INDEX IF NOT EXISTS idx_campaign_whatsapp_templates_tenant_project ON public.campaign_whatsapp_templates USING btree (tenant_id, project_id);
 CREATE INDEX IF NOT EXISTS idx_wa_templates_tenant_project ON public.campaign_whatsapp_templates USING btree (tenant_id, project_id);
@@ -737,51 +904,76 @@ CREATE INDEX IF NOT EXISTS idx_admin_activity_tenant_created ON public.admin_act
 
 -- Row Level Security (RLS) & Policies
 ALTER TABLE public.tenants ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_tenants" ON public.tenants;
 CREATE POLICY "super_admin_all_tenants" ON public.tenants FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_users_read_own_tenant" ON public.tenants;
 CREATE POLICY "tenant_users_read_own_tenant" ON public.tenants FOR SELECT TO public USING ((id = current_user_tenant_id()));
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can read own profile" ON public.profiles;
 CREATE POLICY "Users can read own profile" ON public.profiles FOR SELECT TO "authenticated" USING ((auth.uid() = id));
+DROP POLICY IF EXISTS "super_admin_all_profiles" ON public.profiles;
 CREATE POLICY "super_admin_all_profiles" ON public.profiles FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_admin_manage_tenant_profiles" ON public.profiles;
 CREATE POLICY "tenant_admin_manage_tenant_profiles" ON public.profiles FOR ALL TO public USING (((current_user_role() = 'tenant_admin'::text) AND (tenant_id = current_user_tenant_id()))) WITH CHECK (((current_user_role() = 'tenant_admin'::text) AND (tenant_id = current_user_tenant_id())));
+DROP POLICY IF EXISTS "tenant_admins_update_tenant_profiles" ON public.profiles;
 CREATE POLICY "tenant_admins_update_tenant_profiles" ON public.profiles FOR UPDATE TO public USING (((auth.uid() = id) OR (EXISTS ( SELECT 1
    FROM profiles actor
   WHERE ((actor.id = auth.uid()) AND (actor.is_active IS DISTINCT FROM false) AND (actor.role = ANY (ARRAY['super_admin'::text, 'admin'::text, 'tenant_admin'::text, 'supervisor'::text, 'manager'::text])) AND ((actor.role = 'super_admin'::text) OR (actor.tenant_id = profiles.tenant_id))))))) WITH CHECK (((auth.uid() = id) OR (EXISTS ( SELECT 1
    FROM profiles actor
   WHERE ((actor.id = auth.uid()) AND (actor.is_active IS DISTINCT FROM false) AND (actor.role = ANY (ARRAY['super_admin'::text, 'admin'::text, 'tenant_admin'::text, 'supervisor'::text, 'manager'::text])) AND ((actor.role = 'super_admin'::text) OR (actor.tenant_id = profiles.tenant_id)))))));
+DROP POLICY IF EXISTS "tenant_users_read_same_tenant_profiles" ON public.profiles;
 CREATE POLICY "tenant_users_read_same_tenant_profiles" ON public.profiles FOR SELECT TO public USING ((tenant_id = current_user_tenant_id()));
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_projects" ON public.projects;
 CREATE POLICY "super_admin_all_projects" ON public.projects FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_all_projects" ON public.projects;
 CREATE POLICY "tenant_all_projects" ON public.projects FOR ALL TO public USING ((tenant_id = current_user_tenant_id())) WITH CHECK ((tenant_id = current_user_tenant_id()));
 ALTER TABLE public.dispositions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_dispositions" ON public.dispositions;
 CREATE POLICY "super_admin_all_dispositions" ON public.dispositions FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_all_dispositions" ON public.dispositions;
 CREATE POLICY "tenant_all_dispositions" ON public.dispositions FOR ALL TO public USING ((tenant_id = current_user_tenant_id())) WITH CHECK ((tenant_id = current_user_tenant_id()));
 ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_leads" ON public.leads;
 CREATE POLICY "super_admin_all_leads" ON public.leads FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_all_leads" ON public.leads;
 CREATE POLICY "tenant_all_leads" ON public.leads FOR ALL TO public USING ((tenant_id = current_user_tenant_id())) WITH CHECK ((tenant_id = current_user_tenant_id()));
 ALTER TABLE public.call_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_call_logs" ON public.call_logs;
 CREATE POLICY "super_admin_all_call_logs" ON public.call_logs FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_all_call_logs" ON public.call_logs;
 CREATE POLICY "tenant_all_call_logs" ON public.call_logs FOR ALL TO public USING ((tenant_id = current_user_tenant_id())) WITH CHECK ((tenant_id = current_user_tenant_id()));
 ALTER TABLE public.calls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.follow_ups ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_follow_ups" ON public.follow_ups;
 CREATE POLICY "super_admin_all_follow_ups" ON public.follow_ups FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_all_follow_ups" ON public.follow_ups;
 CREATE POLICY "tenant_all_follow_ups" ON public.follow_ups FOR ALL TO public USING ((tenant_id = current_user_tenant_id())) WITH CHECK ((tenant_id = current_user_tenant_id()));
 ALTER TABLE public.campaign_whatsapp_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.channel_send_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.project_fields ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "super_admin_all_project_fields" ON public.project_fields;
 CREATE POLICY "super_admin_all_project_fields" ON public.project_fields FOR ALL TO public USING ((current_user_role() = 'super_admin'::text)) WITH CHECK ((current_user_role() = 'super_admin'::text));
+DROP POLICY IF EXISTS "tenant_all_project_fields" ON public.project_fields;
 CREATE POLICY "tenant_all_project_fields" ON public.project_fields FOR ALL TO public USING ((tenant_id = current_user_tenant_id())) WITH CHECK ((tenant_id = current_user_tenant_id()));
 ALTER TABLE public.device_actions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "device_actions_insert_own" ON public.device_actions;
 CREATE POLICY "device_actions_insert_own" ON public.device_actions FOR INSERT TO "authenticated" WITH CHECK (((user_id = ( SELECT auth.uid() AS uid)) AND ((tenant_id)::text = ( SELECT crm_auth_tenant_id() AS crm_auth_tenant_id)) AND (status = 'pending'::text) AND (source_device_type = 'web'::text)));
+DROP POLICY IF EXISTS "device_actions_select_own" ON public.device_actions;
 CREATE POLICY "device_actions_select_own" ON public.device_actions FOR SELECT TO "authenticated" USING ((user_id = ( SELECT auth.uid() AS uid)));
+DROP POLICY IF EXISTS "device_actions_update_own" ON public.device_actions;
 CREATE POLICY "device_actions_update_own" ON public.device_actions FOR UPDATE TO "authenticated" USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
 ALTER TABLE public.device_calls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.incoming_call_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "incoming_call_events_select_own" ON public.incoming_call_events;
 CREATE POLICY "incoming_call_events_select_own" ON public.incoming_call_events FOR SELECT TO "authenticated" USING ((user_id = ( SELECT auth.uid() AS uid)));
+DROP POLICY IF EXISTS "incoming_call_events_update_own" ON public.incoming_call_events;
 CREATE POLICY "incoming_call_events_update_own" ON public.incoming_call_events FOR UPDATE TO "authenticated" USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
 ALTER TABLE public.mobile_devices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tenant_storage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_activity_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Service role full access on admin_activity_logs" ON public.admin_activity_logs;
 CREATE POLICY "Service role full access on admin_activity_logs" ON public.admin_activity_logs FOR ALL TO "service_role" USING (true) WITH CHECK (true);
 
 -- Step 4: log of license expiry reminder emails (one row per attempt)
