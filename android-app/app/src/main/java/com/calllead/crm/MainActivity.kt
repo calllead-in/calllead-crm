@@ -120,6 +120,7 @@ class MainActivity : AppCompatActivity() {
                     "tel" -> { startCall(u.schemeSpecificPart ?: ""); true }
                     "http", "https" -> if (u.host == baseHost) false else { openExternal(u); true }
                     "blob", "data", "about" -> false
+                    "intent", "file", "content", "javascript", "android-app" -> true   // never opened from a web page
                     else -> { openExternal(u); true }          // sms:, mailto:, whatsapp:, ...
                 }
             }
