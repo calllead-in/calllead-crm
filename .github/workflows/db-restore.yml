@@ -1,0 +1,116 @@
+name: Database restore (DANGER - replaces all data)
+
+# Replaces ALL data in the chosen project with the data from a backup.
+# Before it does, it saves a safety backup of what is there now.
+# Type RESTORE in the confirm box, or nothing happens.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Project to restore INTO (test is the safe choice)"
+        type: choice
+        options:
+          - test
+          - prod
+        default: test
+      backup_name:
+        description: "Backup name from the backup run summary, e.g. calllead-backup-prod-2026-12-22_2030"
+        required: true
+      confirm:
+        description: "Type RESTORE to confirm"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ github.event.inputs.target }}
+      NAME: ${{ github.event.inputs.backup_name }}
+      CONFIRM: ${{ github.event.inputs.confirm }}
+      DB_URL: ${{ github.event.inputs.target == 'prod' && secrets.PROD_DB_URL || secrets.TEST_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Safety checks
+        run: |
+          [ "$CONFIRM" = "RESTORE" ] || { echo "You must type RESTORE in the confirm box."; exit 1; }
+          [ -n "$DB_URL" ] || { echo "The database URL secret for '$TARGET' is missing."; exit 1; }
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "The BACKUP_PASSPHRASE secret is missing."; exit 1; }
+          case "$NAME" in
+            calllead-backup-*) ;;
+            *) echo "Backup name must start with calllead-backup-"; exit 1 ;;
+          esac
+
+      - name: Download and decrypt the backup
+        run: |
+          ART_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME" --jq '.artifacts[0].id')
+          if [ -z "$ART_ID" ] || [ "$ART_ID" = "null" ]; then
+            echo "Backup '$NAME' not found. It may have expired (backups are kept 90 days)."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID/zip" > backup.zip
+          unzip -o backup.zip
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE -in "$NAME.tar.gz.enc" -out backup.tar.gz
+          mkdir restore
+          tar -xzf backup.tar.gz -C restore
+          ls -l restore
+          for f in restore/public_data.sql restore/auth_data.sql; do
+            [ -s "$f" ] || { echo "$f is missing or empty"; exit 1; }
+          done
+
+      - name: Safety backup of what is in the project now
+        run: |
+          mkdir -p before
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" --data-only --no-owner --no-privileges --schema=public' > before/public_data.sql
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" --data-only --no-owner --no-privileges --table=auth.users --table=auth.identities' > before/auth_data.sql
+          SAFE="calllead-prerestore-${TARGET}-$(date -u +%Y-%m-%d_%H%M)"
+          echo "SAFE=$SAFE" >> "$GITHUB_ENV"
+          tar -czf "$SAFE.tar.gz" -C before .
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_PASSPHRASE -in "$SAFE.tar.gz" -out "$SAFE.tar.gz.enc"
+
+      - name: Save the safety backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SAFE }}
+          path: ${{ env.SAFE }}.tar.gz.enc
+          retention-days: 90
+
+      - name: Restore (one all-or-nothing transaction)
+        run: |
+          {
+            echo "set session_replication_role = replica;"
+            cat <<'SQL'
+          do $$
+          declare r record;
+          begin
+            for r in select tablename from pg_tables where schemaname = 'public' loop
+              execute format('truncate table public.%I restart identity cascade', r.tablename);
+            end loop;
+          end $$;
+          truncate table auth.users cascade;
+          SQL
+            cat restore/auth_data.sql
+            cat restore/public_data.sql
+          } > restore.sql
+          docker run --rm -i -e DB_URL -v "$PWD:/w" postgres:17 sh -c 'psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q -f /w/restore.sql'
+
+      - name: Check
+        run: |
+          docker run --rm -i -e DB_URL postgres:17 sh -c 'psql "$DB_URL" -v ON_ERROR_STOP=1' <<'SQL'
+          select (select count(*) from auth.users) as auth_users,
+                 (select count(*) from public.tenants) as tenants,
+                 (select count(*) from public.profiles) as profiles,
+                 (select count(*) from public.leads) as leads,
+                 (select count(*) from public.call_logs) as call_logs;
+          SQL
+          {
+            echo "### Restore finished"
+            echo ""
+            echo "Restored \`$NAME\` into **$TARGET**."
+            echo "Safety backup of the previous state: \`$SAFE\`."
+            echo "Everyone must log in again."
+          } >> "$GITHUB_STEP_SUMMARY"

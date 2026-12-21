@@ -1,0 +1,57 @@
+name: Database keep-alive
+
+# Keeps the FREE Supabase projects from pausing after a week of no activity.
+# Runs 3 times a day (UTC). Each run: a few real queries, one small write, one API call.
+# If a project is already paused or unreachable, the run FAILS and GitHub emails you.
+on:
+  schedule:
+    - cron: "15 2,10,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [prod, test]
+    env:
+      DB_URL: ${{ matrix.target == 'prod' && secrets.PROD_DB_URL || secrets.TEST_DB_URL }}
+      API_URL: ${{ matrix.target == 'prod' && secrets.PROD_SUPABASE_URL || secrets.TEST_SUPABASE_URL }}
+      API_KEY: ${{ matrix.target == 'prod' && secrets.PROD_SUPABASE_ANON_KEY || secrets.TEST_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check settings
+        id: cfg
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "No database URL saved for '${{ matrix.target }}' - skipping."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Database activity (3 reads and 1 write)
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          docker run --rm -i -e DB_URL postgres:17 sh -c 'psql "$DB_URL" -v ON_ERROR_STOP=1 -q' <<'SQL'
+          update public.system_heartbeat set last_ping = now(), ping_count = ping_count + 1 where id = 1;
+          select count(*) as tenants from public.tenants;
+          select count(*) as leads from public.leads;
+          select count(*) as profiles from public.profiles;
+          select last_ping, ping_count from public.system_heartbeat;
+          SQL
+
+      - name: API call
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$API_KEY" ]; then
+            echo "API URL/key not saved - skipping the API call."
+            exit 0
+          fi
+          curl -sS --fail --retry 5 --retry-all-errors --retry-delay 15 \
+            -o /dev/null -w "API status: %{http_code}\n" \
+            "$API_URL/rest/v1/tenants?select=id&limit=1" \
+            -H "apikey: $API_KEY"

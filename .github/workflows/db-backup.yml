@@ -1,0 +1,69 @@
+name: Database backup
+
+# Daily backup at 02:00 India time (20:30 UTC), and a "Run workflow" button for backups on demand.
+# The backup is ENCRYPTED with the BACKUP_PASSPHRASE secret and kept as a run artifact for 90 days.
+# IMPORTANT: use this only in a PRIVATE repository.
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which project to back up"
+        type: choice
+        options:
+          - prod
+          - test
+        default: prod
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ github.event.inputs.target || 'prod' }}
+      DB_URL: ${{ (github.event.inputs.target || 'prod') == 'prod' && secrets.PROD_DB_URL || secrets.TEST_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check settings
+        run: |
+          [ -n "$DB_URL" ] || { echo "The database URL secret for '$TARGET' is missing."; exit 1; }
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "The BACKUP_PASSPHRASE secret is missing."; exit 1; }
+
+      - name: Dump the database
+        run: |
+          mkdir -p out
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" --data-only --no-owner --no-privileges --schema=public' > out/public_data.sql
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" --data-only --no-owner --no-privileges --table=auth.users --table=auth.identities' > out/auth_data.sql
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" --schema-only --no-owner --no-privileges --schema=public' > out/public_schema.sql
+          for f in out/*.sql; do
+            [ -s "$f" ] || { echo "$f is empty - backup failed"; exit 1; }
+          done
+          ls -l out
+
+      - name: Encrypt
+        run: |
+          NAME="calllead-backup-${TARGET}-$(date -u +%Y-%m-%d_%H%M)"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          tar -czf "$NAME.tar.gz" -C out .
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_PASSPHRASE -in "$NAME.tar.gz" -out "$NAME.tar.gz.enc"
+          ls -l "$NAME.tar.gz.enc"
+
+      - name: Save the backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tar.gz.enc
+          retention-days: 90
+
+      - name: Summary
+        run: |
+          {
+            echo "### Backup created"
+            echo ""
+            echo "Backup name (needed for restore): \`$NAME\`"
+            echo ""
+            echo "Kept for 90 days. It is encrypted; keep the BACKUP_PASSPHRASE secret in your password manager."
+          } >> "$GITHUB_STEP_SUMMARY"
