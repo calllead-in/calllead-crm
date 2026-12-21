@@ -11,6 +11,10 @@ on:
         description: "TEST ONLY: allow a debug-signed APK when no keystore secret is set (never publish it)"
         type: boolean
         default: false
+      ignore_keystore:
+        description: "TEST ONLY: ignore the saved release key and build a debug-signed APK (tick together with the box above). Never published."
+        type: boolean
+        default: false
   push:
     tags: ["android-v*"]
 
@@ -20,7 +24,7 @@ jobs:
     permissions:
       contents: write
     env:
-      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && inputs.ignore_keystore != true }}
       CRM_BASE_URL: ${{ inputs.base_url != '' && inputs.base_url || vars.CRM_BASE_URL }}
       CRM_BASE_URL_SOURCE: ${{ inputs.base_url != '' && 'the address typed in Run workflow' || 'the CRM_BASE_URL repository variable' }}
       ALLOW_DEBUG_SIGNING: ${{ inputs.allow_debug_signing == true }}
