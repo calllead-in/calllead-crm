@@ -78,7 +78,7 @@ jobs:
         run: |
           missing=0
           for f in android-app/settings.gradle.kts android-app/build.gradle.kts android-app/app/build.gradle.kts \
-                   android-app/app/src/main/AndroidManifest.xml android-app/app/src/main/java/com/s2c/crm/MainActivity.kt; do
+                   android-app/app/src/main/AndroidManifest.xml android-app/app/src/main/java/com/calllead/crm/MainActivity.kt; do
             if [ ! -f "$f" ]; then echo "::error file=$f::Missing in the repository (not committed?)"; missing=1; fi
           done
           ls -la android-app android-app/app
