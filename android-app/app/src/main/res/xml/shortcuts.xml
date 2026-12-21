@@ -6,8 +6,8 @@
         android:shortcutShortLabel="@string/shortcut_setup">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.s2c.crm"
-            android:targetClass="com.s2c.crm.SetupActivity" />
+            android:targetPackage="com.calllead.crm"
+            android:targetClass="com.calllead.crm.SetupActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="sync"
@@ -16,7 +16,7 @@
         android:shortcutShortLabel="@string/shortcut_sync">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.s2c.crm"
-            android:targetClass="com.s2c.crm.SyncActivity" />
+            android:targetPackage="com.calllead.crm"
+            android:targetClass="com.calllead.crm.SyncActivity" />
     </shortcut>
 </shortcuts>

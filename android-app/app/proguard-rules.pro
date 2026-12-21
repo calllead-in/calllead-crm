@@ -2,7 +2,7 @@
 
 # The web page calls window.CallLeadApp.* (JavascriptInterface). These must keep their names.
 -keepattributes JavascriptInterface,Signature,*Annotation*,SourceFile,LineNumberTable
--keep class com.s2c.crm.MainActivity$Bridge { *; }
+-keep class com.calllead.crm.MainActivity$Bridge { *; }
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }

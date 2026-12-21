@@ -30,11 +30,11 @@ val keystorePath: String? = System.getenv("KEYSTORE_FILE")
 val allowDebugSigning: Boolean = (project.findProperty("allowDebugSigning") as String?) == "true"
 
 android {
-    namespace = "com.s2c.crm"
+    namespace = "com.calllead.crm"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.s2c.crm"
+        applicationId = "com.calllead.crm"
         minSdk = 26
         targetSdk = 35
         versionCode = appVersionCode
