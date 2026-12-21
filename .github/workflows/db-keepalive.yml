@@ -55,7 +55,11 @@ jobs:
             echo "API URL/key not saved - skipping the API call."
             exit 0
           fi
-          curl -sS --fail --retry 5 --retry-all-errors --retry-delay 15 \
+          # The database step above is what keeps the project awake; if it had failed, this job would already be red.
+          # A rejected API key here only raises a yellow warning, so one wrong key does not hide real database problems.
+          if ! curl -sS --fail --retry 3 --retry-all-errors --retry-delay 10 \
             -o /dev/null -w "API status: %{http_code}\n" \
             "$API_URL/rest/v1/tenants?select=id&limit=1" \
-            -H "apikey: $API_KEY"
+            -H "apikey: $API_KEY"; then
+            echo "::warning::API call to '${{ matrix.target }}' was rejected (401 means the saved key does not belong to this project). Re-save the ${{ matrix.target }} Supabase key secret: Supabase > Project Settings > API Keys > Publishable key."
+          fi
