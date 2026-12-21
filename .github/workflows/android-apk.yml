@@ -3,6 +3,10 @@ name: Build Android APK
 on:
   workflow_dispatch:
     inputs:
+      base_url:
+        description: "Website address the app opens, e.g. https://calllead.in (leave empty to use the CRM_BASE_URL repository variable)"
+        type: string
+        default: ""
       allow_debug_signing:
         description: "TEST ONLY: allow a debug-signed APK when no keystore secret is set (never publish it)"
         type: boolean
@@ -17,7 +21,8 @@ jobs:
       contents: write
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-      CRM_BASE_URL: ${{ vars.CRM_BASE_URL }}
+      CRM_BASE_URL: ${{ inputs.base_url != '' && inputs.base_url || vars.CRM_BASE_URL }}
+      CRM_BASE_URL_SOURCE: ${{ inputs.base_url != '' && 'the address typed in Run workflow' || 'the CRM_BASE_URL repository variable' }}
       ALLOW_DEBUG_SIGNING: ${{ inputs.allow_debug_signing == true }}
       KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -34,10 +39,18 @@ jobs:
             echo "::error::Repository variable CRM_BASE_URL is empty. Add it in GitHub > Settings > Secrets and variables > Actions > Variables (e.g. https://your-site-address)."
             exit 1
           fi
+          # Remove hidden spaces / line breaks and a trailing slash, then use the clean value in every later step.
+          CRM_BASE_URL=$(printf '%s' "$CRM_BASE_URL" | tr -d '[:space:]')
+          CRM_BASE_URL="${CRM_BASE_URL%/}"
           case "$CRM_BASE_URL" in
             https://*) ;;
             *) echo "::error::CRM_BASE_URL must start with https://"; exit 1 ;;
           esac
+          case "$CRM_BASE_URL" in
+            *s2c*|*simple2call*) echo "::error::The app address is '$CRM_BASE_URL' (taken from $CRM_BASE_URL_SOURCE). That is the OLD address. Fix the CRM_BASE_URL variable under Settings > Secrets and variables > Actions > Variables > REPOSITORY variables (not Environment variables), or type the new address in the Run workflow box."; exit 1 ;;
+          esac
+          echo "CRM_BASE_URL=$CRM_BASE_URL" >> "$GITHUB_ENV"
+          echo "The app will open $CRM_BASE_URL (taken from $CRM_BASE_URL_SOURCE)."
 
       - name: Require a release keystore
         run: |
@@ -105,7 +118,7 @@ jobs:
           # "App not installed - package conflicts with existing package" on update.
           FP=$(grep -m1 "certificate SHA-256 digest" sig.txt | sed 's/.*: //')
           { echo "### APK signing fingerprint"; echo; echo "\`$FP\`"; echo; echo "Same value as the previous build = updates install over the old app."; } >> "$GITHUB_STEP_SUMMARY"
-          { echo; echo "### Website address inside this APK"; echo; echo "\`$CRM_BASE_URL\`"; echo; echo "The app opens this address. To change it, edit the CRM_BASE_URL variable and build again."; } >> "$GITHUB_STEP_SUMMARY"
+          { echo; echo "### Website address inside this APK"; echo; echo "\`$CRM_BASE_URL\`"; echo; echo "Taken from $CRM_BASE_URL_SOURCE. To change it, type another address when pressing Run workflow, or edit the CRM_BASE_URL repository variable."; } >> "$GITHUB_STEP_SUMMARY"
           if grep -qi "Android Debug" sig.txt && [ "$HAS_KEYSTORE" = "true" ]; then
             echo "::error::APK is debug-signed even though a keystore was provided."; exit 1
           fi
