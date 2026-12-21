@@ -47,6 +47,10 @@ jobs:
       - name: API call
         if: steps.cfg.outputs.configured == 'true'
         run: |
+          # Remove any hidden space or line break that was pasted together with the secret value.
+          API_URL=$(printf '%s' "$API_URL" | tr -d '[:space:]')
+          API_URL="${API_URL%/}"
+          API_KEY=$(printf '%s' "$API_KEY" | tr -d '[:space:]')
           if [ -z "$API_URL" ] || [ -z "$API_KEY" ]; then
             echo "API URL/key not saved - skipping the API call."
             exit 0
