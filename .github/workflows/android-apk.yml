@@ -105,6 +105,7 @@ jobs:
           # "App not installed - package conflicts with existing package" on update.
           FP=$(grep -m1 "certificate SHA-256 digest" sig.txt | sed 's/.*: //')
           { echo "### APK signing fingerprint"; echo; echo "\`$FP\`"; echo; echo "Same value as the previous build = updates install over the old app."; } >> "$GITHUB_STEP_SUMMARY"
+          { echo; echo "### Website address inside this APK"; echo; echo "\`$CRM_BASE_URL\`"; echo; echo "The app opens this address. To change it, edit the CRM_BASE_URL variable and build again."; } >> "$GITHUB_STEP_SUMMARY"
           if grep -qi "Android Debug" sig.txt && [ "$HAS_KEYSTORE" = "true" ]; then
             echo "::error::APK is debug-signed even though a keystore was provided."; exit 1
           fi
@@ -139,7 +140,15 @@ jobs:
             printf '{ "versionCode": %s, "versionName": "1.0.%s", "minVersionCode": %s }\n' "${{ github.run_number }}" "${{ github.run_number }}" "$MIN" > public/downloads/version.json
             git add -f public/downloads/calllead.apk public/downloads/version.json
             git commit -m "Update Android APK (build ${{ github.run_number }})" || { echo "no change"; exit 0; }
-            if git push origin HEAD:main; then exit 0; fi
+            if git push origin HEAD:main; then
+              { echo "### Published"; echo; echo "calllead.apk on the website was replaced by build ${{ github.run_number }}. Vercel redeploys in about 1-2 minutes; then download from the website."; } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
             echo "push rejected, retrying ($i/3)"; sleep 5
           done
           exit 1
+
+      - name: Explain why the APK was not published
+        if: success() && env.HAS_KEYSTORE != 'true'
+        run: |
+          { echo "### NOT published to the website"; echo; echo "No signing key is set, so this APK was only saved as a download under Artifacts."; echo "Add the 4 repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (Settings > Secrets and variables > Actions > Repository secrets) and run again without the debug option. Then every build is published automatically."; } >> "$GITHUB_STEP_SUMMARY"
