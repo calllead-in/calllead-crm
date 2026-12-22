@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import ProspectCallWorkspace from "./ProspectCallWorkspace";
 import ProspectEditForm from "./ProspectEditForm";
+import { useCampaignFilterConfig } from "@/app/components/filters/LeadFilterBar";
 import LeadFilterPanel, { FilterChips } from "@/app/components/filters/LeadFilterPanel";
 import { emptyFilters, buildOptions, resolve, addParams, matchLead, chipsFor } from "@/lib/leadFilters";
-import { DEFAULT_STATUSES } from "@/lib/dispositionConfig";
 import RecycleBinModal from "./RecycleBinModal";
 import { exportCampaignCsv, downloadLeadRowsCsv } from "@/lib/campaignCsv";
 
@@ -442,26 +442,14 @@ export default function ProspectBrowseSection({
     return list;
   }, [eligibleAssignees, teamUsers, normalizedRole, profile]);
 
-  const [statusesBy, setStatusesBy] = useState({});
-  const campaignKey = (activeProjects || []).map((x) => x?.id).filter(Boolean).join(",");
-  useEffect(() => {
-    if (!session?.access_token || !campaignKey) return undefined;
-    let off = false;
-    Promise.all(campaignKey.split(",").map(async (id) => {
-      const res = await safeJsonFetch(`/api/campaign-statuses?project_id=${encodeURIComponent(id)}`, {
-        cache: "no-store", headers: { Authorization: `Bearer ${session.access_token}` },
-      }).catch(() => null);
-      const list = res?.data?.statuses;
-      return [id, list?.length ? list : DEFAULT_STATUSES];
-    })).then((rows) => { if (!off) setStatusesBy(Object.fromEntries(rows)); });
-    return () => { off = true; };
-  }, [campaignKey, session?.access_token]);
+  const filterConfig = useCampaignFilterConfig(
+    session?.access_token,
+    (activeProjects || []).map((x) => x?.id).filter(Boolean).map(String)
+  );
 
   const filterData = {
     campaigns: (activeProjects || []).filter((c) => c?.id),
-    dispositions: effectiveDispositions,
-    callFields: effectiveCallFields,
-    statusesBy,
+    ...filterConfig,
   };
   const appliedOptions = buildOptions({ ...filterData, filters: appliedFilters });
   const resolved = resolve(appliedFilters, appliedOptions);
