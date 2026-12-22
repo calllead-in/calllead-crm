@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { hasPermission } from "@/lib/accessControl";
@@ -106,8 +107,8 @@ export async function GET(req) {
           .order("starts_at", { ascending: false }),
       ]);
 
-    if (tErr) return NextResponse.json({ error: tErr.message }, { status: 400 });
-    if (pErr) return NextResponse.json({ error: pErr.message }, { status: 400 });
+    if (tErr) return NextResponse.json({ error: safeMsg(tErr) }, { status: 400 });
+    if (pErr) return NextResponse.json({ error: safeMsg(pErr) }, { status: 400 });
 
     const nowMs = Date.now();
     const profileMap = new Map((profiles || []).map((pr) => [String(pr.id), pr]));
@@ -166,7 +167,7 @@ export async function GET(req) {
 
     return NextResponse.json({ tenants: enriched.reverse() });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }
 
@@ -249,7 +250,7 @@ export async function POST(req) {
       .single();
 
     if (tenantErr) {
-      return NextResponse.json({ error: tenantErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(tenantErr) }, { status: 400 });
     }
 
     const startsAtIso = license_starts_at
@@ -276,7 +277,7 @@ export async function POST(req) {
     if (authErr) {
       await supabase.from("license_periods").delete().eq("tenant_id", tenant.id);
       await supabase.from("tenants").delete().eq("id", tenant.id);
-      return NextResponse.json({ error: authErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(authErr) }, { status: 400 });
     }
 
     const { data: profile, error: profErr } = await supabase
@@ -297,12 +298,12 @@ export async function POST(req) {
       await supabase.auth.admin.deleteUser(authUser.user.id).catch(() => {});
       await supabase.from("license_periods").delete().eq("tenant_id", tenant.id);
       await supabase.from("tenants").delete().eq("id", tenant.id);
-      return NextResponse.json({ error: profErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(profErr) }, { status: 400 });
     }
 
     return NextResponse.json({ tenant, admin: profile }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }
 
@@ -339,7 +340,7 @@ export async function PATCH(req) {
         .select()
         .single();
 
-      if (stErr) return NextResponse.json({ error: stErr.message }, { status: 400 });
+      if (stErr) return NextResponse.json({ error: safeMsg(stErr) }, { status: 400 });
       return NextResponse.json({ ok: true, tenant: updatedTenant, changed_by: caller.profile.id });
     }
 
@@ -354,7 +355,7 @@ export async function PATCH(req) {
         .eq("id", body.period_id)
         .eq("tenant_id", tenantId);
 
-      if (updErr) return NextResponse.json({ error: updErr.message }, { status: 400 });
+      if (updErr) return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
 
       const activeSeats = await computeActiveSeats(supabase, tenantId);
       const nextStatus = activeSeats <= 0 ? "disabled" : "active";
@@ -406,7 +407,7 @@ export async function PATCH(req) {
       .select()
       .single();
 
-    if (lpErr) return NextResponse.json({ error: lpErr.message }, { status: 400 });
+    if (lpErr) return NextResponse.json({ error: safeMsg(lpErr) }, { status: 400 });
 
     const activeSeats = await computeActiveSeats(supabase, tenantId);
     const nextStatus = activeSeats > 0 ? "active" : "disabled";
@@ -421,7 +422,7 @@ export async function PATCH(req) {
       .select()
       .single();
 
-    if (tErr) return NextResponse.json({ error: tErr.message }, { status: 400 });
+    if (tErr) return NextResponse.json({ error: safeMsg(tErr) }, { status: 400 });
 
     return NextResponse.json({
       tenant: updatedTenant,
@@ -430,7 +431,7 @@ export async function PATCH(req) {
       changed_by: caller.profile.id,
     });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }
 
@@ -461,10 +462,10 @@ export async function DELETE(req) {
     }
 
     const { error: delErr } = await supabase.from("tenants").delete().eq("id", tenantId);
-    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 400 });
+    if (delErr) return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
 
     return NextResponse.json({ ok: true, deleted_tenant_id: tenantId });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }

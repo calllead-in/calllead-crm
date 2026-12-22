@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { computeLicenseQuote } from "@/lib/pricing";
 import { checkCoupon, couponLabel } from "@/lib/coupons";
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export async function POST(req) {
   }
   const role = String(caller.profile.role || "").trim().toLowerCase();
   if (!REQUEST_ROLES.has(role)) return NextResponse.json({ error: "Not authorized." }, { status: 403 });
+
+  // Stops people guessing coupon codes: 30 checks per 10 minutes per user.
+  if (!(await rateLimit(supabase, `coupon:${caller.profile.id}`, 30, 600))) return tooManyRequests(600);
 
   const b = await req.json().catch(() => ({}));
   const isGlobal = role === "super_admin" || ((role === "billing" || role === "billing_admin") && !caller.profile.tenant_id);

@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { globalStaffDenied } from "@/lib/accessControl";
@@ -75,7 +76,7 @@ export async function POST(req) {
         .maybeSingle();
 
       if (projErr) {
-        return NextResponse.json({ error: projErr.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(projErr) }, { status: 400 });
       }
       if (!proj) {
         return NextResponse.json(
@@ -105,6 +106,13 @@ export async function POST(req) {
       : Array.isArray(body?.leads)
       ? body.leads
       : [];
+
+    if (incomingRows.length > 20000) {
+      return NextResponse.json(
+        { error: "Too many rows in one upload (maximum 20,000). Please split the file." },
+        { status: 413 }
+      );
+    }
 
     if (incomingRows.length === 0) {
       return NextResponse.json(
@@ -392,7 +400,7 @@ export async function POST(req) {
           errors.push({
             row_number: group[k].rowNumber,
             raw: group[k].cleanPhone,
-            reason: res.error.message,
+            reason: safeMsg(res.error),
           });
         } else {
           updatedCount += 1;
@@ -415,7 +423,7 @@ export async function POST(req) {
           errors.push({
             row_number: c.rowNumber,
             raw: c.cleanPhone,
-            reason: oneErr.message,
+            reason: safeMsg(oneErr),
           });
         } else {
           createdCount += 1;
@@ -455,7 +463,7 @@ export async function POST(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Bulk lead import failed." },
+      { error: safeMsg(err, "Bulk lead import failed.") },
       { status: 500 }
     );
   }

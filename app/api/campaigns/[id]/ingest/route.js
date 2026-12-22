@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -390,7 +391,7 @@ export async function POST(req, context) {
           errors.push({
             row_number: rowNumber,
             raw: cleanPhone,
-            reason: updErr.message,
+            reason: safeMsg(updErr),
           });
         } else {
           updatedCount += 1;
@@ -427,7 +428,7 @@ export async function POST(req, context) {
           errors.push({
             row_number: rowNumber,
             raw: cleanPhone,
-            reason: insErr.message,
+            reason: safeMsg(insErr),
           });
         } else {
           createdCount += 1;

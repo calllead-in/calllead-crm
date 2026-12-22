@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -64,6 +65,6 @@ export async function GET(req) {
       payment_link: dest.paymentLink || "",
     });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to load payment details." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to load payment details.") }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getMobileCaller } from "@/lib/mobileAuth";
@@ -156,7 +157,7 @@ export async function POST(req) {
           ...(leadId ? { lead_id: leadId, project_id: projectId } : {}),
         })
         .select("id").single();
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
       rowId = created.id;
     } else if (leadId) {
       await supabase.from("device_calls").update({ lead_id: leadId, project_id: projectId }).eq("id", rowId);
@@ -170,7 +171,7 @@ export async function POST(req) {
     // upload: null tells installed app versions there is no file to send.
     return NextResponse.json({ ok: true, id: rowId, upload: null });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Sync failed." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Sync failed.") }, { status: 500 });
   }
 }
 
@@ -204,7 +205,7 @@ export async function GET(req) {
     if (sp.get("lead_id")) q = q.eq("lead_id", String(sp.get("lead_id")));
     if (sp.get("call_log_id")) q = q.eq("call_log_id", String(sp.get("call_log_id")));
     const { data, error } = await q;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
 
     // Keep device details and any leftover recording_* columns out of the response.
     const calls = (data || []).map((d) =>
@@ -214,6 +215,6 @@ export async function GET(req) {
     );
     return NextResponse.json({ ok: true, calls });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to load calls." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to load calls.") }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
@@ -79,7 +80,7 @@ export async function GET(req) {
         offset + limit - 1
       );
       if (error) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
       }
       return NextResponse.json({
         ok: true,
@@ -93,13 +94,13 @@ export async function GET(req) {
       buildBaseQuery().range(from, to)
     );
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     return NextResponse.json({ ok: true, calls: data || [] });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to load call logs." },
+      { error: safeMsg(err, "Failed to load call logs.") },
       { status: 500 }
     );
   }
@@ -201,7 +202,7 @@ export async function POST(req) {
       .single();
 
     if (callErr) {
-      return NextResponse.json({ error: callErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(callErr) }, { status: 400 });
     }
 
     if (leadId) {
@@ -235,7 +236,7 @@ export async function POST(req) {
     return NextResponse.json({ ok: true, call: callLog }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to save call log." },
+      { error: safeMsg(err, "Failed to save call log.") },
       { status: 500 }
     );
   }

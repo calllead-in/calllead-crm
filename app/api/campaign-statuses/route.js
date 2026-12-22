@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { isUuid } from "@/lib/channelCore";
@@ -100,7 +101,7 @@ export async function GET(req) {
         if (missingTable(all.error)) {
           return NextResponse.json({ ok: true, statuses: [], table_missing: true });
         }
-        return NextResponse.json({ error: all.error.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(all.error) }, { status: 400 });
       }
       return NextResponse.json({ ok: true, statuses: all.data || [] });
     }
@@ -121,11 +122,11 @@ export async function GET(req) {
       if (missingTable(error)) {
         return NextResponse.json({ ok: true, statuses: [], table_missing: true });
       }
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
     return NextResponse.json({ ok: true, statuses: data || [] });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to load statuses." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to load statuses.") }, { status: 500 });
   }
 }
 
@@ -191,7 +192,7 @@ export async function POST(req) {
     }
     return NextResponse.json({ ok: true, status: res.data });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to create status." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to create status.") }, { status: 500 });
   }
 }
 
@@ -235,7 +236,7 @@ export async function PATCH(req) {
       .eq("id", id)
       .select()
       .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
 
     // Renaming a status keeps existing leads and linked dispositions in sync.
     const projectId = row.project_id || row.campaign_id;
@@ -264,7 +265,7 @@ export async function PATCH(req) {
     }
     return NextResponse.json({ ok: true, status: data });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to update status." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to update status.") }, { status: 500 });
   }
 }
 
@@ -289,9 +290,9 @@ export async function DELETE(req) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
     const { error } = await supabase.from(TABLE).delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     return NextResponse.json({ ok: true, deleted_id: id });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to delete status." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to delete status.") }, { status: 500 });
   }
 }

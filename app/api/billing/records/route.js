@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
@@ -47,7 +48,7 @@ export async function POST(req) {
     };
 
     const { count, error: cErr } = await apply(supabase.from(table).select("id", { count: "exact", head: true }));
-    if (cErr) return NextResponse.json({ error: cErr.message }, { status: 400 });
+    if (cErr) return NextResponse.json({ error: safeMsg(cErr) }, { status: 400 });
     const total = count || 0;
 
     if (action === "count") return NextResponse.json({ ok: true, count: total });
@@ -57,7 +58,7 @@ export async function POST(req) {
       const rows = [];
       for (let off = 0; off < total; off += 1000) {
         const { data, error } = await apply(supabase.from(table).select("*")).order("created_at", { ascending: true }).range(off, off + 999);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
         rows.push(...(data || []));
       }
       return NextResponse.json({ ok: true, rows });
@@ -76,7 +77,7 @@ export async function POST(req) {
       const { data: batch, error: bErr } = await apply(
         supabase.from(table).select(type === "payments" ? "id, proof_path, tenant_id" : "id")
       ).order("created_at", { ascending: true }).limit(500);
-      if (bErr) return NextResponse.json({ error: bErr.message, deleted, files_deleted: filesDeleted }, { status: 400 });
+      if (bErr) return NextResponse.json({ error: safeMsg(bErr), deleted, files_deleted: filesDeleted }, { status: 400 });
       if (!batch?.length) break;
       const ids = batch.map((r) => r.id);
 
@@ -93,7 +94,7 @@ export async function POST(req) {
       let del = supabase.from(table).delete().in("id", ids);
       if (type === "payments") del = del.in("status", ["paid", "rejected"]);
       const { error: dErr } = await del;
-      if (dErr) return NextResponse.json({ error: dErr.message, deleted, files_deleted: filesDeleted }, { status: 400 });
+      if (dErr) return NextResponse.json({ error: safeMsg(dErr), deleted, files_deleted: filesDeleted }, { status: 400 });
       deleted += ids.length;
     }
 
@@ -109,6 +110,6 @@ export async function POST(req) {
     });
     return NextResponse.json({ ok: true, deleted, files_deleted: filesDeleted });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Request failed." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Request failed.") }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
@@ -332,7 +333,7 @@ export async function GET(req) {
 
     const { data: projects, error } = await query;
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     const allProjects = (projects || [])
@@ -381,7 +382,7 @@ export async function GET(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Server error" },
+      { error: safeMsg(err, "Server error") },
       { status: 500 }
     );
   }
@@ -475,7 +476,7 @@ export async function POST(req) {
 
     if (insertRes.error) {
       return NextResponse.json(
-        { error: insertRes.error.message },
+        { error: safeMsg(insertRes.error) },
         { status: 400 }
       );
     }
@@ -525,7 +526,7 @@ export async function POST(req) {
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Server error" },
+      { error: safeMsg(err, "Server error") },
       { status: 500 }
     );
   }
@@ -581,7 +582,7 @@ export async function PATCH(req) {
       .maybeSingle();
 
     if (fetchErr) {
-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
     }
     if (!existing) {
       return NextResponse.json(
@@ -681,7 +682,7 @@ export async function PATCH(req) {
 
     if (updateRes.error) {
       return NextResponse.json(
-        { error: updateRes.error.message },
+        { error: safeMsg(updateRes.error) },
         { status: 400 }
       );
     }
@@ -714,7 +715,7 @@ export async function PATCH(req) {
     return NextResponse.json({ project: updatedProject });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Server error" },
+      { error: safeMsg(err, "Server error") },
       { status: 500 }
     );
   }
@@ -771,7 +772,7 @@ export async function DELETE(req) {
       .maybeSingle();
 
     if (fetchErr) {
-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
     }
     if (!existing) {
       return NextResponse.json(
@@ -832,7 +833,7 @@ export async function DELETE(req) {
     }
 
     if (delErr) {
-      return NextResponse.json({ error: delErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
     }
 
     await recordAdminActivity({
@@ -858,7 +859,7 @@ export async function DELETE(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Server error" },
+      { error: safeMsg(err, "Server error") },
       { status: 500 }
     );
   }

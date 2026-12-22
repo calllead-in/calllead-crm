@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
@@ -783,7 +784,7 @@ export async function GET(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to load call configuration." },
+      { error: safeMsg(err, "Failed to load call configuration.") },
       { status: 500 }
     );
   }
@@ -1159,7 +1160,7 @@ export async function POST(req) {
     const { data, error } = await safeInsertSingle(supabase, table, payload);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     const responseItem =
@@ -1221,7 +1222,7 @@ export async function POST(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to create call configuration." },
+      { error: safeMsg(err, "Failed to create call configuration.") },
       { status: 500 }
     );
   }
@@ -1604,7 +1605,7 @@ export async function PATCH(req) {
     const { data, error } = await safeUpdateSingle(supabase, table, id, updates);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     const responseItem =
@@ -1659,7 +1660,7 @@ export async function PATCH(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to update call configuration." },
+      { error: safeMsg(err, "Failed to update call configuration.") },
       { status: 500 }
     );
   }
@@ -1747,7 +1748,7 @@ export async function DELETE(req) {
 
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     const rowProjId =
@@ -1793,7 +1794,7 @@ export async function DELETE(req) {
     return NextResponse.json({ ok: true, deleted_id: id });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to delete call configuration." },
+      { error: safeMsg(err, "Failed to delete call configuration.") },
       { status: 500 }
     );
   }

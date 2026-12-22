@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import {
@@ -200,7 +201,7 @@ export async function GET(req) {
             .limit(100),
         ]);
 
-      if (uErr) return NextResponse.json({ error: uErr.message }, { status: 400 });
+      if (uErr) return NextResponse.json({ error: safeMsg(uErr) }, { status: 400 });
 
       const list = (users || []).map((u) => ({
         ...u,
@@ -251,7 +252,7 @@ export async function GET(req) {
         .order("starts_at", { ascending: false }),
     ]);
 
-    if (uErr) return NextResponse.json({ error: uErr.message }, { status: 400 });
+    if (uErr) return NextResponse.json({ error: safeMsg(uErr) }, { status: 400 });
 
     const activeSeats = await computeActiveSeats(supabase, tenantId);
     const list = (users || []).map((u) => ({
@@ -419,7 +420,7 @@ export async function POST(req) {
       password,
       email_confirm: true,
     });
-    if (authErr) return NextResponse.json({ error: authErr.message }, { status: 400 });
+    if (authErr) return NextResponse.json({ error: safeMsg(authErr) }, { status: 400 });
 
     const profilePayload = {
       id: authUser.user.id,
@@ -446,7 +447,7 @@ export async function POST(req) {
 
     if (insErr) {
       await supabase.auth.admin.deleteUser(authUser.user.id).catch(() => {});
-      return NextResponse.json({ error: insErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
     }
 
     return NextResponse.json({ user: created }, { status: 201 });
@@ -528,7 +529,7 @@ export async function PATCH(req) {
       const { error: pwErr } = await supabase.auth.admin.updateUserById(profileRowId, {
         password: nextPassword,
       });
-      if (pwErr) return NextResponse.json({ error: pwErr.message }, { status: 400 });
+      if (pwErr) return NextResponse.json({ error: safeMsg(pwErr) }, { status: 400 });
     }
 
     const updates = {};
@@ -573,7 +574,7 @@ export async function PATCH(req) {
           email: cleanEmail,
           email_confirm: true,
         });
-        if (authEmailErr) return NextResponse.json({ error: authEmailErr.message }, { status: 400 });
+        if (authEmailErr) return NextResponse.json({ error: safeMsg(authEmailErr) }, { status: 400 });
       }
       updates.email = cleanEmail;
     }
@@ -648,7 +649,7 @@ export async function PATCH(req) {
       .select(SAFE_PROFILE_COLUMNS)
       .single();
 
-    if (updErr) return NextResponse.json({ error: updErr.message }, { status: 400 });
+    if (updErr) return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
     return NextResponse.json({ ok: true, user: updatedUser });
   } catch (err) {
     return serverError(err);
@@ -703,7 +704,7 @@ export async function DELETE(req) {
     let delQuery = supabase.from("profiles").delete().eq("id", profileRowId);
     if (isTenantAdmin && tenantId) delQuery = delQuery.eq("tenant_id", tenantId);
     const { error: delErr } = await delQuery;
-    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 400 });
+    if (delErr) return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
     await supabase.auth.admin.deleteUser(profileRowId).catch(() => {});
 
     return NextResponse.json({ ok: true, deleted_id: profileRowId });

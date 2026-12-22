@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
@@ -270,7 +271,7 @@ export async function GET(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to load SMS templates." },
+      { error: safeMsg(err, "Failed to load SMS templates.") },
       { status: 500 }
     );
   }
@@ -375,7 +376,7 @@ export async function POST(req) {
 
     const { data, error } = await safeInsertTemplate(supabase, payload);
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     const normalized = normalizeChannelTemplateRow(data, "sms");
@@ -408,7 +409,7 @@ export async function POST(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to create SMS template." },
+      { error: safeMsg(err, "Failed to create SMS template.") },
       { status: 500 }
     );
   }
@@ -544,7 +545,7 @@ export async function PATCH(req) {
 
     const { data, error } = await safeUpdateTemplate(supabase, id, updates);
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     const normalized = normalizeChannelTemplateRow(data, "sms");
@@ -577,7 +578,7 @@ export async function PATCH(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to update SMS template." },
+      { error: safeMsg(err, "Failed to update SMS template.") },
       { status: 500 }
     );
   }
@@ -643,7 +644,7 @@ export async function DELETE(req) {
       const delRes = await supabase.from(table).delete().eq("id", id);
       if (delRes.error && !isMissingTableOrColumnError(delRes.error)) {
         return NextResponse.json(
-          { error: delRes.error.message },
+          { error: safeMsg(delRes.error) },
           { status: 400 }
         );
       }
@@ -684,7 +685,7 @@ export async function DELETE(req) {
     return NextResponse.json({ ok: true, deleted_id: id });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to delete SMS template." },
+      { error: safeMsg(err, "Failed to delete SMS template.") },
       { status: 500 }
     );
   }

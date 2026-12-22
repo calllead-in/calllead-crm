@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -74,7 +75,7 @@ export async function GET(req, context) {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
 
   return NextResponse.json(
@@ -157,7 +158,7 @@ export async function POST(req, context) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
 
   return NextResponse.json({ log: data });
@@ -230,7 +231,7 @@ export async function PATCH(req, context) {
 
   const { data, error } = await query.select("*").maybeSingle();
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
   if (!data) {
     return NextResponse.json({ error: "Import log not found" }, { status: 404 });
@@ -283,7 +284,7 @@ export async function DELETE(req, context) {
     .eq("project_id", campaignId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
 
   return NextResponse.json({ ok: true });

@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { isOfficialEmail } from "@/lib/hierarchy";
@@ -10,31 +11,18 @@ import {
   sendVerificationLinkEmail,
   provisionVerifiedTenantAdmin,
 } from "@/lib/signupHelpers";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 const RATE_LIMIT_MAX = 20; // requests
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes, per IP
-const attemptsByIp = new Map();
+const RATE_LIMIT_WINDOW_SEC = 10 * 60; // per 10 minutes, per IP
 
-// Best-effort limiter (per serverless instance): slows scripted abuse of
-// signup / resend / verification-status calls.
-function isRateLimited(req) {
-  const fwd = req.headers.get("x-forwarded-for") || "";
-  const ip = fwd.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
-  const now = Date.now();
-  const entry = attemptsByIp.get(ip);
-  if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
-    attemptsByIp.set(ip, { start: now, count: 1 });
-    if (attemptsByIp.size > 5000) {
-      for (const [key, val] of attemptsByIp) {
-        if (now - val.start > RATE_LIMIT_WINDOW_MS) attemptsByIp.delete(key);
-      }
-    }
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > RATE_LIMIT_MAX;
+// Counted in the database (shared by all serverless instances), so scripted abuse of
+// signup / resend / verification-status calls is really slowed down.
+async function isRateLimited(req) {
+  const ok = await rateLimit(getServiceSupabase(), `signup:${clientIp(req)}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SEC);
+  return !ok;
 }
 
 // Gmail ignores dots (a.b@gmail.com == ab@gmail.com), so one inbox could open
@@ -77,7 +65,7 @@ function sameOriginUrl(raw, origin) {
 
 export async function GET(req) {
   try {
-    if (isRateLimited(req)) {
+    if (await isRateLimited(req)) {
       return NextResponse.json(TOO_MANY, { status: 429 });
     }
     const supabase = getServiceSupabase();
@@ -121,7 +109,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    if (isRateLimited(req)) {
+    if (await isRateLimited(req)) {
       return NextResponse.json(TOO_MANY, { status: 429 });
     }
     const supabase = getServiceSupabase();
@@ -192,7 +180,7 @@ export async function POST(req) {
           },
         });
         if (resendErr) {
-          return NextResponse.json({ error: resendErr.message }, { status: 400 });
+          return NextResponse.json({ error: safeMsg(resendErr) }, { status: 400 });
         }
         return NextResponse.json({
           ok: true,
@@ -204,7 +192,7 @@ export async function POST(req) {
       }
 
       return NextResponse.json(
-        { error: linkErr?.message || "Failed to resend verification email." },
+        { error: safeMsg(linkErr, "Failed to resend verification email.") },
         { status: 400 }
       );
     }
@@ -349,7 +337,7 @@ export async function POST(req) {
           },
         });
         if (resendErr) {
-          return NextResponse.json({ error: resendErr.message }, { status: 400 });
+          return NextResponse.json({ error: safeMsg(resendErr) }, { status: 400 });
         }
         verificationMailRes = { sent: true, provider: "supabase-auth-resend" };
       } else if (isKeyError(signUpErr.message)) {
@@ -363,7 +351,7 @@ export async function POST(req) {
         usedAdminFallback = true;
         verificationMailRes = fallback.mailRes;
       } else {
-        return NextResponse.json({ error: signUpErr.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(signUpErr) }, { status: 400 });
       }
     } else {
       const fallback = await createUnconfirmedAuthUserAndSendLink(supabase, {

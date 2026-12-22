@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
@@ -37,7 +38,7 @@ export async function GET(req) {
       .select("id, name, tenant_id, hide_phone_numbers")
       .eq("id", projectId)
       .maybeSingle();
-    if (pErr) return NextResponse.json({ error: pErr.message }, { status: 400 });
+    if (pErr) return NextResponse.json({ error: safeMsg(pErr) }, { status: 400 });
     if (!project) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
     if (role !== "super_admin" && String(project.tenant_id) !== String(profile.tenant_id)) {
       return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
@@ -48,7 +49,7 @@ export async function GET(req) {
       .from("profiles")
       .select("id, full_name, user_id, email, role, reports_to")
       .eq("tenant_id", tenantId);
-    if (profErr) return NextResponse.json({ error: profErr.message }, { status: 400 });
+    if (profErr) return NextResponse.json({ error: safeMsg(profErr) }, { status: 400 });
     const personById = new Map((people || []).map((p) => [String(p.id), p]));
 
     let allowed = null; // null = everyone
@@ -79,7 +80,7 @@ export async function GET(req) {
     if (to && !Number.isNaN(Date.parse(to))) q = q.lte("started_at", to);
 
     const { data: calls, count, error } = await q;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
 
     // Customer details for the calls on this page.
     const leadIds = [...new Set((calls || []).map((c) => c.lead_id).filter(Boolean))];
@@ -89,7 +90,7 @@ export async function GET(req) {
         .from("leads")
         .select("*")
         .in("id", leadIds.slice(i, i + 200));
-      if (lErr) return NextResponse.json({ error: lErr.message }, { status: 400 });
+      if (lErr) return NextResponse.json({ error: safeMsg(lErr) }, { status: 400 });
       for (const l of ls || []) {
         leads[l.id] = {
           id: l.id,
@@ -147,6 +148,6 @@ export async function GET(req) {
       campaign: { id: project.id, name: project.name },
     });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to load call data." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to load call data.") }, { status: 500 });
   }
 }

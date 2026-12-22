@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -83,6 +84,6 @@ export async function GET(req, context) {
 
     return noStore({ key, base_url: baseUrl });
   } catch (err) {
-    return noStore({ error: err?.message || "Failed to load API key." }, 500);
+    return noStore({ error: safeMsg(err, "Failed to load API key.") }, 500);
   }
 }

@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getMobileCaller } from "@/lib/mobileAuth";
@@ -34,7 +35,7 @@ export async function GET(req) {
       .select("id,action_type,lead_id,project_id,phone,payload,created_at,expires_at")
       .eq("user_id", uid).eq("status", "pending").gt("expires_at", nowIso)
       .order("created_at", { ascending: true }).limit(10);
-    if (error) return json({ error: error.message }, 400);
+    if (error) return json({ error: safeMsg(error) }, 400);
     if (!rows?.length) return json({ ok: true, actions: [] });
 
     // Customer / campaign name for the card (same tenant as the user, looked up by the server).
@@ -68,7 +69,7 @@ export async function GET(req) {
     });
     return json({ ok: true, actions });
   } catch (err) {
-    return json({ error: err?.message || "Could not load actions." }, 500);
+    return json({ error: safeMsg(err, "Could not load actions.") }, 500);
   }
 }
 
@@ -86,9 +87,9 @@ export async function POST(req) {
     const { error } = await supabase.from("device_actions")
       .update({ status, acted_at: new Date().toISOString(), error: status === "failed" ? String(body.error || "").slice(0, 300) : null })
       .eq("id", id).eq("user_id", String(c.user.id));
-    if (error) return json({ error: error.message }, 400);
+    if (error) return json({ error: safeMsg(error) }, 400);
     return json({ ok: true });
   } catch (err) {
-    return json({ error: err?.message || "Could not update action." }, 500);
+    return json({ error: safeMsg(err, "Could not update action.") }, 500);
   }
 }

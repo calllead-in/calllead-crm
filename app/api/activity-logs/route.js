@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { deriveIdleEnd } from "@/lib/sessionIdle";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -245,7 +246,7 @@ export async function GET(req) {
 
     if (actRes.error) {
       return NextResponse.json(
-        { ok: false, error: actRes.error.message },
+        { ok: false, error: safeMsg(actRes.error) },
         { status: 500 }
       );
     }
@@ -330,7 +331,7 @@ export async function GET(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err?.message || "Failed to load activity logs" },
+      { ok: false, error: safeMsg(err, "Failed to load activity logs") },
       { status: 500 }
     );
   }

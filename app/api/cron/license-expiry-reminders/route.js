@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { loadExpiryOverview, sendLicenseReminder, AUTO_STAGES } from "@/lib/licenseReminders";
@@ -25,6 +26,6 @@ export async function GET(req) {
     }
     return NextResponse.json(result);
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Server error") }, { status: 500 });
   }
 }

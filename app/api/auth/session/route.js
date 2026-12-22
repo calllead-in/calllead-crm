@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase } from "@/lib/supabaseServer";
@@ -96,7 +97,7 @@ export async function POST(req) {
       .eq("id", userId)
       .maybeSingle();
     if (profErr || !profile) {
-      return NextResponse.json({ error: profErr?.message || "User profile not found." }, { status: 404 });
+      return NextResponse.json({ error: safeMsg(profErr, "User profile not found.") }, { status: 404 });
     }
 
     const role = normalizeRole(profile.role);
@@ -220,6 +221,6 @@ export async function POST(req) {
 
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Session check failed." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Session check failed.") }, { status: 500 });
   }
 }

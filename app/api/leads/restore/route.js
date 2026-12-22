@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
@@ -43,10 +44,10 @@ export async function GET(req) {
     if (q) query = query.or(`lead_name.ilike.%${q}%,phone.ilike.%${q}%`);
 
     const { data, count, error } = await query;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     return NextResponse.json({ ok: true, items: data || [], total: count || 0, page, pageSize: size });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to load the Recycle Bin." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to load the Recycle Bin.") }, { status: 500 });
   }
 }
 
@@ -65,7 +66,7 @@ export async function POST(req) {
     let query = a.supabase.from("deleted_leads").select("*").in("id", ids).is("restored_at", null);
     if (!a.isSuper) query = query.eq("tenant_id", a.profile.tenant_id);
     const { data: entries, error } = await query;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     if (!entries?.length) return NextResponse.json({ error: "Nothing to restore (already restored?)." }, { status: 404 });
 
     const result = await restoreFromBin(a.supabase, entries);
@@ -84,7 +85,7 @@ export async function POST(req) {
     } catch {}
     return NextResponse.json({ ok: true, ...result });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to restore." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to restore.") }, { status: 500 });
   }
 }
 
@@ -110,7 +111,7 @@ export async function DELETE(req) {
       query = query.in("id", ids);
     }
     const { count, error } = await query;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     try {
       await recordAdminActivity({
         supabaseClient: a.supabase,
@@ -125,6 +126,6 @@ export async function DELETE(req) {
     } catch {}
     return NextResponse.json({ ok: true, purged: count || 0 });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to delete." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to delete.") }, { status: 500 });
   }
 }

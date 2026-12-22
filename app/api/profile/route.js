@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import {
@@ -21,7 +22,7 @@ export async function GET(req) {
     return NextResponse.json({ ok: true, profile: caller.profile });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to load profile." },
+      { error: safeMsg(err, "Failed to load profile.") },
       { status: 500 }
     );
   }
@@ -103,7 +104,7 @@ export async function PATCH(req) {
         authUpdates
       );
       if (authUpdErr) {
-        return NextResponse.json({ error: authUpdErr.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(authUpdErr) }, { status: 400 });
       }
     }
 
@@ -130,7 +131,7 @@ export async function PATCH(req) {
           .maybeSingle();
 
         if (mgrErr) {
-          return NextResponse.json({ error: mgrErr.message }, { status: 400 });
+          return NextResponse.json({ error: safeMsg(mgrErr) }, { status: 400 });
         }
         if (
           !managerRow ||
@@ -153,13 +154,13 @@ export async function PATCH(req) {
       .single();
 
     if (profErr) {
-      return NextResponse.json({ error: profErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(profErr) }, { status: 400 });
     }
 
     return NextResponse.json({ ok: true, profile: updatedProfile });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to update profile." },
+      { error: safeMsg(err, "Failed to update profile.") },
       { status: 500 }
     );
   }

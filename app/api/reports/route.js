@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { deriveIdleEnd, getRealEnd } from "@/lib/sessionIdle";
 import { createClient } from "@supabase/supabase-js";
@@ -308,8 +309,8 @@ export async function GET(req) {
       sessionsQuery.then((res) => (res.error ? { data: [] } : res)),
     ]);
 
-    if (cErr) return NextResponse.json({ error: cErr.message }, { status: 400 });
-    if (lErr) return NextResponse.json({ error: lErr.message }, { status: 400 });
+    if (cErr) return NextResponse.json({ error: safeMsg(cErr) }, { status: 400 });
+    if (lErr) return NextResponse.json({ error: safeMsg(lErr) }, { status: 400 });
 
     let callList = calls || [];
     let leadList = leads || [];
@@ -554,6 +555,6 @@ export async function GET(req) {
       recent_calls: filteredCalls.slice(0, 25),
     });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }

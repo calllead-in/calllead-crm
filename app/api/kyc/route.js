@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 
@@ -195,7 +196,7 @@ export async function GET(req) {
         error.code !== "PGRST116" &&
         !/does not exist/i.test(error.message || "")
       ) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
       }
 
       const list = await enrichKycRows(
@@ -237,7 +238,7 @@ export async function GET(req) {
       error.code !== "PGRST116" &&
       !/does not exist/i.test(error.message || "")
     ) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     const [enriched] = kycRow
@@ -271,7 +272,7 @@ export async function GET(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to load KYC details." },
+      { error: safeMsg(err, "Failed to load KYC details.") },
       { status: 500 }
     );
   }
@@ -361,7 +362,7 @@ export async function POST(req) {
 
       if (uploadErr) {
         return NextResponse.json(
-          { error: uploadErr.message || "Failed to upload KYC document." },
+          { error: safeMsg(uploadErr, "Failed to upload KYC document.") },
           { status: 400 }
         );
       }
@@ -396,7 +397,7 @@ export async function POST(req) {
       .single();
 
     if (saveErr) {
-      return NextResponse.json({ error: saveErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(saveErr) }, { status: 400 });
     }
 
     await supabase
@@ -421,7 +422,7 @@ export async function POST(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to save KYC details." },
+      { error: safeMsg(err, "Failed to save KYC details.") },
       { status: 500 }
     );
   }
@@ -484,7 +485,7 @@ export async function PATCH(req) {
     const { data: existing, error: findErr } = await query.maybeSingle();
     if (findErr || !existing) {
       return NextResponse.json(
-        { error: findErr?.message || "KYC record not found." },
+        { error: safeMsg(findErr, "KYC record not found.") },
         { status: 404 }
       );
     }
@@ -523,7 +524,7 @@ export async function PATCH(req) {
     }
 
     if (updErr) {
-      return NextResponse.json({ error: updErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
     }
 
     const { tenantsById, profilesById } = await fetchKycContextMaps(supabase);
@@ -541,7 +542,7 @@ export async function PATCH(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to update KYC status." },
+      { error: safeMsg(err, "Failed to update KYC status.") },
       { status: 500 }
     );
   }

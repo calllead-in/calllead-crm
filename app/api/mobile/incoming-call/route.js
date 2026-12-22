@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getMobileCaller } from "@/lib/mobileAuth";
@@ -47,7 +48,7 @@ export async function POST(req) {
 
     const scope = await resolveLeadScope(supabase, user.id, profile.role, tenantId);
     const { data: found, error } = await findLeadsByPhones(supabase, tenantId, [phone], scope, { limit: 20 });
-    if (error) return json({ error: error.message }, 400);
+    if (error) return json({ error: safeMsg(error) }, 400);
     const lead = pickBestLead(found, { projectId: body.project_id, agentId: user.id });
     if (!lead) return json({ ok: true, matched: false }); // not a CRM number: store nothing
 
@@ -75,7 +76,7 @@ export async function POST(req) {
       )
       .select("id")
       .single();
-    if (evErr) return json({ error: evErr.message }, 400);
+    if (evErr) return json({ error: safeMsg(evErr) }, 400);
 
     return json({
       ok: true, matched: true, event_id: ev.id, event_state: state,
@@ -84,6 +85,6 @@ export async function POST(req) {
       phone_masked: hide, match_count: found.length,
     });
   } catch (err) {
-    return json({ error: err?.message || "Incoming call event failed." }, 500);
+    return json({ error: safeMsg(err, "Incoming call event failed.") }, 500);
   }
 }

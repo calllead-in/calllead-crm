@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { globalStaffDenied } from "@/lib/accessControl";
@@ -700,7 +701,7 @@ export async function GET(req) {
           "id",
           offset === 0 ? { count: "exact" } : undefined
         ).range(offset, offset + limit - 1);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
         return NextResponse.json({
           ok: true,
           ids: (data || []).map((r) => r.id),
@@ -715,7 +716,7 @@ export async function GET(req) {
         from,
         from + pageSize - 1
       );
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
       // CSV export: attach per-customer call statistics (attempts, connected, talk time, last remark...).
       let callStats;
       if (isExport && searchParams.get("call_stats") === "1") {
@@ -744,7 +745,7 @@ export async function GET(req) {
         offset + limit - 1
       );
       if (error) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
       }
       rows = data || [];
     } else {
@@ -752,7 +753,7 @@ export async function GET(req) {
         buildQuery().range(from, to)
       );
       if (error) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
       }
       rows = data || [];
     }
@@ -780,7 +781,7 @@ export async function GET(req) {
     return NextResponse.json({ ok: true, leads: rows });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to load leads." },
+      { error: safeMsg(err, "Failed to load leads.") },
       { status: 500 }
     );
   }
@@ -952,7 +953,7 @@ export async function POST(req) {
 
     const { data: insertedRows, error: insErr } = insertResult;
     if (insErr) {
-      return NextResponse.json({ error: insErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
     }
 
     const insertedList = insertedRows || [];
@@ -990,7 +991,7 @@ export async function POST(req) {
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to create lead." },
+      { error: safeMsg(err, "Failed to create lead.") },
       { status: 500 }
     );
   }
@@ -1064,7 +1065,7 @@ export async function PATCH(req) {
     );
 
     if (fetchErr) {
-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
     }
 
     const authorizedIds = (existingLeads || [])
@@ -1310,7 +1311,7 @@ export async function PATCH(req) {
       if (callLogResult?.data?.id && !callLogResult.linked) {
         await supabase.from("call_logs").delete().eq("id", callLogResult.data.id);
       }
-      return NextResponse.json({ error: updErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
     }
 
     const list = updatedRows || [];
@@ -1324,14 +1325,14 @@ export async function PATCH(req) {
         ? {
             call_log_saved: Boolean(callLogResult?.data?.id),
             ...(callLogResult?.error
-              ? { call_log_error: callLogResult.error.message }
+              ? { call_log_error: safeMsg(callLogResult.error) }
               : {}),
           }
         : {}),
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to update lead." },
+      { error: safeMsg(err, "Failed to update lead.") },
       { status: 500 }
     );
   }
@@ -1411,7 +1412,7 @@ export async function DELETE(req) {
     );
 
     if (fetchErr) {
-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
     }
 
     const authorizedLeads = (existingLeads || []).filter((lead) =>
@@ -1443,7 +1444,7 @@ export async function DELETE(req) {
       .in("id", authorizedIds);
 
     if (delErr) {
-      return NextResponse.json({ error: delErr.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
     }
 
     const firstLead = authorizedLeads[0] || null;
@@ -1477,7 +1478,7 @@ export async function DELETE(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to delete lead." },
+      { error: safeMsg(err, "Failed to delete lead.") },
       { status: 500 }
     );
   }

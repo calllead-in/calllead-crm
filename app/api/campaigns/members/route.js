@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
@@ -84,7 +85,7 @@ export async function GET(req) {
 
   const { data, error } = await query.order("created_at", { ascending: true });
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
 
   const members = (data || []).map((row) => ({
@@ -175,7 +176,7 @@ export async function POST(req) {
     .maybeSingle();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
 
   return NextResponse.json({
@@ -254,7 +255,7 @@ export async function DELETE(req) {
     .eq("user_id", userId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
 
   return NextResponse.json({ ok: true });

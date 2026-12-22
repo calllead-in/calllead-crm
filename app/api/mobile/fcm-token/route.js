@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getMobileCaller } from "@/lib/mobileAuth";
@@ -22,9 +23,9 @@ export async function POST(req) {
       .from("mobile_devices")
       .update({ fcm_token: token, fcm_token_updated_at: now, last_seen_at: now })
       .eq("id", c.device_id).eq("user_id", String(c.user.id)).is("revoked_at", null);
-    if (error) return json({ error: error.message }, 400);
+    if (error) return json({ error: safeMsg(error) }, 400);
     return json({ ok: true });
   } catch (e) {
-    return json({ error: e?.message || "Could not save push token." }, 500);
+    return json({ error: safeMsg(e, "Could not save push token.") }, 500);
   }
 }

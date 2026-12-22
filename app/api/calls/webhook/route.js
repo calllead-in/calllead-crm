@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase } from "@/lib/supabaseServer";
@@ -172,7 +173,7 @@ export async function POST(req) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     }
 
     if (verifiedLeadId) {
@@ -187,6 +188,6 @@ export async function POST(req) {
 
     return NextResponse.json({ ok: true, call: created }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getMobileCaller } from "@/lib/mobileAuth";
@@ -30,7 +31,7 @@ export async function GET(req) {
 
     const scope = await resolveLeadScope(supabase, user.id, profile.role, tenantId);
     const { data: found, error } = await findLeadsByPhones(supabase, tenantId, [phone], scope, { limit: MAX_MATCHES });
-    if (error) return json({ error: error.message }, 400);
+    if (error) return json({ error: safeMsg(error) }, 400);
     if (!found.length) return json(empty);
 
     const projectIds = [...new Set(found.map((l) => l.project_id).filter(Boolean))];
@@ -61,6 +62,6 @@ export async function GET(req) {
 
     return json({ ok: true, phone, match_count: matches.length, matches, quick_create_campaigns: [] });
   } catch (err) {
-    return json({ error: err?.message || "Lookup failed." }, 500);
+    return json({ error: safeMsg(err, "Lookup failed.") }, 500);
   }
 }

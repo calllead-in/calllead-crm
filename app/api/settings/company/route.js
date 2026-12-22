@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -46,7 +47,7 @@ export async function GET(req) {
       effective: await getCompanyDetailsAsync(a.supabase),
     });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to load company details." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to load company details.") }, { status: 500 });
   }
 }
 
@@ -104,6 +105,6 @@ export async function PUT(req) {
       effective: await getCompanyDetailsAsync(a.supabase),
     });
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Failed to save company details." }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Failed to save company details.") }, { status: 500 });
   }
 }

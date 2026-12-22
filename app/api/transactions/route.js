@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { checkCoupon, couponLabel } from "@/lib/coupons";
@@ -337,7 +338,7 @@ async function applySeatLicenseGrant(
     .single();
 
   if (tenantFetchErr || !tenant) {
-    return { error: tenantFetchErr?.message || "Tenant not found for seat allocation." };
+    return { error: safeMsg(tenantFetchErr, "Tenant not found for seat allocation.") };
   }
 
   const currentMax = Number(tenant.max_licenses || 0);
@@ -373,7 +374,7 @@ async function applySeatLicenseGrant(
     }
     periodErr = fallbackRes.error;
   }
-  if (periodErr) return { error: periodErr.message };
+  if (periodErr) return { error: safeMsg(periodErr) };
 
   const tenantUpdatePayload = {
     max_licenses: nextMax,
@@ -390,7 +391,7 @@ async function applySeatLicenseGrant(
     .select("*")
     .single();
 
-  if (tenantUpdErr) return { error: tenantUpdErr.message };
+  if (tenantUpdErr) return { error: safeMsg(tenantUpdErr) };
 
   return {
     tenant: updatedTenant,
@@ -422,7 +423,7 @@ export async function GET(req) {
     }
 
     const { data, error } = await query;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
 
     const rowsEnriched = await enrichTransactions(supabase, data || []);
     const pendingCount = rowsEnriched.filter((t) => t.status === "pending").length;
@@ -437,7 +438,7 @@ export async function GET(req) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to load transactions." },
+      { error: safeMsg(err, "Failed to load transactions.") },
       { status: 500 }
     );
   }
@@ -638,7 +639,7 @@ export async function POST(req) {
       ({ data: createdTx, error: insErr } = await supabase.from("transactions").insert(withoutDate).select("*").single());
     }
 
-    if (insErr) return NextResponse.json({ error: insErr.message }, { status: 400 });
+    if (insErr) return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
 
     if (coupon && createdTx) {
       const undo = async (msg) => {
@@ -676,7 +677,7 @@ export async function POST(req) {
     return NextResponse.json({ ok: true, transaction: enrichedTx, quote }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to submit payment request." },
+      { error: safeMsg(err, "Failed to submit payment request.") },
       { status: 500 }
     );
   }
@@ -716,7 +717,7 @@ export async function PATCH(req) {
       .single();
 
     if (txErr || !tx) {
-      return NextResponse.json({ error: txErr?.message || "Transaction not found." }, { status: 404 });
+      return NextResponse.json({ error: safeMsg(txErr, "Transaction not found.") }, { status: 404 });
     }
     if (tx.status === "paid") {
       return NextResponse.json({ error: "Payment is already approved." }, { status: 409 });
@@ -800,7 +801,7 @@ export async function PATCH(req) {
         .select("*")
         .maybeSingle();
 
-      if (rejErr) return NextResponse.json({ error: rejErr.message }, { status: 400 });
+      if (rejErr) return NextResponse.json({ error: safeMsg(rejErr) }, { status: 400 });
       if (!rejectedTx) {
         return NextResponse.json({ error: "Transaction is no longer pending." }, { status: 409 });
       }
@@ -823,7 +824,7 @@ export async function PATCH(req) {
       .select("*")
       .maybeSingle();
 
-    if (claimErr) return NextResponse.json({ error: claimErr.message }, { status: 400 });
+    if (claimErr) return NextResponse.json({ error: safeMsg(claimErr) }, { status: 400 });
     if (claimedTx) claimedTxId = claimedTx.id;
     if (!claimedTx) {
       return NextResponse.json(
@@ -904,7 +905,7 @@ export async function PATCH(req) {
       ({ data: approvedTx, error: appErr } = await runApprove(withoutDate));
     }
 
-    if (appErr) return NextResponse.json({ error: appErr.message }, { status: 400 });
+    if (appErr) return NextResponse.json({ error: safeMsg(appErr) }, { status: 400 });
 
     claimedTxId = null;
     const [enrichedApproved] = await enrichTransactions(supabase, [approvedTx]);
@@ -918,7 +919,7 @@ export async function PATCH(req) {
       }
     }
     return NextResponse.json(
-      { error: err?.message || "Failed to update transaction status." },
+      { error: safeMsg(err, "Failed to update transaction status.") },
       { status: 500 }
     );
   }

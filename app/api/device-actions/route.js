@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
@@ -47,7 +48,7 @@ export async function GET(req) {
     }
     return json({ ok: true, mobile_online: Boolean(last) || pushCapable, app_open: Boolean(last), push_capable: pushCapable, last_seen_at: last, diagnostic });
   } catch (err) {
-    return json({ ok: false, mobile_online: false, error: err?.message || "Status unavailable." }, 200);
+    return json({ ok: false, mobile_online: false, error: safeMsg(err, "Status unavailable.") }, 200);
   }
 }
 
@@ -138,7 +139,7 @@ export async function POST(req) {
       })
       .select("id,action_type,status,expires_at,created_at")
       .single();
-    if (error) return json({ error: error.message }, 400);
+    if (error) return json({ error: safeMsg(error) }, 400);
 
     // Always push when the phone has a token: a recent heartbeat does not prove the app is on screen
     // (it stays "fresh" for 3 minutes after the app is minimised or the screen is locked).
@@ -180,6 +181,6 @@ export async function POST(req) {
 
     return json({ ok: true, action: row, device_id: device?.id || null, phone_hidden: hide, push }, 201);
   } catch (err) {
-    return json({ error: err?.message || "Could not dispatch action." }, 500);
+    return json({ error: safeMsg(err, "Could not dispatch action.") }, 500);
   }
 }

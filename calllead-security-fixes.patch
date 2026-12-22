@@ -1,0 +1,3015 @@
+diff --git a/.gitignore b/.gitignore
+index c75143d..dcf680f 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,13 +1,31 @@
+ node_modules/
+ .next/
+-.env*
+ *.log
+ .DS_Store
+ .vercel
+ 
++# Environment files hold secrets - never commit them (the template is allowed)
++.env
++.env.*
++.env*.local
++!.env.example
++
+ # Android signing - NEVER commit these
+ *.jks
+ *.keystore
+ s2c-signing-secrets.txt
+ calllead-signing-secrets.txt
+ calllead-release.jks
++
++# Keys and certificates
++*.pem
++*.p12
++*.pfx
++*.key
++service-account*.json
++*-service-account*.json
++
++# Local tooling output
++.next-analyze/
++coverage/
++*.tsbuildinfo
+diff --git a/SECURITY.md b/SECURITY.md
+index 034e848..272e43d 100644
+--- a/SECURITY.md
++++ b/SECURITY.md
+@@ -1,21 +1,26 @@
+ # Security Policy
+ 
+-## Supported Versions
++## Reporting a vulnerability
+ 
+-Use this section to tell people about which versions of your project are
+-currently being supported with security updates.
++Please do not open a public issue. Email the CallLead team at the security contact listed on https://calllead.in
++with the steps to reproduce, the page or API route involved, and what you could access. We acknowledge reports
++within 3 working days and will tell you when a fix is released.
+ 
+-| Version | Supported          |
+-| ------- | ------------------ |
+-| 5.1.x   | :white_check_mark: |
+-| 5.0.x   | :x:                |
+-| 4.0.x   | :white_check_mark: |
+-| < 4.0   | :x:                |
++## How the application protects data
+ 
+-## Reporting a Vulnerability
++- Every API route verifies the signed-in user on the server and scopes data to that user's company (tenant).
++- Secrets (Supabase secret key, Brevo, Firebase, cron and webhook secrets) live only in server environment
++  variables. Only the Supabase publishable key reaches the browser.
++- Row Level Security is enabled on every database table; browser access is limited to the tables that have policies.
++- Security headers and a Content-Security-Policy are set in `next.config.js`; `middleware.js` enforces HTTPS,
++  blocks cross-site API calls and oversized requests.
++- Rate limits (`lib/rateLimit.js`) protect signup, coupon checks, uploads and the public chat.
++- Database error details are logged on the server and never returned to the browser (`lib/apiError.js`).
+ 
+-Use this section to tell people how to report a vulnerability.
++## For developers
+ 
+-Tell them where to go, how often they can expect to get an update on a
+-reported vulnerability, what to expect if the vulnerability is accepted or
+-declined, etc.
++- Never commit `.env*`, keystores, service-account files or keys. If a secret is ever committed, rotate it
++  immediately; deleting it from the file does not remove it from Git history.
++- New tables: enable RLS in the same migration and add policies only for tables the browser reads directly.
++- New API routes: authenticate with `getCallerProfile`, check the role, scope to the caller's tenant, validate
++  input lengths and types, and return errors through `safeMsg`.
+diff --git a/app/api/activity-logs/route.js b/app/api/activity-logs/route.js
+index e1a918e..0e9467b 100644
+--- a/app/api/activity-logs/route.js
++++ b/app/api/activity-logs/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { deriveIdleEnd } from "@/lib/sessionIdle";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+@@ -245,7 +246,7 @@ export async function GET(req) {
+ 
+     if (actRes.error) {
+       return NextResponse.json(
+-        { ok: false, error: actRes.error.message },
++        { ok: false, error: safeMsg(actRes.error) },
+         { status: 500 }
+       );
+     }
+@@ -330,7 +331,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { ok: false, error: err?.message || "Failed to load activity logs" },
++      { ok: false, error: safeMsg(err, "Failed to load activity logs") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/admin/tenants/route.js b/app/api/admin/tenants/route.js
+index 49d4cdb..24be2a3 100644
+--- a/app/api/admin/tenants/route.js
++++ b/app/api/admin/tenants/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { hasPermission } from "@/lib/accessControl";
+@@ -106,8 +107,8 @@ export async function GET(req) {
+           .order("starts_at", { ascending: false }),
+       ]);
+ 
+-    if (tErr) return NextResponse.json({ error: tErr.message }, { status: 400 });
+-    if (pErr) return NextResponse.json({ error: pErr.message }, { status: 400 });
++    if (tErr) return NextResponse.json({ error: safeMsg(tErr) }, { status: 400 });
++    if (pErr) return NextResponse.json({ error: safeMsg(pErr) }, { status: 400 });
+ 
+     const nowMs = Date.now();
+     const profileMap = new Map((profiles || []).map((pr) => [String(pr.id), pr]));
+@@ -166,7 +167,7 @@ export async function GET(req) {
+ 
+     return NextResponse.json({ tenants: enriched.reverse() });
+   } catch (err) {
+-    return NextResponse.json({ error: err.message }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
+   }
+ }
+ 
+@@ -249,7 +250,7 @@ export async function POST(req) {
+       .single();
+ 
+     if (tenantErr) {
+-      return NextResponse.json({ error: tenantErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(tenantErr) }, { status: 400 });
+     }
+ 
+     const startsAtIso = license_starts_at
+@@ -276,7 +277,7 @@ export async function POST(req) {
+     if (authErr) {
+       await supabase.from("license_periods").delete().eq("tenant_id", tenant.id);
+       await supabase.from("tenants").delete().eq("id", tenant.id);
+-      return NextResponse.json({ error: authErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(authErr) }, { status: 400 });
+     }
+ 
+     const { data: profile, error: profErr } = await supabase
+@@ -297,12 +298,12 @@ export async function POST(req) {
+       await supabase.auth.admin.deleteUser(authUser.user.id).catch(() => {});
+       await supabase.from("license_periods").delete().eq("tenant_id", tenant.id);
+       await supabase.from("tenants").delete().eq("id", tenant.id);
+-      return NextResponse.json({ error: profErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(profErr) }, { status: 400 });
+     }
+ 
+     return NextResponse.json({ tenant, admin: profile }, { status: 201 });
+   } catch (err) {
+-    return NextResponse.json({ error: err.message }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
+   }
+ }
+ 
+@@ -339,7 +340,7 @@ export async function PATCH(req) {
+         .select()
+         .single();
+ 
+-      if (stErr) return NextResponse.json({ error: stErr.message }, { status: 400 });
++      if (stErr) return NextResponse.json({ error: safeMsg(stErr) }, { status: 400 });
+       return NextResponse.json({ ok: true, tenant: updatedTenant, changed_by: caller.profile.id });
+     }
+ 
+@@ -354,7 +355,7 @@ export async function PATCH(req) {
+         .eq("id", body.period_id)
+         .eq("tenant_id", tenantId);
+ 
+-      if (updErr) return NextResponse.json({ error: updErr.message }, { status: 400 });
++      if (updErr) return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
+ 
+       const activeSeats = await computeActiveSeats(supabase, tenantId);
+       const nextStatus = activeSeats <= 0 ? "disabled" : "active";
+@@ -406,7 +407,7 @@ export async function PATCH(req) {
+       .select()
+       .single();
+ 
+-    if (lpErr) return NextResponse.json({ error: lpErr.message }, { status: 400 });
++    if (lpErr) return NextResponse.json({ error: safeMsg(lpErr) }, { status: 400 });
+ 
+     const activeSeats = await computeActiveSeats(supabase, tenantId);
+     const nextStatus = activeSeats > 0 ? "active" : "disabled";
+@@ -421,7 +422,7 @@ export async function PATCH(req) {
+       .select()
+       .single();
+ 
+-    if (tErr) return NextResponse.json({ error: tErr.message }, { status: 400 });
++    if (tErr) return NextResponse.json({ error: safeMsg(tErr) }, { status: 400 });
+ 
+     return NextResponse.json({
+       tenant: updatedTenant,
+@@ -430,7 +431,7 @@ export async function PATCH(req) {
+       changed_by: caller.profile.id,
+     });
+   } catch (err) {
+-    return NextResponse.json({ error: err.message }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
+   }
+ }
+ 
+@@ -461,10 +462,10 @@ export async function DELETE(req) {
+     }
+ 
+     const { error: delErr } = await supabase.from("tenants").delete().eq("id", tenantId);
+-    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 400 });
++    if (delErr) return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
+ 
+     return NextResponse.json({ ok: true, deleted_tenant_id: tenantId });
+   } catch (err) {
+-    return NextResponse.json({ error: err.message }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
+   }
+ }
+diff --git a/app/api/admin/tenants/users/route.js b/app/api/admin/tenants/users/route.js
+index b408712..9f46a86 100644
+--- a/app/api/admin/tenants/users/route.js
++++ b/app/api/admin/tenants/users/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import {
+@@ -200,7 +201,7 @@ export async function GET(req) {
+             .limit(100),
+         ]);
+ 
+-      if (uErr) return NextResponse.json({ error: uErr.message }, { status: 400 });
++      if (uErr) return NextResponse.json({ error: safeMsg(uErr) }, { status: 400 });
+ 
+       const list = (users || []).map((u) => ({
+         ...u,
+@@ -251,7 +252,7 @@ export async function GET(req) {
+         .order("starts_at", { ascending: false }),
+     ]);
+ 
+-    if (uErr) return NextResponse.json({ error: uErr.message }, { status: 400 });
++    if (uErr) return NextResponse.json({ error: safeMsg(uErr) }, { status: 400 });
+ 
+     const activeSeats = await computeActiveSeats(supabase, tenantId);
+     const list = (users || []).map((u) => ({
+@@ -419,7 +420,7 @@ export async function POST(req) {
+       password,
+       email_confirm: true,
+     });
+-    if (authErr) return NextResponse.json({ error: authErr.message }, { status: 400 });
++    if (authErr) return NextResponse.json({ error: safeMsg(authErr) }, { status: 400 });
+ 
+     const profilePayload = {
+       id: authUser.user.id,
+@@ -446,7 +447,7 @@ export async function POST(req) {
+ 
+     if (insErr) {
+       await supabase.auth.admin.deleteUser(authUser.user.id).catch(() => {});
+-      return NextResponse.json({ error: insErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
+     }
+ 
+     return NextResponse.json({ user: created }, { status: 201 });
+@@ -528,7 +529,7 @@ export async function PATCH(req) {
+       const { error: pwErr } = await supabase.auth.admin.updateUserById(profileRowId, {
+         password: nextPassword,
+       });
+-      if (pwErr) return NextResponse.json({ error: pwErr.message }, { status: 400 });
++      if (pwErr) return NextResponse.json({ error: safeMsg(pwErr) }, { status: 400 });
+     }
+ 
+     const updates = {};
+@@ -573,7 +574,7 @@ export async function PATCH(req) {
+           email: cleanEmail,
+           email_confirm: true,
+         });
+-        if (authEmailErr) return NextResponse.json({ error: authEmailErr.message }, { status: 400 });
++        if (authEmailErr) return NextResponse.json({ error: safeMsg(authEmailErr) }, { status: 400 });
+       }
+       updates.email = cleanEmail;
+     }
+@@ -648,7 +649,7 @@ export async function PATCH(req) {
+       .select(SAFE_PROFILE_COLUMNS)
+       .single();
+ 
+-    if (updErr) return NextResponse.json({ error: updErr.message }, { status: 400 });
++    if (updErr) return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
+     return NextResponse.json({ ok: true, user: updatedUser });
+   } catch (err) {
+     return serverError(err);
+@@ -703,7 +704,7 @@ export async function DELETE(req) {
+     let delQuery = supabase.from("profiles").delete().eq("id", profileRowId);
+     if (isTenantAdmin && tenantId) delQuery = delQuery.eq("tenant_id", tenantId);
+     const { error: delErr } = await delQuery;
+-    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 400 });
++    if (delErr) return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
+     await supabase.auth.admin.deleteUser(profileRowId).catch(() => {});
+ 
+     return NextResponse.json({ ok: true, deleted_id: profileRowId });
+diff --git a/app/api/auth/check-seat/route.js b/app/api/auth/check-seat/route.js
+index 4050657..a10ecba 100644
+--- a/app/api/auth/check-seat/route.js
++++ b/app/api/auth/check-seat/route.js
+@@ -1,4 +1,5 @@
+ 
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { computeActiveSeats } from "@/app/api/admin/tenants/route";
+@@ -47,6 +48,6 @@ export async function GET(req) {
+ 
+     return NextResponse.json({ allowed: true, active_seats: activeSeats });
+   } catch (err) {
+-    return NextResponse.json({ error: err.message }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
+   }
+ }
+diff --git a/app/api/auth/session/route.js b/app/api/auth/session/route.js
+index bb45b89..fc21fb3 100644
+--- a/app/api/auth/session/route.js
++++ b/app/api/auth/session/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import crypto from "crypto";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+@@ -96,7 +97,7 @@ export async function POST(req) {
+       .eq("id", userId)
+       .maybeSingle();
+     if (profErr || !profile) {
+-      return NextResponse.json({ error: profErr?.message || "User profile not found." }, { status: 404 });
++      return NextResponse.json({ error: safeMsg(profErr, "User profile not found.") }, { status: 404 });
+     }
+ 
+     const role = normalizeRole(profile.role);
+@@ -220,6 +221,6 @@ export async function POST(req) {
+ 
+     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Session check failed." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Session check failed.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/billing/pay-info/route.js b/app/api/billing/pay-info/route.js
+index 00d33c9..5fb716b 100644
+--- a/app/api/billing/pay-info/route.js
++++ b/app/api/billing/pay-info/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import QRCode from "qrcode";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+@@ -64,6 +65,6 @@ export async function GET(req) {
+       payment_link: dest.paymentLink || "",
+     });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to load payment details." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to load payment details.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/billing/records/route.js b/app/api/billing/records/route.js
+index 22b6286..da08cf2 100644
+--- a/app/api/billing/records/route.js
++++ b/app/api/billing/records/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { recordAdminActivity } from "@/lib/activityTracker";
+@@ -47,7 +48,7 @@ export async function POST(req) {
+     };
+ 
+     const { count, error: cErr } = await apply(supabase.from(table).select("id", { count: "exact", head: true }));
+-    if (cErr) return NextResponse.json({ error: cErr.message }, { status: 400 });
++    if (cErr) return NextResponse.json({ error: safeMsg(cErr) }, { status: 400 });
+     const total = count || 0;
+ 
+     if (action === "count") return NextResponse.json({ ok: true, count: total });
+@@ -57,7 +58,7 @@ export async function POST(req) {
+       const rows = [];
+       for (let off = 0; off < total; off += 1000) {
+         const { data, error } = await apply(supabase.from(table).select("*")).order("created_at", { ascending: true }).range(off, off + 999);
+-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++        if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+         rows.push(...(data || []));
+       }
+       return NextResponse.json({ ok: true, rows });
+@@ -76,7 +77,7 @@ export async function POST(req) {
+       const { data: batch, error: bErr } = await apply(
+         supabase.from(table).select(type === "payments" ? "id, proof_path, tenant_id" : "id")
+       ).order("created_at", { ascending: true }).limit(500);
+-      if (bErr) return NextResponse.json({ error: bErr.message, deleted, files_deleted: filesDeleted }, { status: 400 });
++      if (bErr) return NextResponse.json({ error: safeMsg(bErr), deleted, files_deleted: filesDeleted }, { status: 400 });
+       if (!batch?.length) break;
+       const ids = batch.map((r) => r.id);
+ 
+@@ -93,7 +94,7 @@ export async function POST(req) {
+       let del = supabase.from(table).delete().in("id", ids);
+       if (type === "payments") del = del.in("status", ["paid", "rejected"]);
+       const { error: dErr } = await del;
+-      if (dErr) return NextResponse.json({ error: dErr.message, deleted, files_deleted: filesDeleted }, { status: 400 });
++      if (dErr) return NextResponse.json({ error: safeMsg(dErr), deleted, files_deleted: filesDeleted }, { status: 400 });
+       deleted += ids.length;
+     }
+ 
+@@ -109,6 +110,6 @@ export async function POST(req) {
+     });
+     return NextResponse.json({ ok: true, deleted, files_deleted: filesDeleted });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Request failed." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Request failed.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/call-config/route.js b/app/api/call-config/route.js
+index 53662ee..3751ecd 100644
+--- a/app/api/call-config/route.js
++++ b/app/api/call-config/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { recordAdminActivity } from "@/lib/activityTracker";
+@@ -783,7 +784,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load call configuration." },
++      { error: safeMsg(err, "Failed to load call configuration.") },
+       { status: 500 }
+     );
+   }
+@@ -1159,7 +1160,7 @@ export async function POST(req) {
+     const { data, error } = await safeInsertSingle(supabase, table, payload);
+ 
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const responseItem =
+@@ -1221,7 +1222,7 @@ export async function POST(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to create call configuration." },
++      { error: safeMsg(err, "Failed to create call configuration.") },
+       { status: 500 }
+     );
+   }
+@@ -1604,7 +1605,7 @@ export async function PATCH(req) {
+     const { data, error } = await safeUpdateSingle(supabase, table, id, updates);
+ 
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const responseItem =
+@@ -1659,7 +1660,7 @@ export async function PATCH(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update call configuration." },
++      { error: safeMsg(err, "Failed to update call configuration.") },
+       { status: 500 }
+     );
+   }
+@@ -1747,7 +1748,7 @@ export async function DELETE(req) {
+ 
+     const { error } = await supabase.from(table).delete().eq("id", id);
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const rowProjId =
+@@ -1793,7 +1794,7 @@ export async function DELETE(req) {
+     return NextResponse.json({ ok: true, deleted_id: id });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to delete call configuration." },
++      { error: safeMsg(err, "Failed to delete call configuration.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/calls/export/route.js b/app/api/calls/export/route.js
+index 45cee74..8eb9b60 100644
+--- a/app/api/calls/export/route.js
++++ b/app/api/calls/export/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
+@@ -37,7 +38,7 @@ export async function GET(req) {
+       .select("id, name, tenant_id, hide_phone_numbers")
+       .eq("id", projectId)
+       .maybeSingle();
+-    if (pErr) return NextResponse.json({ error: pErr.message }, { status: 400 });
++    if (pErr) return NextResponse.json({ error: safeMsg(pErr) }, { status: 400 });
+     if (!project) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+     if (role !== "super_admin" && String(project.tenant_id) !== String(profile.tenant_id)) {
+       return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+@@ -48,7 +49,7 @@ export async function GET(req) {
+       .from("profiles")
+       .select("id, full_name, user_id, email, role, reports_to")
+       .eq("tenant_id", tenantId);
+-    if (profErr) return NextResponse.json({ error: profErr.message }, { status: 400 });
++    if (profErr) return NextResponse.json({ error: safeMsg(profErr) }, { status: 400 });
+     const personById = new Map((people || []).map((p) => [String(p.id), p]));
+ 
+     let allowed = null; // null = everyone
+@@ -79,7 +80,7 @@ export async function GET(req) {
+     if (to && !Number.isNaN(Date.parse(to))) q = q.lte("started_at", to);
+ 
+     const { data: calls, count, error } = await q;
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+ 
+     // Customer details for the calls on this page.
+     const leadIds = [...new Set((calls || []).map((c) => c.lead_id).filter(Boolean))];
+@@ -89,7 +90,7 @@ export async function GET(req) {
+         .from("leads")
+         .select("*")
+         .in("id", leadIds.slice(i, i + 200));
+-      if (lErr) return NextResponse.json({ error: lErr.message }, { status: 400 });
++      if (lErr) return NextResponse.json({ error: safeMsg(lErr) }, { status: 400 });
+       for (const l of ls || []) {
+         leads[l.id] = {
+           id: l.id,
+@@ -147,6 +148,6 @@ export async function GET(req) {
+       campaign: { id: project.id, name: project.name },
+     });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to load call data." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to load call data.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/calls/route.js b/app/api/calls/route.js
+index f08a47a..056132d 100644
+--- a/app/api/calls/route.js
++++ b/app/api/calls/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
+@@ -79,7 +80,7 @@ export async function GET(req) {
+         offset + limit - 1
+       );
+       if (error) {
+-        return NextResponse.json({ error: error.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+       }
+       return NextResponse.json({
+         ok: true,
+@@ -93,13 +94,13 @@ export async function GET(req) {
+       buildBaseQuery().range(from, to)
+     );
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     return NextResponse.json({ ok: true, calls: data || [] });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load call logs." },
++      { error: safeMsg(err, "Failed to load call logs.") },
+       { status: 500 }
+     );
+   }
+@@ -201,7 +202,7 @@ export async function POST(req) {
+       .single();
+ 
+     if (callErr) {
+-      return NextResponse.json({ error: callErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(callErr) }, { status: 400 });
+     }
+ 
+     if (leadId) {
+@@ -235,7 +236,7 @@ export async function POST(req) {
+     return NextResponse.json({ ok: true, call: callLog }, { status: 201 });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to save call log." },
++      { error: safeMsg(err, "Failed to save call log.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/calls/webhook/route.js b/app/api/calls/webhook/route.js
+index 29b3ccf..8c0af51 100644
+--- a/app/api/calls/webhook/route.js
++++ b/app/api/calls/webhook/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import crypto from "crypto";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+@@ -172,7 +173,7 @@ export async function POST(req) {
+       .single();
+ 
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     if (verifiedLeadId) {
+@@ -187,6 +188,6 @@ export async function POST(req) {
+ 
+     return NextResponse.json({ ok: true, call: created }, { status: 201 });
+   } catch (err) {
+-    return NextResponse.json({ error: err.message }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
+   }
+ }
+diff --git a/app/api/campaign-statuses/route.js b/app/api/campaign-statuses/route.js
+index 7c53333..6a1fd89 100644
+--- a/app/api/campaign-statuses/route.js
++++ b/app/api/campaign-statuses/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { isUuid } from "@/lib/channelCore";
+@@ -100,7 +101,7 @@ export async function GET(req) {
+         if (missingTable(all.error)) {
+           return NextResponse.json({ ok: true, statuses: [], table_missing: true });
+         }
+-        return NextResponse.json({ error: all.error.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(all.error) }, { status: 400 });
+       }
+       return NextResponse.json({ ok: true, statuses: all.data || [] });
+     }
+@@ -121,11 +122,11 @@ export async function GET(req) {
+       if (missingTable(error)) {
+         return NextResponse.json({ ok: true, statuses: [], table_missing: true });
+       }
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+     return NextResponse.json({ ok: true, statuses: data || [] });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to load statuses." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to load statuses.") }, { status: 500 });
+   }
+ }
+ 
+@@ -191,7 +192,7 @@ export async function POST(req) {
+     }
+     return NextResponse.json({ ok: true, status: res.data });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to create status." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to create status.") }, { status: 500 });
+   }
+ }
+ 
+@@ -235,7 +236,7 @@ export async function PATCH(req) {
+       .eq("id", id)
+       .select()
+       .single();
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+ 
+     // Renaming a status keeps existing leads and linked dispositions in sync.
+     const projectId = row.project_id || row.campaign_id;
+@@ -264,7 +265,7 @@ export async function PATCH(req) {
+     }
+     return NextResponse.json({ ok: true, status: data });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to update status." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to update status.") }, { status: 500 });
+   }
+ }
+ 
+@@ -289,9 +290,9 @@ export async function DELETE(req) {
+       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+     }
+     const { error } = await supabase.from(TABLE).delete().eq("id", id);
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     return NextResponse.json({ ok: true, deleted_id: id });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to delete status." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to delete status.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/campaigns/[id]/import-logs/route.js b/app/api/campaigns/[id]/import-logs/route.js
+index dfb1b39..d2cac1e 100644
+--- a/app/api/campaigns/[id]/import-logs/route.js
++++ b/app/api/campaigns/[id]/import-logs/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { createClient } from "@supabase/supabase-js";
+ 
+@@ -74,7 +75,7 @@ export async function GET(req, context) {
+     .order("created_at", { ascending: false });
+ 
+   if (error) {
+-    return NextResponse.json({ error: error.message }, { status: 400 });
++    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+   }
+ 
+   return NextResponse.json(
+@@ -157,7 +158,7 @@ export async function POST(req, context) {
+     .single();
+ 
+   if (error) {
+-    return NextResponse.json({ error: error.message }, { status: 400 });
++    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+   }
+ 
+   return NextResponse.json({ log: data });
+@@ -230,7 +231,7 @@ export async function PATCH(req, context) {
+ 
+   const { data, error } = await query.select("*").maybeSingle();
+   if (error) {
+-    return NextResponse.json({ error: error.message }, { status: 400 });
++    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+   }
+   if (!data) {
+     return NextResponse.json({ error: "Import log not found" }, { status: 404 });
+@@ -283,7 +284,7 @@ export async function DELETE(req, context) {
+     .eq("project_id", campaignId);
+ 
+   if (error) {
+-    return NextResponse.json({ error: error.message }, { status: 400 });
++    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+   }
+ 
+   return NextResponse.json({ ok: true });
+diff --git a/app/api/campaigns/[id]/ingest-key/route.js b/app/api/campaigns/[id]/ingest-key/route.js
+index 268b73d..d42613a 100644
+--- a/app/api/campaigns/[id]/ingest-key/route.js
++++ b/app/api/campaigns/[id]/ingest-key/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import crypto from "crypto";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+@@ -83,6 +84,6 @@ export async function GET(req, context) {
+ 
+     return noStore({ key, base_url: baseUrl });
+   } catch (err) {
+-    return noStore({ error: err?.message || "Failed to load API key." }, 500);
++    return noStore({ error: safeMsg(err, "Failed to load API key.") }, 500);
+   }
+ }
+diff --git a/app/api/campaigns/[id]/ingest/route.js b/app/api/campaigns/[id]/ingest/route.js
+index ea7c862..15c6036 100644
+--- a/app/api/campaigns/[id]/ingest/route.js
++++ b/app/api/campaigns/[id]/ingest/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import crypto from "crypto";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+@@ -390,7 +391,7 @@ export async function POST(req, context) {
+           errors.push({
+             row_number: rowNumber,
+             raw: cleanPhone,
+-            reason: updErr.message,
++            reason: safeMsg(updErr),
+           });
+         } else {
+           updatedCount += 1;
+@@ -427,7 +428,7 @@ export async function POST(req, context) {
+           errors.push({
+             row_number: rowNumber,
+             raw: cleanPhone,
+-            reason: insErr.message,
++            reason: safeMsg(insErr),
+           });
+         } else {
+           createdCount += 1;
+diff --git a/app/api/campaigns/members/route.js b/app/api/campaigns/members/route.js
+index eece3ea..5eda249 100644
+--- a/app/api/campaigns/members/route.js
++++ b/app/api/campaigns/members/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { createClient } from "@supabase/supabase-js";
+ import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
+@@ -84,7 +85,7 @@ export async function GET(req) {
+ 
+   const { data, error } = await query.order("created_at", { ascending: true });
+   if (error) {
+-    return NextResponse.json({ error: error.message }, { status: 400 });
++    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+   }
+ 
+   const members = (data || []).map((row) => ({
+@@ -175,7 +176,7 @@ export async function POST(req) {
+     .maybeSingle();
+ 
+   if (error) {
+-    return NextResponse.json({ error: error.message }, { status: 400 });
++    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+   }
+ 
+   return NextResponse.json({
+@@ -254,7 +255,7 @@ export async function DELETE(req) {
+     .eq("user_id", userId);
+ 
+   if (error) {
+-    return NextResponse.json({ error: error.message }, { status: 400 });
++    return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+   }
+ 
+   return NextResponse.json({ ok: true });
+diff --git a/app/api/channel-sends/route.js b/app/api/channel-sends/route.js
+index 5068bb6..0204e43 100644
+--- a/app/api/channel-sends/route.js
++++ b/app/api/channel-sends/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ 
+@@ -29,10 +30,10 @@ export async function POST(req) {
+       template_id: body.template_id ? String(body.template_id).slice(0, 80) : null,
+       source: body.source ? String(body.source).slice(0, 40) : null,
+     });
+-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
++    if (error) return NextResponse.json({ ok: false, error: safeMsg(error) }, { status: 500 });
+     return NextResponse.json({ ok: true });
+   } catch (e) {
+-    return NextResponse.json({ ok: false, error: e?.message || "Failed" }, { status: 500 });
++    return NextResponse.json({ ok: false, error: safeMsg(e, "Failed") }, { status: 500 });
+   }
+ }
+ 
+@@ -63,7 +64,7 @@ export async function GET(req) {
+     if (!FULL_VIEW.has(String(p.role || "").toLowerCase())) q = q.eq("user_id", p.id);
+ 
+     const { data, error } = await q;
+-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
++    if (error) return NextResponse.json({ ok: false, error: safeMsg(error) }, { status: 500 });
+ 
+     const totals = { sms: 0, whatsapp: 0, email: 0, total: 0 };
+     const byUser = new Map();
+@@ -77,6 +78,6 @@ export async function GET(req) {
+     }
+     return NextResponse.json({ ok: true, totals, by_user: Array.from(byUser.values()) });
+   } catch (e) {
+-    return NextResponse.json({ ok: false, error: e?.message || "Failed" }, { status: 500 });
++    return NextResponse.json({ ok: false, error: safeMsg(e, "Failed") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/coupons/validate/route.js b/app/api/coupons/validate/route.js
+index 557db38..3cf4c6a 100644
+--- a/app/api/coupons/validate/route.js
++++ b/app/api/coupons/validate/route.js
+@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { computeLicenseQuote } from "@/lib/pricing";
+ import { checkCoupon, couponLabel } from "@/lib/coupons";
++import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -17,6 +18,9 @@ export async function POST(req) {
+   const role = String(caller.profile.role || "").trim().toLowerCase();
+   if (!REQUEST_ROLES.has(role)) return NextResponse.json({ error: "Not authorized." }, { status: 403 });
+ 
++  // Stops people guessing coupon codes: 30 checks per 10 minutes per user.
++  if (!(await rateLimit(supabase, `coupon:${caller.profile.id}`, 30, 600))) return tooManyRequests(600);
++
+   const b = await req.json().catch(() => ({}));
+   const isGlobal = role === "super_admin" || ((role === "billing" || role === "billing_admin") && !caller.profile.tenant_id);
+   const tenantId = isGlobal ? b.tenant_id || caller.profile.tenant_id || null : caller.profile.tenant_id || null;
+diff --git a/app/api/cron/license-expiry-reminders/route.js b/app/api/cron/license-expiry-reminders/route.js
+index 45bb77f..11aa976 100644
+--- a/app/api/cron/license-expiry-reminders/route.js
++++ b/app/api/cron/license-expiry-reminders/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { loadExpiryOverview, sendLicenseReminder, AUTO_STAGES } from "@/lib/licenseReminders";
+@@ -25,6 +26,6 @@ export async function GET(req) {
+     }
+     return NextResponse.json(result);
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Server error" }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Server error") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/device-actions/route.js b/app/api/device-actions/route.js
+index 1b02e66..ba141db 100644
+--- a/app/api/device-actions/route.js
++++ b/app/api/device-actions/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
+@@ -47,7 +48,7 @@ export async function GET(req) {
+     }
+     return json({ ok: true, mobile_online: Boolean(last) || pushCapable, app_open: Boolean(last), push_capable: pushCapable, last_seen_at: last, diagnostic });
+   } catch (err) {
+-    return json({ ok: false, mobile_online: false, error: err?.message || "Status unavailable." }, 200);
++    return json({ ok: false, mobile_online: false, error: safeMsg(err, "Status unavailable.") }, 200);
+   }
+ }
+ 
+@@ -138,7 +139,7 @@ export async function POST(req) {
+       })
+       .select("id,action_type,status,expires_at,created_at")
+       .single();
+-    if (error) return json({ error: error.message }, 400);
++    if (error) return json({ error: safeMsg(error) }, 400);
+ 
+     // Always push when the phone has a token: a recent heartbeat does not prove the app is on screen
+     // (it stays "fresh" for 3 minutes after the app is minimised or the screen is locked).
+@@ -180,6 +181,6 @@ export async function POST(req) {
+ 
+     return json({ ok: true, action: row, device_id: device?.id || null, phone_hidden: hide, push }, 201);
+   } catch (err) {
+-    return json({ error: err?.message || "Could not dispatch action." }, 500);
++    return json({ error: safeMsg(err, "Could not dispatch action.") }, 500);
+   }
+ }
+diff --git a/app/api/email-templates/route.js b/app/api/email-templates/route.js
+index c5ef19c..023a4e8 100644
+--- a/app/api/email-templates/route.js
++++ b/app/api/email-templates/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { recordAdminActivity } from "@/lib/activityTracker";
+@@ -271,7 +272,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load Email templates." },
++      { error: safeMsg(err, "Failed to load Email templates.") },
+       { status: 500 }
+     );
+   }
+@@ -375,7 +376,7 @@ export async function POST(req) {
+ 
+     const { data, error } = await safeInsertTemplate(supabase, payload);
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const normalized = normalizeChannelTemplateRow(data, "email");
+@@ -411,7 +412,7 @@ export async function POST(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to create Email template." },
++      { error: safeMsg(err, "Failed to create Email template.") },
+       { status: 500 }
+     );
+   }
+@@ -549,7 +550,7 @@ export async function PATCH(req) {
+ 
+     const { data, error } = await safeUpdateTemplate(supabase, id, updates);
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const normalized = normalizeChannelTemplateRow(data, "email");
+@@ -583,7 +584,7 @@ export async function PATCH(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update Email template." },
++      { error: safeMsg(err, "Failed to update Email template.") },
+       { status: 500 }
+     );
+   }
+@@ -649,7 +650,7 @@ export async function DELETE(req) {
+       const delRes = await supabase.from(table).delete().eq("id", id);
+       if (delRes.error && !isMissingTableOrColumnError(delRes.error)) {
+         return NextResponse.json(
+-          { error: delRes.error.message },
++          { error: safeMsg(delRes.error) },
+           { status: 400 }
+         );
+       }
+@@ -690,7 +691,7 @@ export async function DELETE(req) {
+     return NextResponse.json({ ok: true, deleted_id: id });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to delete Email template." },
++      { error: safeMsg(err, "Failed to delete Email template.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/kyc/route.js b/app/api/kyc/route.js
+index 7d32c2e..45b04a6 100644
+--- a/app/api/kyc/route.js
++++ b/app/api/kyc/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ 
+@@ -195,7 +196,7 @@ export async function GET(req) {
+         error.code !== "PGRST116" &&
+         !/does not exist/i.test(error.message || "")
+       ) {
+-        return NextResponse.json({ error: error.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+       }
+ 
+       const list = await enrichKycRows(
+@@ -237,7 +238,7 @@ export async function GET(req) {
+       error.code !== "PGRST116" &&
+       !/does not exist/i.test(error.message || "")
+     ) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const [enriched] = kycRow
+@@ -271,7 +272,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load KYC details." },
++      { error: safeMsg(err, "Failed to load KYC details.") },
+       { status: 500 }
+     );
+   }
+@@ -361,7 +362,7 @@ export async function POST(req) {
+ 
+       if (uploadErr) {
+         return NextResponse.json(
+-          { error: uploadErr.message || "Failed to upload KYC document." },
++          { error: safeMsg(uploadErr, "Failed to upload KYC document.") },
+           { status: 400 }
+         );
+       }
+@@ -396,7 +397,7 @@ export async function POST(req) {
+       .single();
+ 
+     if (saveErr) {
+-      return NextResponse.json({ error: saveErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(saveErr) }, { status: 400 });
+     }
+ 
+     await supabase
+@@ -421,7 +422,7 @@ export async function POST(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to save KYC details." },
++      { error: safeMsg(err, "Failed to save KYC details.") },
+       { status: 500 }
+     );
+   }
+@@ -484,7 +485,7 @@ export async function PATCH(req) {
+     const { data: existing, error: findErr } = await query.maybeSingle();
+     if (findErr || !existing) {
+       return NextResponse.json(
+-        { error: findErr?.message || "KYC record not found." },
++        { error: safeMsg(findErr, "KYC record not found.") },
+         { status: 404 }
+       );
+     }
+@@ -523,7 +524,7 @@ export async function PATCH(req) {
+     }
+ 
+     if (updErr) {
+-      return NextResponse.json({ error: updErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
+     }
+ 
+     const { tenantsById, profilesById } = await fetchKycContextMaps(supabase);
+@@ -541,7 +542,7 @@ export async function PATCH(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update KYC status." },
++      { error: safeMsg(err, "Failed to update KYC status.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/leads/lookup-by-phone/route.js b/app/api/leads/lookup-by-phone/route.js
+index 7f11858..9206614 100644
+--- a/app/api/leads/lookup-by-phone/route.js
++++ b/app/api/leads/lookup-by-phone/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { getMobileCaller } from "@/lib/mobileAuth";
+@@ -30,7 +31,7 @@ export async function GET(req) {
+ 
+     const scope = await resolveLeadScope(supabase, user.id, profile.role, tenantId);
+     const { data: found, error } = await findLeadsByPhones(supabase, tenantId, [phone], scope, { limit: MAX_MATCHES });
+-    if (error) return json({ error: error.message }, 400);
++    if (error) return json({ error: safeMsg(error) }, 400);
+     if (!found.length) return json(empty);
+ 
+     const projectIds = [...new Set(found.map((l) => l.project_id).filter(Boolean))];
+@@ -61,6 +62,6 @@ export async function GET(req) {
+ 
+     return json({ ok: true, phone, match_count: matches.length, matches, quick_create_campaigns: [] });
+   } catch (err) {
+-    return json({ error: err?.message || "Lookup failed." }, 500);
++    return json({ error: safeMsg(err, "Lookup failed.") }, 500);
+   }
+ }
+diff --git a/app/api/leads/restore/route.js b/app/api/leads/restore/route.js
+index e8e984f..e3ffb21 100644
+--- a/app/api/leads/restore/route.js
++++ b/app/api/leads/restore/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { recordAdminActivity } from "@/lib/activityTracker";
+@@ -43,10 +44,10 @@ export async function GET(req) {
+     if (q) query = query.or(`lead_name.ilike.%${q}%,phone.ilike.%${q}%`);
+ 
+     const { data, count, error } = await query;
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     return NextResponse.json({ ok: true, items: data || [], total: count || 0, page, pageSize: size });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to load the Recycle Bin." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to load the Recycle Bin.") }, { status: 500 });
+   }
+ }
+ 
+@@ -65,7 +66,7 @@ export async function POST(req) {
+     let query = a.supabase.from("deleted_leads").select("*").in("id", ids).is("restored_at", null);
+     if (!a.isSuper) query = query.eq("tenant_id", a.profile.tenant_id);
+     const { data: entries, error } = await query;
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     if (!entries?.length) return NextResponse.json({ error: "Nothing to restore (already restored?)." }, { status: 404 });
+ 
+     const result = await restoreFromBin(a.supabase, entries);
+@@ -84,7 +85,7 @@ export async function POST(req) {
+     } catch {}
+     return NextResponse.json({ ok: true, ...result });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to restore." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to restore.") }, { status: 500 });
+   }
+ }
+ 
+@@ -110,7 +111,7 @@ export async function DELETE(req) {
+       query = query.in("id", ids);
+     }
+     const { count, error } = await query;
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     try {
+       await recordAdminActivity({
+         supabaseClient: a.supabase,
+@@ -125,6 +126,6 @@ export async function DELETE(req) {
+     } catch {}
+     return NextResponse.json({ ok: true, purged: count || 0 });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to delete." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to delete.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/leads/route.js b/app/api/leads/route.js
+index d970d95..bb765f5 100644
+--- a/app/api/leads/route.js
++++ b/app/api/leads/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { globalStaffDenied } from "@/lib/accessControl";
+@@ -700,7 +701,7 @@ export async function GET(req) {
+           "id",
+           offset === 0 ? { count: "exact" } : undefined
+         ).range(offset, offset + limit - 1);
+-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++        if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+         return NextResponse.json({
+           ok: true,
+           ids: (data || []).map((r) => r.id),
+@@ -715,7 +716,7 @@ export async function GET(req) {
+         from,
+         from + pageSize - 1
+       );
+-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++      if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+       // CSV export: attach per-customer call statistics (attempts, connected, talk time, last remark...).
+       let callStats;
+       if (isExport && searchParams.get("call_stats") === "1") {
+@@ -744,7 +745,7 @@ export async function GET(req) {
+         offset + limit - 1
+       );
+       if (error) {
+-        return NextResponse.json({ error: error.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+       }
+       rows = data || [];
+     } else {
+@@ -752,7 +753,7 @@ export async function GET(req) {
+         buildQuery().range(from, to)
+       );
+       if (error) {
+-        return NextResponse.json({ error: error.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+       }
+       rows = data || [];
+     }
+@@ -780,7 +781,7 @@ export async function GET(req) {
+     return NextResponse.json({ ok: true, leads: rows });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load leads." },
++      { error: safeMsg(err, "Failed to load leads.") },
+       { status: 500 }
+     );
+   }
+@@ -952,7 +953,7 @@ export async function POST(req) {
+ 
+     const { data: insertedRows, error: insErr } = insertResult;
+     if (insErr) {
+-      return NextResponse.json({ error: insErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
+     }
+ 
+     const insertedList = insertedRows || [];
+@@ -990,7 +991,7 @@ export async function POST(req) {
+     );
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to create lead." },
++      { error: safeMsg(err, "Failed to create lead.") },
+       { status: 500 }
+     );
+   }
+@@ -1064,7 +1065,7 @@ export async function PATCH(req) {
+     );
+ 
+     if (fetchErr) {
+-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
+     }
+ 
+     const authorizedIds = (existingLeads || [])
+@@ -1310,7 +1311,7 @@ export async function PATCH(req) {
+       if (callLogResult?.data?.id && !callLogResult.linked) {
+         await supabase.from("call_logs").delete().eq("id", callLogResult.data.id);
+       }
+-      return NextResponse.json({ error: updErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
+     }
+ 
+     const list = updatedRows || [];
+@@ -1324,14 +1325,14 @@ export async function PATCH(req) {
+         ? {
+             call_log_saved: Boolean(callLogResult?.data?.id),
+             ...(callLogResult?.error
+-              ? { call_log_error: callLogResult.error.message }
++              ? { call_log_error: safeMsg(callLogResult.error) }
+               : {}),
+           }
+         : {}),
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update lead." },
++      { error: safeMsg(err, "Failed to update lead.") },
+       { status: 500 }
+     );
+   }
+@@ -1411,7 +1412,7 @@ export async function DELETE(req) {
+     );
+ 
+     if (fetchErr) {
+-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
+     }
+ 
+     const authorizedLeads = (existingLeads || []).filter((lead) =>
+@@ -1443,7 +1444,7 @@ export async function DELETE(req) {
+       .in("id", authorizedIds);
+ 
+     if (delErr) {
+-      return NextResponse.json({ error: delErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
+     }
+ 
+     const firstLead = authorizedLeads[0] || null;
+@@ -1477,7 +1478,7 @@ export async function DELETE(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to delete lead." },
++      { error: safeMsg(err, "Failed to delete lead.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/leads/upload/route.js b/app/api/leads/upload/route.js
+index 55f387b..8741102 100644
+--- a/app/api/leads/upload/route.js
++++ b/app/api/leads/upload/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { globalStaffDenied } from "@/lib/accessControl";
+@@ -75,7 +76,7 @@ export async function POST(req) {
+         .maybeSingle();
+ 
+       if (projErr) {
+-        return NextResponse.json({ error: projErr.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(projErr) }, { status: 400 });
+       }
+       if (!proj) {
+         return NextResponse.json(
+@@ -106,6 +107,13 @@ export async function POST(req) {
+       ? body.leads
+       : [];
+ 
++    if (incomingRows.length > 20000) {
++      return NextResponse.json(
++        { error: "Too many rows in one upload (maximum 20,000). Please split the file." },
++        { status: 413 }
++      );
++    }
++
+     if (incomingRows.length === 0) {
+       return NextResponse.json(
+         { error: "No rows provided for import." },
+@@ -392,7 +400,7 @@ export async function POST(req) {
+           errors.push({
+             row_number: group[k].rowNumber,
+             raw: group[k].cleanPhone,
+-            reason: res.error.message,
++            reason: safeMsg(res.error),
+           });
+         } else {
+           updatedCount += 1;
+@@ -415,7 +423,7 @@ export async function POST(req) {
+           errors.push({
+             row_number: c.rowNumber,
+             raw: c.cleanPhone,
+-            reason: oneErr.message,
++            reason: safeMsg(oneErr),
+           });
+         } else {
+           createdCount += 1;
+@@ -455,7 +463,7 @@ export async function POST(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Bulk lead import failed." },
++      { error: safeMsg(err, "Bulk lead import failed.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/license-expiry-reminder/route.js b/app/api/license-expiry-reminder/route.js
+index 636e19c..6c82b0b 100644
+--- a/app/api/license-expiry-reminder/route.js
++++ b/app/api/license-expiry-reminder/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { loadExpiryOverview, sendLicenseReminder, REMINDER_ROLES } from "@/lib/licenseReminders";
+@@ -47,7 +48,7 @@ export async function GET(req) {
+     }
+     return NextResponse.json(out);
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Server error" }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Server error") }, { status: 500 });
+   }
+ }
+ 
+@@ -68,6 +69,6 @@ export async function POST(req) {
+     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status || 400 });
+     return NextResponse.json(r);
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Server error" }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Server error") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/mobile/call-sync/route.js b/app/api/mobile/call-sync/route.js
+index 97ce6b8..a8882cf 100644
+--- a/app/api/mobile/call-sync/route.js
++++ b/app/api/mobile/call-sync/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { getMobileCaller } from "@/lib/mobileAuth";
+@@ -156,7 +157,7 @@ export async function POST(req) {
+           ...(leadId ? { lead_id: leadId, project_id: projectId } : {}),
+         })
+         .select("id").single();
+-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++      if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+       rowId = created.id;
+     } else if (leadId) {
+       await supabase.from("device_calls").update({ lead_id: leadId, project_id: projectId }).eq("id", rowId);
+@@ -170,7 +171,7 @@ export async function POST(req) {
+     // upload: null tells installed app versions there is no file to send.
+     return NextResponse.json({ ok: true, id: rowId, upload: null });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Sync failed." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Sync failed.") }, { status: 500 });
+   }
+ }
+ 
+@@ -204,7 +205,7 @@ export async function GET(req) {
+     if (sp.get("lead_id")) q = q.eq("lead_id", String(sp.get("lead_id")));
+     if (sp.get("call_log_id")) q = q.eq("call_log_id", String(sp.get("call_log_id")));
+     const { data, error } = await q;
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+ 
+     // Keep device details and any leftover recording_* columns out of the response.
+     const calls = (data || []).map((d) =>
+@@ -214,6 +215,6 @@ export async function GET(req) {
+     );
+     return NextResponse.json({ ok: true, calls });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to load calls." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to load calls.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/mobile/device-actions/route.js b/app/api/mobile/device-actions/route.js
+index e0734ec..981ca46 100644
+--- a/app/api/mobile/device-actions/route.js
++++ b/app/api/mobile/device-actions/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { getMobileCaller } from "@/lib/mobileAuth";
+@@ -34,7 +35,7 @@ export async function GET(req) {
+       .select("id,action_type,lead_id,project_id,phone,payload,created_at,expires_at")
+       .eq("user_id", uid).eq("status", "pending").gt("expires_at", nowIso)
+       .order("created_at", { ascending: true }).limit(10);
+-    if (error) return json({ error: error.message }, 400);
++    if (error) return json({ error: safeMsg(error) }, 400);
+     if (!rows?.length) return json({ ok: true, actions: [] });
+ 
+     // Customer / campaign name for the card (same tenant as the user, looked up by the server).
+@@ -68,7 +69,7 @@ export async function GET(req) {
+     });
+     return json({ ok: true, actions });
+   } catch (err) {
+-    return json({ error: err?.message || "Could not load actions." }, 500);
++    return json({ error: safeMsg(err, "Could not load actions.") }, 500);
+   }
+ }
+ 
+@@ -86,9 +87,9 @@ export async function POST(req) {
+     const { error } = await supabase.from("device_actions")
+       .update({ status, acted_at: new Date().toISOString(), error: status === "failed" ? String(body.error || "").slice(0, 300) : null })
+       .eq("id", id).eq("user_id", String(c.user.id));
+-    if (error) return json({ error: error.message }, 400);
++    if (error) return json({ error: safeMsg(error) }, 400);
+     return json({ ok: true });
+   } catch (err) {
+-    return json({ error: err?.message || "Could not update action." }, 500);
++    return json({ error: safeMsg(err, "Could not update action.") }, 500);
+   }
+ }
+diff --git a/app/api/mobile/device/route.js b/app/api/mobile/device/route.js
+index e4f0f14..c5f23d4 100644
+--- a/app/api/mobile/device/route.js
++++ b/app/api/mobile/device/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { randomBytes } from "crypto";
+ import { getServiceSupabase, getCallerProfile, extractBearerToken } from "@/lib/supabaseServer";
+@@ -43,10 +44,10 @@ export async function POST(req) {
+       })
+       .select("id")
+       .single();
+-    if (error) return json({ error: error.message }, 400);
++    if (error) return json({ error: safeMsg(error) }, 400);
+     return json({ ok: true, token, device_id: data.id });
+   } catch (e) {
+-    return json({ error: e?.message || "Could not link device." }, 500);
++    return json({ error: safeMsg(e, "Could not link device.") }, 500);
+   }
+ }
+ 
+@@ -63,6 +64,6 @@ export async function DELETE(req) {
+     forgetDeviceToken(token);
+     return json({ ok: true });
+   } catch (e) {
+-    return json({ error: e?.message || "Could not unlink device." }, 500);
++    return json({ error: safeMsg(e, "Could not unlink device.") }, 500);
+   }
+ }
+diff --git a/app/api/mobile/fcm-token/route.js b/app/api/mobile/fcm-token/route.js
+index b3334ca..95b530b 100644
+--- a/app/api/mobile/fcm-token/route.js
++++ b/app/api/mobile/fcm-token/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { getMobileCaller } from "@/lib/mobileAuth";
+@@ -22,9 +23,9 @@ export async function POST(req) {
+       .from("mobile_devices")
+       .update({ fcm_token: token, fcm_token_updated_at: now, last_seen_at: now })
+       .eq("id", c.device_id).eq("user_id", String(c.user.id)).is("revoked_at", null);
+-    if (error) return json({ error: error.message }, 400);
++    if (error) return json({ error: safeMsg(error) }, 400);
+     return json({ ok: true });
+   } catch (e) {
+-    return json({ error: e?.message || "Could not save push token." }, 500);
++    return json({ error: safeMsg(e, "Could not save push token.") }, 500);
+   }
+ }
+diff --git a/app/api/mobile/incoming-call/route.js b/app/api/mobile/incoming-call/route.js
+index 0bec088..9405c68 100644
+--- a/app/api/mobile/incoming-call/route.js
++++ b/app/api/mobile/incoming-call/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { getMobileCaller } from "@/lib/mobileAuth";
+@@ -47,7 +48,7 @@ export async function POST(req) {
+ 
+     const scope = await resolveLeadScope(supabase, user.id, profile.role, tenantId);
+     const { data: found, error } = await findLeadsByPhones(supabase, tenantId, [phone], scope, { limit: 20 });
+-    if (error) return json({ error: error.message }, 400);
++    if (error) return json({ error: safeMsg(error) }, 400);
+     const lead = pickBestLead(found, { projectId: body.project_id, agentId: user.id });
+     if (!lead) return json({ ok: true, matched: false }); // not a CRM number: store nothing
+ 
+@@ -75,7 +76,7 @@ export async function POST(req) {
+       )
+       .select("id")
+       .single();
+-    if (evErr) return json({ error: evErr.message }, 400);
++    if (evErr) return json({ error: safeMsg(evErr) }, 400);
+ 
+     return json({
+       ok: true, matched: true, event_id: ev.id, event_state: state,
+@@ -84,6 +85,6 @@ export async function POST(req) {
+       phone_masked: hide, match_count: found.length,
+     });
+   } catch (err) {
+-    return json({ error: err?.message || "Incoming call event failed." }, 500);
++    return json({ error: safeMsg(err, "Incoming call event failed.") }, 500);
+   }
+ }
+diff --git a/app/api/profile/route.js b/app/api/profile/route.js
+index d6fc5e7..0a846cf 100644
+--- a/app/api/profile/route.js
++++ b/app/api/profile/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import {
+@@ -21,7 +22,7 @@ export async function GET(req) {
+     return NextResponse.json({ ok: true, profile: caller.profile });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load profile." },
++      { error: safeMsg(err, "Failed to load profile.") },
+       { status: 500 }
+     );
+   }
+@@ -103,7 +104,7 @@ export async function PATCH(req) {
+         authUpdates
+       );
+       if (authUpdErr) {
+-        return NextResponse.json({ error: authUpdErr.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(authUpdErr) }, { status: 400 });
+       }
+     }
+ 
+@@ -130,7 +131,7 @@ export async function PATCH(req) {
+           .maybeSingle();
+ 
+         if (mgrErr) {
+-          return NextResponse.json({ error: mgrErr.message }, { status: 400 });
++          return NextResponse.json({ error: safeMsg(mgrErr) }, { status: 400 });
+         }
+         if (
+           !managerRow ||
+@@ -153,13 +154,13 @@ export async function PATCH(req) {
+       .single();
+ 
+     if (profErr) {
+-      return NextResponse.json({ error: profErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(profErr) }, { status: 400 });
+     }
+ 
+     return NextResponse.json({ ok: true, profile: updatedProfile });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update profile." },
++      { error: safeMsg(err, "Failed to update profile.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/projects/route.js b/app/api/projects/route.js
+index ec6542e..6c10c13 100644
+--- a/app/api/projects/route.js
++++ b/app/api/projects/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
+@@ -332,7 +333,7 @@ export async function GET(req) {
+ 
+     const { data: projects, error } = await query;
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const allProjects = (projects || [])
+@@ -381,7 +382,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Server error" },
++      { error: safeMsg(err, "Server error") },
+       { status: 500 }
+     );
+   }
+@@ -475,7 +476,7 @@ export async function POST(req) {
+ 
+     if (insertRes.error) {
+       return NextResponse.json(
+-        { error: insertRes.error.message },
++        { error: safeMsg(insertRes.error) },
+         { status: 400 }
+       );
+     }
+@@ -525,7 +526,7 @@ export async function POST(req) {
+     );
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Server error" },
++      { error: safeMsg(err, "Server error") },
+       { status: 500 }
+     );
+   }
+@@ -581,7 +582,7 @@ export async function PATCH(req) {
+       .maybeSingle();
+ 
+     if (fetchErr) {
+-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
+     }
+     if (!existing) {
+       return NextResponse.json(
+@@ -681,7 +682,7 @@ export async function PATCH(req) {
+ 
+     if (updateRes.error) {
+       return NextResponse.json(
+-        { error: updateRes.error.message },
++        { error: safeMsg(updateRes.error) },
+         { status: 400 }
+       );
+     }
+@@ -714,7 +715,7 @@ export async function PATCH(req) {
+     return NextResponse.json({ project: updatedProject });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Server error" },
++      { error: safeMsg(err, "Server error") },
+       { status: 500 }
+     );
+   }
+@@ -771,7 +772,7 @@ export async function DELETE(req) {
+       .maybeSingle();
+ 
+     if (fetchErr) {
+-      return NextResponse.json({ error: fetchErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(fetchErr) }, { status: 400 });
+     }
+     if (!existing) {
+       return NextResponse.json(
+@@ -832,7 +833,7 @@ export async function DELETE(req) {
+     }
+ 
+     if (delErr) {
+-      return NextResponse.json({ error: delErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
+     }
+ 
+     await recordAdminActivity({
+@@ -858,7 +859,7 @@ export async function DELETE(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Server error" },
++      { error: safeMsg(err, "Server error") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/reports/route.js b/app/api/reports/route.js
+index 04ba4c4..81a3322 100644
+--- a/app/api/reports/route.js
++++ b/app/api/reports/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { deriveIdleEnd, getRealEnd } from "@/lib/sessionIdle";
+ import { createClient } from "@supabase/supabase-js";
+@@ -308,8 +309,8 @@ export async function GET(req) {
+       sessionsQuery.then((res) => (res.error ? { data: [] } : res)),
+     ]);
+ 
+-    if (cErr) return NextResponse.json({ error: cErr.message }, { status: 400 });
+-    if (lErr) return NextResponse.json({ error: lErr.message }, { status: 400 });
++    if (cErr) return NextResponse.json({ error: safeMsg(cErr) }, { status: 400 });
++    if (lErr) return NextResponse.json({ error: safeMsg(lErr) }, { status: 400 });
+ 
+     let callList = calls || [];
+     let leadList = leads || [];
+@@ -554,6 +555,6 @@ export async function GET(req) {
+       recent_calls: filteredCalls.slice(0, 25),
+     });
+   } catch (err) {
+-    return NextResponse.json({ error: err.message }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
+   }
+ }
+diff --git a/app/api/settings/company/route.js b/app/api/settings/company/route.js
+index e80d66e..c7f4919 100644
+--- a/app/api/settings/company/route.js
++++ b/app/api/settings/company/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { revalidateTag } from "next/cache";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+@@ -46,7 +47,7 @@ export async function GET(req) {
+       effective: await getCompanyDetailsAsync(a.supabase),
+     });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to load company details." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to load company details.") }, { status: 500 });
+   }
+ }
+ 
+@@ -104,6 +105,6 @@ export async function PUT(req) {
+       effective: await getCompanyDetailsAsync(a.supabase),
+     });
+   } catch (err) {
+-    return NextResponse.json({ error: err?.message || "Failed to save company details." }, { status: 500 });
++    return NextResponse.json({ error: safeMsg(err, "Failed to save company details.") }, { status: 500 });
+   }
+ }
+diff --git a/app/api/settings/inactivity/route.js b/app/api/settings/inactivity/route.js
+index d381bab..e029410 100644
+--- a/app/api/settings/inactivity/route.js
++++ b/app/api/settings/inactivity/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { recordAdminActivity } from "@/lib/activityTracker";
+@@ -76,7 +77,7 @@ export async function PATCH(req) {
+         .eq("id", targetTenantId);
+ 
+       if (updErr) {
+-        return NextResponse.json({ error: updErr.message }, { status: 500 });
++        return NextResponse.json({ error: safeMsg(updErr) }, { status: 500 });
+       }
+ 
+       await recordAdminActivity({
+@@ -141,7 +142,7 @@ export async function PATCH(req) {
+         .eq("id", targetUserId);
+ 
+       if (uErr) {
+-        return NextResponse.json({ error: uErr.message }, { status: 500 });
++        return NextResponse.json({ error: safeMsg(uErr) }, { status: 500 });
+       }
+ 
+       await recordAdminActivity({
+@@ -168,7 +169,7 @@ export async function PATCH(req) {
+     return NextResponse.json({ error: "Invalid scope." }, { status: 400 });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update inactivity setting." },
++      { error: safeMsg(err, "Failed to update inactivity setting.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/signup/route.js b/app/api/signup/route.js
+index da97468..3501a95 100644
+--- a/app/api/signup/route.js
++++ b/app/api/signup/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { isOfficialEmail } from "@/lib/hierarchy";
+@@ -10,31 +11,18 @@ import {
+   sendVerificationLinkEmail,
+   provisionVerifiedTenantAdmin,
+ } from "@/lib/signupHelpers";
++import { rateLimit, clientIp } from "@/lib/rateLimit";
+ 
+ export const dynamic = "force-dynamic";
+ 
+ const RATE_LIMIT_MAX = 20; // requests
+-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes, per IP
+-const attemptsByIp = new Map();
+-
+-// Best-effort limiter (per serverless instance): slows scripted abuse of
+-// signup / resend / verification-status calls.
+-function isRateLimited(req) {
+-  const fwd = req.headers.get("x-forwarded-for") || "";
+-  const ip = fwd.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+-  const now = Date.now();
+-  const entry = attemptsByIp.get(ip);
+-  if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
+-    attemptsByIp.set(ip, { start: now, count: 1 });
+-    if (attemptsByIp.size > 5000) {
+-      for (const [key, val] of attemptsByIp) {
+-        if (now - val.start > RATE_LIMIT_WINDOW_MS) attemptsByIp.delete(key);
+-      }
+-    }
+-    return false;
+-  }
+-  entry.count += 1;
+-  return entry.count > RATE_LIMIT_MAX;
++const RATE_LIMIT_WINDOW_SEC = 10 * 60; // per 10 minutes, per IP
++
++// Counted in the database (shared by all serverless instances), so scripted abuse of
++// signup / resend / verification-status calls is really slowed down.
++async function isRateLimited(req) {
++  const ok = await rateLimit(getServiceSupabase(), `signup:${clientIp(req)}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SEC);
++  return !ok;
+ }
+ 
+ // Gmail ignores dots (a.b@gmail.com == ab@gmail.com), so one inbox could open
+@@ -77,7 +65,7 @@ function sameOriginUrl(raw, origin) {
+ 
+ export async function GET(req) {
+   try {
+-    if (isRateLimited(req)) {
++    if (await isRateLimited(req)) {
+       return NextResponse.json(TOO_MANY, { status: 429 });
+     }
+     const supabase = getServiceSupabase();
+@@ -121,7 +109,7 @@ export async function GET(req) {
+ 
+ export async function POST(req) {
+   try {
+-    if (isRateLimited(req)) {
++    if (await isRateLimited(req)) {
+       return NextResponse.json(TOO_MANY, { status: 429 });
+     }
+     const supabase = getServiceSupabase();
+@@ -192,7 +180,7 @@ export async function POST(req) {
+           },
+         });
+         if (resendErr) {
+-          return NextResponse.json({ error: resendErr.message }, { status: 400 });
++          return NextResponse.json({ error: safeMsg(resendErr) }, { status: 400 });
+         }
+         return NextResponse.json({
+           ok: true,
+@@ -204,7 +192,7 @@ export async function POST(req) {
+       }
+ 
+       return NextResponse.json(
+-        { error: linkErr?.message || "Failed to resend verification email." },
++        { error: safeMsg(linkErr, "Failed to resend verification email.") },
+         { status: 400 }
+       );
+     }
+@@ -349,7 +337,7 @@ export async function POST(req) {
+           },
+         });
+         if (resendErr) {
+-          return NextResponse.json({ error: resendErr.message }, { status: 400 });
++          return NextResponse.json({ error: safeMsg(resendErr) }, { status: 400 });
+         }
+         verificationMailRes = { sent: true, provider: "supabase-auth-resend" };
+       } else if (isKeyError(signUpErr.message)) {
+@@ -363,7 +351,7 @@ export async function POST(req) {
+         usedAdminFallback = true;
+         verificationMailRes = fallback.mailRes;
+       } else {
+-        return NextResponse.json({ error: signUpErr.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(signUpErr) }, { status: 400 });
+       }
+     } else {
+       const fallback = await createUnconfirmedAuthUserAndSendLink(supabase, {
+diff --git a/app/api/sms-templates/route.js b/app/api/sms-templates/route.js
+index a195b63..9ca269d 100644
+--- a/app/api/sms-templates/route.js
++++ b/app/api/sms-templates/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { recordAdminActivity } from "@/lib/activityTracker";
+@@ -270,7 +271,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load SMS templates." },
++      { error: safeMsg(err, "Failed to load SMS templates.") },
+       { status: 500 }
+     );
+   }
+@@ -375,7 +376,7 @@ export async function POST(req) {
+ 
+     const { data, error } = await safeInsertTemplate(supabase, payload);
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const normalized = normalizeChannelTemplateRow(data, "sms");
+@@ -408,7 +409,7 @@ export async function POST(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to create SMS template." },
++      { error: safeMsg(err, "Failed to create SMS template.") },
+       { status: 500 }
+     );
+   }
+@@ -544,7 +545,7 @@ export async function PATCH(req) {
+ 
+     const { data, error } = await safeUpdateTemplate(supabase, id, updates);
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const normalized = normalizeChannelTemplateRow(data, "sms");
+@@ -577,7 +578,7 @@ export async function PATCH(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update SMS template." },
++      { error: safeMsg(err, "Failed to update SMS template.") },
+       { status: 500 }
+     );
+   }
+@@ -643,7 +644,7 @@ export async function DELETE(req) {
+       const delRes = await supabase.from(table).delete().eq("id", id);
+       if (delRes.error && !isMissingTableOrColumnError(delRes.error)) {
+         return NextResponse.json(
+-          { error: delRes.error.message },
++          { error: safeMsg(delRes.error) },
+           { status: 400 }
+         );
+       }
+@@ -684,7 +685,7 @@ export async function DELETE(req) {
+     return NextResponse.json({ ok: true, deleted_id: id });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to delete SMS template." },
++      { error: safeMsg(err, "Failed to delete SMS template.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/tenant/users/route.js b/app/api/tenant/users/route.js
+index 994db77..0bb7859 100644
+--- a/app/api/tenant/users/route.js
++++ b/app/api/tenant/users/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import {
+@@ -191,7 +192,7 @@ export async function GET(req) {
+         ]);
+ 
+       if (uErr)
+-        return NextResponse.json({ error: uErr.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(uErr) }, { status: 400 });
+ 
+       const list = (users || []).map((u) => ({
+         ...u,
+@@ -251,7 +252,7 @@ export async function GET(req) {
+         .order("starts_at", { ascending: false }),
+     ]);
+ 
+-    if (uErr) return NextResponse.json({ error: uErr.message }, { status: 400 });
++    if (uErr) return NextResponse.json({ error: safeMsg(uErr) }, { status: 400 });
+ 
+     const activeSeats = await computeActiveSeats(supabase, tenantId);
+     const list = (users || []).map((u) => ({
+@@ -485,7 +486,7 @@ export async function POST(req) {
+       });
+ 
+     if (authErr) {
+-      return NextResponse.json({ error: authErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(authErr) }, { status: 400 });
+     }
+ 
+     const profilePayload = {
+@@ -519,7 +520,7 @@ export async function POST(req) {
+ 
+     if (insErr) {
+       await supabase.auth.admin.deleteUser(authUser.user.id).catch(() => {});
+-      return NextResponse.json({ error: insErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
+     }
+ 
+     return NextResponse.json({ user: created }, { status: 201 });
+@@ -626,7 +627,7 @@ export async function PATCH(req) {
+         }
+       );
+       if (pwErr) {
+-        return NextResponse.json({ error: pwErr.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(pwErr) }, { status: 400 });
+       }
+     }
+ 
+@@ -640,7 +641,7 @@ export async function PATCH(req) {
+         .single();
+ 
+       if (updErr)
+-        return NextResponse.json({ error: updErr.message }, { status: 400 });
++        return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
+       return NextResponse.json({ user: updated });
+     }
+ 
+@@ -696,7 +697,7 @@ export async function PATCH(req) {
+           });
+         if (authEmailErr) {
+           return NextResponse.json(
+-            { error: authEmailErr.message },
++            { error: safeMsg(authEmailErr) },
+             { status: 400 }
+           );
+         }
+@@ -819,7 +820,7 @@ export async function PATCH(req) {
+       .single();
+ 
+     if (updErr)
+-      return NextResponse.json({ error: updErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(updErr) }, { status: 400 });
+ 
+     return NextResponse.json({ ok: true, user: updatedUser });
+   } catch (err) {
+@@ -907,7 +908,7 @@ export async function DELETE(req) {
+     }
+     const { error: delErr } = await delQuery;
+     if (delErr) {
+-      return NextResponse.json({ error: delErr.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(delErr) }, { status: 400 });
+     }
+     await supabase.auth.admin.deleteUser(profileRowId).catch(() => {});
+ 
+diff --git a/app/api/transactions/proof/route.js b/app/api/transactions/proof/route.js
+index 412dd62..4736955 100644
+--- a/app/api/transactions/proof/route.js
++++ b/app/api/transactions/proof/route.js
+@@ -1,5 +1,7 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
++import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -12,6 +14,15 @@ const ALLOWED_MIME_TYPES = new Set([
+ 
+ const MAX_FILE_BYTES = 8 * 1024 * 1024; // 8 MB
+ 
++// The file's first bytes tell what it really is. The browser-supplied type can be faked.
++function sniffMime(buf) {
++  if (buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) return "application/pdf"; // %PDF
++  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
++  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
++  if (buf.length >= 12 && buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") return "image/webp";
++  return "";
++}
++
+ export async function POST(req) {
+   try {
+     const supabase = getServiceSupabase();
+@@ -23,6 +34,8 @@ export async function POST(req) {
+       );
+     }
+ 
++    if (!(await rateLimit(supabase, `proof:${caller.profile.id}`, 20, 600))) return tooManyRequests(600);
++
+     const formData = await req.formData().catch(() => null);
+     const file = formData?.get("file");
+     const requestedTenantId = String(formData?.get("tenant_id") || "").trim();
+@@ -50,6 +63,14 @@ export async function POST(req) {
+       );
+     }
+ 
++    const realMime = sniffMime(buffer);
++    if (!realMime || realMime !== mimeType) {
++      return NextResponse.json(
++        { error: "This file is not a valid JPG, PNG, WEBP or PDF." },
++        { status: 400 }
++      );
++    }
++
+     const role = String(caller.profile.role || "").trim().toLowerCase();
+     const isGlobalBillingOrSuper =
+       role === "super_admin" ||
+@@ -80,7 +101,7 @@ export async function POST(req) {
+ 
+     if (uploadErr) {
+       return NextResponse.json(
+-        { error: uploadErr.message || "Failed to upload payment proof." },
++        { error: safeMsg(uploadErr, "Failed to upload payment proof.") },
+         { status: 400 }
+       );
+     }
+@@ -102,7 +123,7 @@ export async function POST(req) {
+     );
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to upload proof file." },
++      { error: safeMsg(err, "Failed to upload proof file.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/transactions/route.js b/app/api/transactions/route.js
+index 9d39885..d4e3f42 100644
+--- a/app/api/transactions/route.js
++++ b/app/api/transactions/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import { checkCoupon, couponLabel } from "@/lib/coupons";
+@@ -337,7 +338,7 @@ async function applySeatLicenseGrant(
+     .single();
+ 
+   if (tenantFetchErr || !tenant) {
+-    return { error: tenantFetchErr?.message || "Tenant not found for seat allocation." };
++    return { error: safeMsg(tenantFetchErr, "Tenant not found for seat allocation.") };
+   }
+ 
+   const currentMax = Number(tenant.max_licenses || 0);
+@@ -373,7 +374,7 @@ async function applySeatLicenseGrant(
+     }
+     periodErr = fallbackRes.error;
+   }
+-  if (periodErr) return { error: periodErr.message };
++  if (periodErr) return { error: safeMsg(periodErr) };
+ 
+   const tenantUpdatePayload = {
+     max_licenses: nextMax,
+@@ -390,7 +391,7 @@ async function applySeatLicenseGrant(
+     .select("*")
+     .single();
+ 
+-  if (tenantUpdErr) return { error: tenantUpdErr.message };
++  if (tenantUpdErr) return { error: safeMsg(tenantUpdErr) };
+ 
+   return {
+     tenant: updatedTenant,
+@@ -422,7 +423,7 @@ export async function GET(req) {
+     }
+ 
+     const { data, error } = await query;
+-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+ 
+     const rowsEnriched = await enrichTransactions(supabase, data || []);
+     const pendingCount = rowsEnriched.filter((t) => t.status === "pending").length;
+@@ -437,7 +438,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load transactions." },
++      { error: safeMsg(err, "Failed to load transactions.") },
+       { status: 500 }
+     );
+   }
+@@ -638,7 +639,7 @@ export async function POST(req) {
+       ({ data: createdTx, error: insErr } = await supabase.from("transactions").insert(withoutDate).select("*").single());
+     }
+ 
+-    if (insErr) return NextResponse.json({ error: insErr.message }, { status: 400 });
++    if (insErr) return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
+ 
+     if (coupon && createdTx) {
+       const undo = async (msg) => {
+@@ -676,7 +677,7 @@ export async function POST(req) {
+     return NextResponse.json({ ok: true, transaction: enrichedTx, quote }, { status: 201 });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to submit payment request." },
++      { error: safeMsg(err, "Failed to submit payment request.") },
+       { status: 500 }
+     );
+   }
+@@ -716,7 +717,7 @@ export async function PATCH(req) {
+       .single();
+ 
+     if (txErr || !tx) {
+-      return NextResponse.json({ error: txErr?.message || "Transaction not found." }, { status: 404 });
++      return NextResponse.json({ error: safeMsg(txErr, "Transaction not found.") }, { status: 404 });
+     }
+     if (tx.status === "paid") {
+       return NextResponse.json({ error: "Payment is already approved." }, { status: 409 });
+@@ -800,7 +801,7 @@ export async function PATCH(req) {
+         .select("*")
+         .maybeSingle();
+ 
+-      if (rejErr) return NextResponse.json({ error: rejErr.message }, { status: 400 });
++      if (rejErr) return NextResponse.json({ error: safeMsg(rejErr) }, { status: 400 });
+       if (!rejectedTx) {
+         return NextResponse.json({ error: "Transaction is no longer pending." }, { status: 409 });
+       }
+@@ -823,7 +824,7 @@ export async function PATCH(req) {
+       .select("*")
+       .maybeSingle();
+ 
+-    if (claimErr) return NextResponse.json({ error: claimErr.message }, { status: 400 });
++    if (claimErr) return NextResponse.json({ error: safeMsg(claimErr) }, { status: 400 });
+     if (claimedTx) claimedTxId = claimedTx.id;
+     if (!claimedTx) {
+       return NextResponse.json(
+@@ -904,7 +905,7 @@ export async function PATCH(req) {
+       ({ data: approvedTx, error: appErr } = await runApprove(withoutDate));
+     }
+ 
+-    if (appErr) return NextResponse.json({ error: appErr.message }, { status: 400 });
++    if (appErr) return NextResponse.json({ error: safeMsg(appErr) }, { status: 400 });
+ 
+     claimedTxId = null;
+     const [enrichedApproved] = await enrichTransactions(supabase, [approvedTx]);
+@@ -918,7 +919,7 @@ export async function PATCH(req) {
+       }
+     }
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update transaction status." },
++      { error: safeMsg(err, "Failed to update transaction status.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/api/whatsapp-templates/route.js b/app/api/whatsapp-templates/route.js
+index 70d6af8..ebed886 100644
+--- a/app/api/whatsapp-templates/route.js
++++ b/app/api/whatsapp-templates/route.js
+@@ -1,3 +1,4 @@
++import { safeMsg } from "@/lib/apiError";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { recordAdminActivity } from "@/lib/activityTracker";
+@@ -268,7 +269,7 @@ export async function GET(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to load WhatsApp templates." },
++      { error: safeMsg(err, "Failed to load WhatsApp templates.") },
+       { status: 500 }
+     );
+   }
+@@ -368,7 +369,7 @@ export async function POST(req) {
+ 
+     const { data, error } = await safeInsertTemplate(supabase, payload);
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const normalized = normalizeChannelTemplateRow(data, "whatsapp");
+@@ -401,7 +402,7 @@ export async function POST(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to create WhatsApp template." },
++      { error: safeMsg(err, "Failed to create WhatsApp template.") },
+       { status: 500 }
+     );
+   }
+@@ -527,7 +528,7 @@ export async function PATCH(req) {
+ 
+     const { data, error } = await safeUpdateTemplate(supabase, id, updates);
+     if (error) {
+-      return NextResponse.json({ error: error.message }, { status: 400 });
++      return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
+     }
+ 
+     const normalized = normalizeChannelTemplateRow(data, "whatsapp");
+@@ -561,7 +562,7 @@ export async function PATCH(req) {
+     });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to update WhatsApp template." },
++      { error: safeMsg(err, "Failed to update WhatsApp template.") },
+       { status: 500 }
+     );
+   }
+@@ -627,7 +628,7 @@ export async function DELETE(req) {
+       const delRes = await supabase.from(table).delete().eq("id", id);
+       if (delRes.error && !isMissingTableOrColumnError(delRes.error)) {
+         return NextResponse.json(
+-          { error: delRes.error.message },
++          { error: safeMsg(delRes.error) },
+           { status: 400 }
+         );
+       }
+@@ -668,7 +669,7 @@ export async function DELETE(req) {
+     return NextResponse.json({ ok: true, deleted_id: id });
+   } catch (err) {
+     return NextResponse.json(
+-      { error: err?.message || "Failed to delete WhatsApp template." },
++      { error: safeMsg(err, "Failed to delete WhatsApp template.") },
+       { status: 500 }
+     );
+   }
+diff --git a/app/embed/chat/page.js b/app/embed/chat/page.js
+index 0b352db..9f42905 100644
+--- a/app/embed/chat/page.js
++++ b/app/embed/chat/page.js
+@@ -3,8 +3,10 @@ import Script from "next/script";
+ export const metadata = { title: "Chat", robots: { index: false, follow: false } };
+ 
+ // Full-page chat for an <iframe>: /embed/chat?key=YOUR_PUBLIC_KEY
+-export default function EmbedChat({ searchParams }) {
+-  const key = String(searchParams?.key || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 80);
++// searchParams is awaited so this keeps working on Next.js 15 and 16 (where it is asynchronous).
++export default async function EmbedChat({ searchParams }) {
++  const sp = await searchParams;
++  const key = String(sp?.key || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 80);
+   if (!key) return <p style={{ padding: 16, fontFamily: "sans-serif" }}>Chat is not available.</p>;
+   return <Script src="/calllead-chat.js" data-key={key} data-embedded="1" strategy="afterInteractive" />;
+ }
+diff --git a/lib/apiError.js b/lib/apiError.js
+new file mode 100644
+index 0000000..ce6071d
+--- /dev/null
++++ b/lib/apiError.js
+@@ -0,0 +1,39 @@
++// Keeps database and server internals out of API responses.
++//
++//   return NextResponse.json({ error: safeMsg(error) }, { status: 500 });
++//
++// Messages written for people ("Phone number is required", "User already registered") pass through unchanged.
++// Anything that looks like a database / driver / network error is logged on the server and replaced with a
++// short generic message, so table names, column names, SQL and hints never reach the browser.
++const GENERIC = "Something went wrong. Please try again.";
++
++const DB_LOOKING =
++  /relation "|column "|schema cache|could not find the|violates|syntax error|invalid input syntax|permission denied|row-level security|row level security|jwt|pgrst|postgres|sqlstate|fetch failed|econn|etimedout|enotfound|socket hang up|supabase|function .* does not exist|operator does not exist|undefined|cannot read prop|is not a function|stack|at .*\(.*:\d+:\d+\)/i;
++
++export function safeMsg(err, fallback = GENERIC) {
++  const raw = typeof err === "string" ? err : String(err?.message || "");
++  const code = String(err?.code || "");
++  const looksInternal =
++    !raw ||
++    DB_LOOKING.test(raw) ||
++    /^PGRST/i.test(code) ||
++    /^[0-9A-Z]{5}$/.test(code) ||
++    Boolean(err?.details) ||
++    Boolean(err?.hint) ||
++    raw.length > 300;
++
++  if (!looksInternal) return raw;
++
++  // Full detail stays on the server.
++  console.error("[api-error]", raw.slice(0, 500), code ? `code=${code}` : "");
++  if (/duplicate key|unique constraint|already exists/i.test(raw) || code === "23505") {
++    return "This record already exists.";
++  }
++  if (/foreign key|violates/i.test(raw) || code === "23503") {
++    return "This record is linked to other data and cannot be changed this way.";
++  }
++  if (/row-level security|permission denied/i.test(raw) || code === "42501") {
++    return "You are not allowed to do this.";
++  }
++  return fallback;
++}
+diff --git a/lib/chatPublic.server.js b/lib/chatPublic.server.js
+index 6703ba6..2fe647b 100644
+--- a/lib/chatPublic.server.js
++++ b/lib/chatPublic.server.js
+@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
+ import crypto from "crypto";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { SITE } from "@/lib/siteConfig";
++import { rateLimit, clientIp, memoryLimit } from "@/lib/rateLimit";
++
++// Same names as before, so chat routes keep importing them from here.
++export { rateLimit, clientIp };
+ 
+ // Shared by the public (visitor-facing) chat routes: tenant lookup by public key,
+ // website allow-list, CORS and rate limiting. Visitors never touch the database directly.
+@@ -72,48 +76,6 @@ export function reply(req, body, status = 200) {
+   });
+ }
+ 
+-export function clientIp(req) {
+-  const xf = String(req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+-  return xf || req.headers.get("x-real-ip") || "unknown";
+-}
+-
+-const memory = new Map();
+-function memoryLimit(key, max, windowSec) {
+-  const now = Date.now();
+-  const arr = (memory.get(key) || []).filter((t) => now - t < windowSec * 1000);
+-  if (arr.length >= max) {
+-    memory.set(key, arr);
+-    return false;
+-  }
+-  arr.push(now);
+-  memory.set(key, arr);
+-  if (memory.size > 5000) memory.clear();
+-  return true;
+-}
+-
+-/** Returns true when the request is allowed. Counts in the database; falls back to memory if the table is missing. */
+-export async function rateLimit(supabase, rawKey, max, windowSec) {
+-  const key = crypto.createHash("sha256").update(String(rawKey)).digest("hex").slice(0, 32);
+-  try {
+-    const since = new Date(Date.now() - windowSec * 1000).toISOString();
+-    const { count, error } = await supabase
+-      .from("chat_rate_events")
+-      .select("id", { count: "exact", head: true })
+-      .eq("rate_key", key)
+-      .gte("created_at", since);
+-    if (error) throw error;
+-    if ((count || 0) >= max) return false;
+-    const ins = await supabase.from("chat_rate_events").insert({ rate_key: key });
+-    if (ins.error) throw ins.error;
+-    if (Math.random() < 0.02) {
+-      await supabase.from("chat_rate_events").delete().lt("created_at", new Date(Date.now() - 86400000).toISOString());
+-    }
+-    return true;
+-  } catch {
+-    return memoryLimit(key, max, windowSec);
+-  }
+-}
+-
+ /** Validates the public key, that chat is on, and that the calling website is allowed. */
+ export async function publicContext(req, rawKey) {
+   const key = cleanKey(rawKey);
+diff --git a/lib/rateLimit.js b/lib/rateLimit.js
+new file mode 100644
+index 0000000..93d139e
+--- /dev/null
++++ b/lib/rateLimit.js
+@@ -0,0 +1,63 @@
++// Shared rate limiter. Counts in the database table chat_rate_events (so it works across serverless
++// instances) and falls back to per-instance memory if the table is missing or the database is unreachable.
++//
++//   if (!(await rateLimit(supabase, `signup:${clientIp(req)}`, 20, 600))) return tooManyRequests();
++import crypto from "crypto";
++import { NextResponse } from "next/server";
++import { securityEvent } from "@/lib/securityLog";
++
++export function clientIp(req) {
++  const xf = String(req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
++  return xf || req.headers.get("x-real-ip") || "unknown";
++}
++
++const memory = new Map();
++/** Memory-only limiter (per server instance). Used directly for very frequent calls such as typeahead. */
++export function memoryLimit(key, max, windowSec) {
++  const now = Date.now();
++  const arr = (memory.get(key) || []).filter((t) => now - t < windowSec * 1000);
++  if (arr.length >= max) {
++    memory.set(key, arr);
++    return false;
++  }
++  arr.push(now);
++  memory.set(key, arr);
++  if (memory.size > 5000) memory.clear();
++  return true;
++}
++
++/** Returns true when the request is allowed. */
++export async function rateLimit(supabase, rawKey, max, windowSec) {
++  const key = crypto.createHash("sha256").update(String(rawKey)).digest("hex").slice(0, 32);
++  let allowed;
++  try {
++    const since = new Date(Date.now() - windowSec * 1000).toISOString();
++    const { count, error } = await supabase
++      .from("chat_rate_events")
++      .select("id", { count: "exact", head: true })
++      .eq("rate_key", key)
++      .gte("created_at", since);
++    if (error) throw error;
++    if ((count || 0) >= max) {
++      allowed = false;
++    } else {
++      const ins = await supabase.from("chat_rate_events").insert({ rate_key: key });
++      if (ins.error) throw ins.error;
++      if (Math.random() < 0.02) {
++        await supabase.from("chat_rate_events").delete().lt("created_at", new Date(Date.now() - 86400000).toISOString());
++      }
++      allowed = true;
++    }
++  } catch {
++    allowed = memoryLimit(key, max, windowSec);
++  }
++  if (!allowed) securityEvent("rate_limited", { key: key.slice(0, 8), max, windowSec });
++  return allowed;
++}
++
++export function tooManyRequests(retryAfterSec = 60) {
++  return NextResponse.json(
++    { error: "Too many requests. Please wait a little and try again." },
++    { status: 429, headers: { "Retry-After": String(retryAfterSec) } }
++  );
++}
+diff --git a/lib/securityLog.js b/lib/securityLog.js
+new file mode 100644
+index 0000000..2baa277
+--- /dev/null
++++ b/lib/securityLog.js
+@@ -0,0 +1,9 @@
++// One-line JSON security events for the Vercel / server logs ("log suspicious activity").
++// Safe on the Edge runtime (no Node imports). Never pass passwords, tokens or full request bodies in here.
++export function securityEvent(type, details = {}) {
++  try {
++    console.warn(JSON.stringify({ security: true, type, at: new Date().toISOString(), ...details }));
++  } catch {
++    /* logging must never break a request */
++  }
++}
+diff --git a/lib/supabaseClient.js b/lib/supabaseClient.js
+index bb32cfb..8cde42e 100644
+--- a/lib/supabaseClient.js
++++ b/lib/supabaseClient.js
+@@ -1,17 +1,12 @@
+ import { createClient } from "@supabase/supabase-js";
++import { supabaseConfig } from "@/lib/supabaseConfig";
+ 
+-const DEFAULT_SUPABASE_URL = "https://yabrgtrerjyzahmswbzw.supabase.co";
+-const DEFAULT_PUBLISHABLE_KEY = "sb_publishable_E83KxLfg2p3U9HIGZe5qRg_kgKEyQ2J";
++// URL and publishable key come from NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
++// (set in Vercel and .env.local). They are inlined at build time: redeploy after changing them.
++if (!supabaseConfig.url || !supabaseConfig.publishableKey) {
++  throw new Error(
++    "Supabase is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, then rebuild."
++  );
++}
+ 
+-const supabaseUrl =
+-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+-  process.env.SUPABASE_URL ||
+-  DEFAULT_SUPABASE_URL;
+-
+-const supabaseKey =
+-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+-  process.env.SUPABASE_PUBLISHABLE_KEY ||
+-  DEFAULT_PUBLISHABLE_KEY;
+-
+-export const supabase = createClient(supabaseUrl, supabaseKey);
++export const supabase = createClient(supabaseConfig.url, supabaseConfig.publishableKey);
+diff --git a/lib/supabaseConfig.js b/lib/supabaseConfig.js
+index 73f6f5d..7ebadf9 100644
+--- a/lib/supabaseConfig.js
++++ b/lib/supabaseConfig.js
+@@ -1,23 +1,22 @@
+-const DEFAULT_SUPABASE_URL = "https://yabrgtrerjyzahmswbzw.supabase.co";
+-const DEFAULT_PUBLISHABLE_KEY = "sb_publishable_E83KxLfg2p3U9HIGZe5qRg_kgKEyQ2J";
+-const DEFAULT_JWKS_URL = "https://yabrgtrerjyzahmswbzw.supabase.co/auth/v1/.well-known/jwks.json";
++// Supabase settings come ONLY from environment variables (set them in Vercel > Settings > Environment
++// Variables, and in .env.local for local work). Nothing project-specific is hard-coded in the source.
++//   NEXT_PUBLIC_SUPABASE_URL                 https://<project>.supabase.co
++//   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY     publishable (anon) key - safe for the browser
++//   SUPABASE_SECRET_KEY                      secret / service-role key - SERVER ONLY, never NEXT_PUBLIC_
++// NEXT_PUBLIC_* values are inlined at build time, so redeploy after changing them.
++const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "";
++const publishableKey =
++  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
++  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
++  process.env.SUPABASE_PUBLISHABLE_KEY ||
++  "";
+ 
+ export const supabaseConfig = {
+-  url:
+-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+-    process.env.SUPABASE_URL ||
+-    DEFAULT_SUPABASE_URL,
+-  publishableKey:
+-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+-    process.env.SUPABASE_PUBLISHABLE_KEY ||
+-    DEFAULT_PUBLISHABLE_KEY,
++  url,
++  publishableKey,
+   jwksUrl:
+     process.env.NEXT_PUBLIC_SUPABASE_JWKS_URL ||
+     process.env.SUPABASE_JWKS_URL ||
+-    DEFAULT_JWKS_URL,
+-  secretKey:
+-    process.env.SUPABASE_SECRET_KEY ||
+-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+-    "",
++    (url ? `${url.replace(/\/$/, "")}/auth/v1/.well-known/jwks.json` : ""),
++  secretKey: process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "",
+ };
+diff --git a/lib/supabaseServer.js b/lib/supabaseServer.js
+index 4bddcb8..3b860c0 100644
+--- a/lib/supabaseServer.js
++++ b/lib/supabaseServer.js
+@@ -2,8 +2,6 @@ import crypto from "crypto";
+ import { createClient } from "@supabase/supabase-js";
+ import { supabaseConfig } from "./supabaseConfig";
+ 
+-const DEFAULT_SUPABASE_URL = "https://yabrgtrerjyzahmswbzw.supabase.co";
+-
+ // Cache resolved caller auth per incoming Request object so multiple helpers
+ // during the same request never repeat auth.getUser + profiles lookups.
+ const requestCallerCache = new WeakMap();
+@@ -31,7 +29,7 @@ export function getServiceSupabase() {
+     process.env.SUPABASE_URL ||
+     process.env.NEXT_PUBLIC_SUPABASE_URL ||
+     supabaseConfig?.url ||
+-    DEFAULT_SUPABASE_URL;
++    "";
+ 
+   const secretKey =
+     process.env.SUPABASE_SECRET_KEY ||
+@@ -41,7 +39,7 @@ export function getServiceSupabase() {
+ 
+   if (!url || !secretKey) {
+     throw new Error(
+-      "Missing SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY in server environment"
++      "Missing SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) or SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY in server environment"
+     );
+   }
+ 
+@@ -73,10 +71,7 @@ export function extractBearerToken(req) {
+ async function lookupCaller(client, token) {
+   const { data: userData, error: userErr } = await client.auth.getUser(token);
+   if (userErr || !userData?.user) {
+-    return {
+-      error: userErr?.message || "Invalid or expired session",
+-      status: 401,
+-    };
++    return { error: "Invalid or expired session", status: 401 };
+   }
+ 
+   const { data: profile, error: profErr } = await client
+@@ -86,15 +81,16 @@ async function lookupCaller(client, token) {
+     .maybeSingle();
+ 
+   if (profErr) {
+-    return { error: `Profile query error: ${profErr.message}`, status: 403 };
++    console.error("[auth] profile lookup failed:", profErr.message);
++    return { error: "Could not verify your account. Please sign in again.", status: 403 };
+   }
+ 
+   if (!profile) {
+-    return { error: `No profile row for user ${userData.user.id}`, status: 403 };
++    return { error: "Account not found.", status: 403 };
+   }
+ 
+   if (profile.is_active === false) {
+-    return { error: "Profile is inactive (is_active is false)", status: 403 };
++    return { error: "Your account is inactive. Please contact your administrator.", status: 403 };
+   }
+ 
+   return { user: userData.user, profile, status: 200 };
+diff --git a/middleware.js b/middleware.js
+new file mode 100644
+index 0000000..2f9f120
+--- /dev/null
++++ b/middleware.js
+@@ -0,0 +1,85 @@
++// Runs before every request (Edge runtime). Keep it small and dependency-free.
++//  1. HTTPS only in production.
++//  2. Hidden files (/.env, /.git ...) are never served.
++//  3. CSRF defence in depth: a browser that sends an Origin header with a state-changing API call
++//     must be calling from our own site. (The app uses Authorization headers, not cookies, so classic CSRF
++//     does not apply - this guards against future cookie use.) Server-to-server and Android calls send no Origin.
++//  4. Request-size ceiling, so nobody can push huge bodies at the API.
++// Next.js 16 renames this file to proxy.js (same code): npx @next/codemod@canary middleware-to-proxy .
++import { NextResponse } from "next/server";
++import { securityEvent } from "@/lib/securityLog";
++
++const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
++
++// Calls that other websites / servers legitimately make. They do their own checks inside the route
++// (allowed-domain list for chat, shared secrets for webhooks and ingest, Bearer secret for cron).
++const CROSS_ORIGIN_OK = [
++  /^\/api\/chat\/public\//,
++  /^\/api\/webhook$/,
++  /^\/api\/calls\/webhook$/,
++  /^\/api\/cron\//,
++  /^\/api\/campaigns\/[^/]+\/ingest$/,
++];
++
++const MB = 1024 * 1024;
++const MAX_BODY_DEFAULT = 12 * MB; // payment proof is 8 MB; bulk lead import is JSON
++const SMALL_BODY_ROUTES = [/^\/api\/signup$/, /^\/api\/chat\/public\//, /^\/api\/coupons\/validate$/, /^\/api\/auth\//];
++const MAX_BODY_SMALL = 64 * 1024;
++
++function json(status, error) {
++  return NextResponse.json({ error }, { status });
++}
++
++export function middleware(req) {
++  const { pathname } = req.nextUrl;
++  const isProd = process.env.NODE_ENV === "production";
++
++  // 1. HTTPS
++  const proto = req.headers.get("x-forwarded-proto");
++  const host = req.headers.get("host") || "";
++  if (isProd && proto === "http" && !/^(localhost|127\.0\.0\.1)/.test(host)) {
++    const url = req.nextUrl.clone();
++    url.protocol = "https:";
++    return NextResponse.redirect(url, 308);
++  }
++
++  // 2. Hidden files and folders (allow /.well-known/)
++  if (/(^|\/)\.(?!well-known(\/|$))/.test(pathname)) {
++    return new NextResponse("Not found", { status: 404 });
++  }
++
++  if (pathname.startsWith("/api/")) {
++    // 3. Cross-site browser calls
++    const origin = req.headers.get("origin");
++    if (origin && UNSAFE_METHODS.has(req.method) && !CROSS_ORIGIN_OK.some((re) => re.test(pathname))) {
++      let originHost = "";
++      try {
++        originHost = new URL(origin).host;
++      } catch {
++        /* bad Origin header: treated as foreign */
++      }
++      const ownHost = req.headers.get("x-forwarded-host") || host;
++      if (!originHost || originHost !== ownHost) {
++        securityEvent("cross_site_api_call_blocked", { path: pathname, method: req.method, origin: String(origin).slice(0, 120) });
++        return json(403, "Request blocked.");
++      }
++    }
++
++    // 4. Body size (only when the browser/client declares it; chunked bodies are limited by the platform)
++    if (UNSAFE_METHODS.has(req.method)) {
++      const len = Number(req.headers.get("content-length") || 0);
++      const limit = SMALL_BODY_ROUTES.some((re) => re.test(pathname)) ? MAX_BODY_SMALL : MAX_BODY_DEFAULT;
++      if (len > limit) {
++        securityEvent("oversized_request_blocked", { path: pathname, bytes: len });
++        return json(413, "Request is too large.");
++      }
++    }
++  }
++
++  return NextResponse.next();
++}
++
++export const config = {
++  // everything except Next.js internals and static files with an extension
++  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
++};
+diff --git a/next.config.js b/next.config.js
+index 669774c..c5dc66e 100644
+--- a/next.config.js
++++ b/next.config.js
+@@ -1,12 +1,93 @@
+ /** @type {import('next').NextConfig} */
++
++const isProd = process.env.NODE_ENV === "production";
++
++// Optional: ANALYZE=true npm run build   (dev dependency; skipped if not installed)
++let withBundleAnalyzer = (config) => config;
++try {
++  withBundleAnalyzer = require("@next/bundle-analyzer")({ enabled: process.env.ANALYZE === "true" });
++} catch {
++  /* not installed (e.g. production install without dev dependencies) */
++}
++
++// Content-Security-Policy.
++// - Supabase (REST, storage, realtime) is the only third-party host the BROWSER talks to.
++//   Brevo, FCM and Google OAuth are called from the server only, so they are not listed.
++// - 'unsafe-inline' scripts are still needed because Next.js injects inline bootstrap scripts
++//   and we do not use per-request nonces yet. Everything else is locked down.
++// - 'unsafe-eval' and unpkg.com are allowed in development only (React refresh, react-scan).
++function buildCsp({ frameAncestors }) {
++  const supabase = "https://*.supabase.co";
++  const supabaseWs = "wss://*.supabase.co";
++  const directives = {
++    "default-src": ["'self'"],
++    "script-src": ["'self'", "'unsafe-inline'", ...(isProd ? [] : ["'unsafe-eval'", "https://unpkg.com"])],
++    "style-src": ["'self'", "'unsafe-inline'"],
++    "img-src": ["'self'", "data:", "blob:", supabase],
++    "font-src": ["'self'", "data:"],
++    "media-src": ["'self'", "blob:", "data:", supabase],
++    "connect-src": ["'self'", supabase, supabaseWs, ...(isProd ? [] : ["ws:", "http://localhost:*"])],
++    "frame-src": ["'self'", "blob:", supabase],
++    "worker-src": ["'self'", "blob:"],
++    "manifest-src": ["'self'"],
++    "object-src": ["'none'"],
++    "base-uri": ["'self'"],
++    "form-action": ["'self'"],
++    "frame-ancestors": frameAncestors,
++  };
++  const parts = Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`);
++  if (isProd) parts.push("upgrade-insecure-requests");
++  return parts.join("; ");
++}
++
++// Headers every response gets.
++const baseSecurityHeaders = [
++  { key: "X-Content-Type-Options", value: "nosniff" },
++  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
++  { key: "X-DNS-Prefetch-Control", value: "off" },
++  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
++  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
++  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interrupt-cohort=()" },
++  // HTTPS only for 1 year. Browsers ignore this on plain http (localhost), so it is safe in dev.
++  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
++];
++
+ const nextConfig = {
+   reactStrictMode: true,
++  // Do not advertise the framework version.
++  poweredByHeader: false,
+   async redirects() {
+     // Phones with an older app build and pages that still link the old APK name keep working.
+     return [{ source: "/downloads/s2c-crm.apk", destination: "/downloads/calllead.apk", permanent: false }];
+   },
+   async headers() {
+     return [
++      {
++        // Everything except the embeddable chat page: only our own site may frame it.
++        source: "/((?!embed/).*)",
++        headers: [
++          ...baseSecurityHeaders,
++          { key: "X-Frame-Options", value: "SAMEORIGIN" },
++          { key: "Content-Security-Policy", value: buildCsp({ frameAncestors: ["'self'"] }) },
++        ],
++      },
++      {
++        // /embed/chat is meant to be placed in an <iframe> on customers' own websites,
++        // so it may be framed by any site. It has no login and only talks to the public chat API.
++        source: "/embed/:path*",
++        headers: [
++          ...baseSecurityHeaders,
++          { key: "Content-Security-Policy", value: buildCsp({ frameAncestors: ["*"] }) },
++        ],
++      },
++      {
++        // API answers can contain personal data: never let a browser or proxy cache them.
++        source: "/api/:path*",
++        headers: [
++          { key: "Cache-Control", value: "no-store, max-age=0" },
++          { key: "Pragma", value: "no-cache" },
++        ],
++      },
+       {
+         // Make browsers treat the file as an installable Android package.
+         source: "/downloads/calllead.apk",
+@@ -18,6 +99,7 @@ const nextConfig = {
+       },
+       {
+         // Chat widget: tenants load this script from their own websites.
++        // A public, read-only script: "*" is intended here (no cookies or credentials involved).
+         source: "/calllead-chat.js",
+         headers: [
+           { key: "Access-Control-Allow-Origin", value: "*" },
+@@ -40,4 +122,4 @@ const nextConfig = {
+   },
+ };
+ 
+-module.exports = nextConfig;
++module.exports = withBundleAnalyzer(nextConfig);
+diff --git a/supabase/migrations/20261224_01_security_lockdown.sql b/supabase/migrations/20261224_01_security_lockdown.sql
+new file mode 100644
+index 0000000..bacdb02
+--- /dev/null
++++ b/supabase/migrations/20261224_01_security_lockdown.sql
+@@ -0,0 +1,124 @@
++-- Security lockdown for the database. Run in Supabase > SQL Editor.
++--
++-- WHY: 13 tables had Row Level Security (RLS) switched OFF (transactions, tenant_kyc, license_periods,
++-- user_session_logs, campaign_members, communication_templates, call_fields, campaign_* ...).
++-- On Supabase, a table without RLS can be read and changed by ANYONE who has the public (publishable) key,
++-- which is in your website's code. This script closes that.
++--
++-- WHAT IT DOES (nothing here can change or delete a row of data):
++--   1. Switches RLS on for every table in schema public that does not have it yet.
++--   2. Removes direct table access for the browser roles (anon, authenticated) on the tables that only the
++--      server touches. The server uses the service-role key, which bypasses RLS and is not affected.
++--   3. Makes SECURITY DEFINER functions callable only by the server (the 3 helpers that your RLS policies use
++--      stay callable by signed-in users).
++--   4. Creates chat_rate_events if missing (the rate limiter in lib/rateLimit.js counts in it).
++--
++-- WHY IT IS SAFE: the only tables the browser reads directly are profiles, leads and incoming_call_events.
++-- They already have RLS + policies and are not touched below. Everything else goes through /api routes.
++--
++-- HOW TO RUN (same as the other migrations):
++--   1. Run as it is: do_apply = false. It only PRINTS what it would change (Messages tab).
++--   2. If the list looks right, change do_apply to true and run again. Safe to run more than once.
++--   3. Test: sign in, open Leads, make a test call (incoming call banner), open Billing and KYC, send a chat.
++--   ROLLBACK for one table:  alter table public.<t> disable row level security;
++--                            grant all on public.<t> to anon, authenticated;
++
++do $$
++declare
++  do_apply boolean := false;   -- <<< change to true for the real run
++  r record;
++  server_only text[] := array[
++    'call_fields','campaign_email_templates','campaign_forms','campaign_import_logs','campaign_members',
++    'campaign_rules','campaign_sms_templates','campaign_statuses','communication_templates',
++    'license_periods','tenant_kyc','transactions','user_session_logs'
++  ];
++  rls_helpers text[] := array['current_user_role','current_user_tenant_id','crm_auth_tenant_id'];
++  t text;
++begin
++  -- 4. rate limiter table (used by signup, coupons, uploads and the public chat)
++  if to_regclass('public.chat_rate_events') is null then
++    raise notice '[create] public.chat_rate_events';
++    if do_apply then
++      create table public.chat_rate_events (
++        id bigint generated by default as identity primary key,
++        rate_key text not null,
++        created_at timestamptz not null default now()
++      );
++      create index chat_rate_events_key_time on public.chat_rate_events (rate_key, created_at desc);
++    end if;
++  end if;
++
++  -- 1. RLS on for every public table that has it off
++  for r in
++    select c.relname
++    from pg_class c join pg_namespace n on n.oid = c.relnamespace
++    where n.nspname = 'public' and c.relkind in ('r','p') and not c.relrowsecurity
++    order by c.relname
++  loop
++    raise notice '[rls on] public.%', r.relname;
++    if do_apply then execute format('alter table public.%I enable row level security', r.relname); end if;
++  end loop;
++  -- tables created just above in this same run
++  if do_apply then
++    for r in
++      select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
++      where n.nspname = 'public' and c.relkind in ('r','p') and not c.relrowsecurity
++    loop
++      execute format('alter table public.%I enable row level security', r.relname);
++    end loop;
++  end if;
++
++  -- 2. no direct browser access to server-only tables
++  foreach t in array server_only loop
++    if to_regclass('public.' || t) is not null then
++      raise notice '[revoke anon/authenticated] public.%', t;
++      if do_apply then execute format('revoke all on table public.%I from anon, authenticated', t); end if;
++    end if;
++  end loop;
++  if to_regclass('public.chat_rate_events') is not null and do_apply then
++    execute 'revoke all on table public.chat_rate_events from anon, authenticated';
++  end if;
++
++  -- 3. SECURITY DEFINER functions: server only (service_role), except the RLS helper functions
++  for r in
++    select p.oid::regprocedure::text as sig, p.proname
++    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
++    where n.nspname = 'public' and p.prosecdef
++    order by p.proname
++  loop
++    if r.proname = any (rls_helpers) then
++      raise notice '[function: signed-in users + server] %', r.sig;
++      if do_apply then
++        execute format('revoke all on function %s from public, anon', r.sig);
++        execute format('grant execute on function %s to authenticated, service_role', r.sig);
++      end if;
++    else
++      raise notice '[function: server only] %', r.sig;
++      if do_apply then
++        execute format('revoke all on function %s from public, anon, authenticated', r.sig);
++        execute format('grant execute on function %s to service_role', r.sig);
++      end if;
++    end if;
++  end loop;
++
++  if not do_apply then
++    raise notice 'DRY RUN ONLY - nothing was changed. Set do_apply := true and run again to apply.';
++  end if;
++end $$;
++
++-- ---------------------------------------------------------------------------------------------
++-- CHECKS (run these after applying; the first two should return zero rows)
++--
++--   -- tables in public with RLS still off
++--   select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
++--   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
++--
++--   -- functions that the public key can still call
++--   select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
++--   where n.nspname = 'public' and p.prosecdef
++--     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
++--     and p.proname not in ('current_user_role','current_user_tenant_id','crm_auth_tenant_id');
++--
++--   -- real test of the old hole (run from your computer; should now answer [] or 401, not data):
++--   curl -s "https://<project>.supabase.co/rest/v1/tenant_kyc?select=*&limit=1" -H "apikey: <publishable key>"
++-- ---------------------------------------------------------------------------------------------

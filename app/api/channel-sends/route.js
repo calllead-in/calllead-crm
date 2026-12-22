@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 
@@ -29,10 +30,10 @@ export async function POST(req) {
       template_id: body.template_id ? String(body.template_id).slice(0, 80) : null,
       source: body.source ? String(body.source).slice(0, 40) : null,
     });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ ok: false, error: safeMsg(error) }, { status: 500 });
     return NextResponse.json({ ok: true });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e?.message || "Failed" }, { status: 500 });
+    return NextResponse.json({ ok: false, error: safeMsg(e, "Failed") }, { status: 500 });
   }
 }
 
@@ -63,7 +64,7 @@ export async function GET(req) {
     if (!FULL_VIEW.has(String(p.role || "").toLowerCase())) q = q.eq("user_id", p.id);
 
     const { data, error } = await q;
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ ok: false, error: safeMsg(error) }, { status: 500 });
 
     const totals = { sms: 0, whatsapp: 0, email: 0, total: 0 };
     const byUser = new Map();
@@ -77,6 +78,6 @@ export async function GET(req) {
     }
     return NextResponse.json({ ok: true, totals, by_user: Array.from(byUser.values()) });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e?.message || "Failed" }, { status: 500 });
+    return NextResponse.json({ ok: false, error: safeMsg(e, "Failed") }, { status: 500 });
   }
 }

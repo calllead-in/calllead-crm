@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
@@ -76,7 +77,7 @@ export async function PATCH(req) {
         .eq("id", targetTenantId);
 
       if (updErr) {
-        return NextResponse.json({ error: updErr.message }, { status: 500 });
+        return NextResponse.json({ error: safeMsg(updErr) }, { status: 500 });
       }
 
       await recordAdminActivity({
@@ -141,7 +142,7 @@ export async function PATCH(req) {
         .eq("id", targetUserId);
 
       if (uErr) {
-        return NextResponse.json({ error: uErr.message }, { status: 500 });
+        return NextResponse.json({ error: safeMsg(uErr) }, { status: 500 });
       }
 
       await recordAdminActivity({
@@ -168,7 +169,7 @@ export async function PATCH(req) {
     return NextResponse.json({ error: "Invalid scope." }, { status: 400 });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || "Failed to update inactivity setting." },
+      { error: safeMsg(err, "Failed to update inactivity setting.") },
       { status: 500 }
     );
   }

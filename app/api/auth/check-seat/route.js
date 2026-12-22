@@ -1,4 +1,5 @@
 
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { computeActiveSeats } from "@/app/api/admin/tenants/route";
@@ -47,6 +48,6 @@ export async function GET(req) {
 
     return NextResponse.json({ allowed: true, active_seats: activeSeats });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }

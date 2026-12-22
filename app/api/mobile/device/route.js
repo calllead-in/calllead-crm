@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { getServiceSupabase, getCallerProfile, extractBearerToken } from "@/lib/supabaseServer";
@@ -43,10 +44,10 @@ export async function POST(req) {
       })
       .select("id")
       .single();
-    if (error) return json({ error: error.message }, 400);
+    if (error) return json({ error: safeMsg(error) }, 400);
     return json({ ok: true, token, device_id: data.id });
   } catch (e) {
-    return json({ error: e?.message || "Could not link device." }, 500);
+    return json({ error: safeMsg(e, "Could not link device.") }, 500);
   }
 }
 
@@ -63,6 +64,6 @@ export async function DELETE(req) {
     forgetDeviceToken(token);
     return json({ ok: true });
   } catch (e) {
-    return json({ error: e?.message || "Could not unlink device." }, 500);
+    return json({ error: safeMsg(e, "Could not unlink device.") }, 500);
   }
 }

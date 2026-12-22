@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { loadExpiryOverview, sendLicenseReminder, REMINDER_ROLES } from "@/lib/licenseReminders";
@@ -47,7 +48,7 @@ export async function GET(req) {
     }
     return NextResponse.json(out);
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Server error") }, { status: 500 });
   }
 }
 
@@ -68,6 +69,6 @@ export async function POST(req) {
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status || 400 });
     return NextResponse.json(r);
   } catch (err) {
-    return NextResponse.json({ error: err?.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMsg(err, "Server error") }, { status: 500 });
   }
 }
