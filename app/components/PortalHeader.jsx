@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import HelpGuideModal from "@/app/components/HelpGuideModal";
@@ -112,21 +113,12 @@ export default function PortalHeader({
           <div className="cl-hdr-id">
             <span className="cl-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
             <div className="cl-hdr-meta">
-              <span
-                className="cl-role"
-                style={{
-                  "--role-bg": meta.bg,
-                  "--role-color": meta.color,
-                  "--role-border": meta.border,
-                }}
-              >
-                <span aria-hidden="true">{meta.icon}</span>
-                <span>{meta.label}</span>
+              <span className="cl-ib" role="img" title={meta.label} aria-label={meta.label} style={{ background: meta.bg, color: meta.color, borderColor: meta.border }}>
+                <HeaderIcon name="user" />
               </span>
               {mobileOnline && (
-                <span className="cl-mobile-pill" title="Your Android phone is signed in and ready to receive actions">
-                  <span className="cl-mobile-dot" aria-hidden="true" />
-                  Mobile Online
+                <span className="cl-ib cl-ib--on" role="img" title="Mobile online: your Android phone is signed in" aria-label="Mobile online">
+                  <HeaderIcon name="phone" />
                 </span>
               )}
               <ChatAvailability profile={profile} />
@@ -138,23 +130,21 @@ export default function PortalHeader({
           <div className="cl-hdr-actions">
             <button
               type="button"
-              className="cl-logout"
+              className="cl-ib" title="Help"
               onClick={() => setHelpOpen(true)}
               aria-label="Open Help Guide"
             >
-              <span aria-hidden="true">❓</span>
-              <span className="cl-logout-label">Help</span>
+              <HeaderIcon name="help" />
             </button>
 
             <button
               type="button"
-              className="cl-logout"
+              className="cl-ib" title={signingOut ? "Signing out..." : "Logout"}
               onClick={handleLogout}
               disabled={signingOut}
               aria-label="Logout"
             >
-              <span aria-hidden="true">🚪</span>
-              <span className="cl-logout-label">{signingOut ? "Signing out..." : "Logout"}</span>
+              <HeaderIcon name="logout" />
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -80,15 +81,13 @@ export default function ChatAvailability({ profile }) {
         type="button"
         onClick={toggle}
         disabled={busy}
-        title={on ? "You are receiving website chats. Click to stop." : "Click to start receiving website chats."}
-        style={{
-          display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 10px", borderRadius: 999, cursor: "pointer",
-          fontSize: 12, fontWeight: 600, border: `1px solid ${on ? "#86efac" : "#cbd5e1"}`,
-          background: on ? "#f0fdf4" : "#f8fafc", color: on ? "#166534" : "#475569",
-        }}
+        title={on ? "Chat on: you are receiving website chats. Click to stop." : "Chat off. Click to start receiving website chats."}
+        aria-label="Available for chat"
+        aria-pressed={on}
+        className={`cl-ib${on ? " cl-ib--on" : ""}`}
       >
-        <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: on ? "#16a34a" : "#94a3b8" }} />
-        {busy ? "Please wait…" : on ? `Chat: Available${st.open_chats ? ` (${st.open_chats}/${st.max_open_chats})` : ""}` : "Chat: Off"}
+        <HeaderIcon name={on ? "chatOn" : "chatOff"} />
+        {on && st.open_chats > 0 && <span className="cl-ib-badge">{st.open_chats}</span>}
       </button>
       {note && <span style={{ fontSize: 11, color: "#b91c1c" }}>{note}</span>}
     </span>

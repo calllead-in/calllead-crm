@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatApi, fetchChatEligible } from "@/lib/chatClient";
 
@@ -179,11 +180,6 @@ export default function ChatNotifier({ profile, activeTab, onOpen }) {
     } catch { /* ignore */ }
   }
 
-  const btn = {
-    display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 999, cursor: "pointer",
-    fontSize: 12, fontWeight: 600, border: "1px solid #cbd5e1", background: "#f8fafc", color: "#475569",
-  };
-
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
       <button
@@ -191,24 +187,23 @@ export default function ChatNotifier({ profile, activeTab, onOpen }) {
         onClick={() => onOpen?.()}
         title={overdue ? `${overdue} chat${overdue === 1 ? "" : "s"} overdue. Reply now or it moves to another agent.` : count ? `${count} chat${count === 1 ? "" : "s"} waiting for your reply` : "No chats waiting for a reply"}
         aria-label="Open chats"
-        style={{ ...btn, ...(overdue ? { borderColor: "#dc2626", background: "#dc2626", color: "#fff" } : count ? { borderColor: "#fca5a5", background: "#fef2f2", color: "#b91c1c" } : {}) }}
+        className={`cl-ib${overdue ? " cl-ib--late" : count ? " cl-ib--new" : ""}`}
       >
-        <span aria-hidden="true">🔔</span>
-        {count > 0 && <span>{count}</span>}
-        {overdue > 0 && <span>Reply now</span>}
+        <HeaderIcon name="bell" />
+        {count > 0 && <span className="cl-ib-badge">{count}</span>}
       </button>
       <button
         type="button"
         onClick={toggleSound}
         title={soundOn ? "Chat sound is on. Click to mute." : "Chat sound is muted. Click to turn on."}
         aria-label="Toggle chat sound"
-        style={btn}
+        className="cl-ib"
       >
-        <span aria-hidden="true">{soundOn ? "🔊" : "🔇"}</span>
+        <HeaderIcon name={soundOn ? "soundOn" : "soundOff"} />
       </button>
       {perm === "default" && (
-        <button type="button" onClick={askPermission} title="Get a desktop alert when this tab is in the background" style={btn}>
-          Enable alerts
+        <button type="button" onClick={askPermission} title="Get a desktop alert when this tab is in the background" className="cl-ib" aria-label="Enable alerts">
+          <HeaderIcon name="alerts" />
         </button>
       )}
     </span>

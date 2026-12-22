@@ -2472,3 +2472,13 @@ body:has(.cl-shell) {
 html.cl-app body { padding-bottom: 0; }
 html.cl-app :is(.pc-actions, .dl-actions, .cw-actions, .pe-actions, .pf-actions, .pb-bulk) { padding-bottom: 6px; }
 html.cl-app body:has(.pc-actions, .dl-actions, .cw-actions) .fux-float { bottom: 58px; }
+
+/* Header: one square size for every status and action button */
+.cl-ib { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #475569; cursor: pointer; }
+span.cl-ib { cursor: default; }
+.cl-ib:disabled { opacity: .5; }
+.cl-ib--on { background: #dcfce7; border-color: #22c55e; color: #166534; }
+.cl-ib--new { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.cl-ib--late { background: #dc2626; border-color: #dc2626; color: #fff; }
+.cl-ib-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #111827; color: #fff; font: 700 10px/16px sans-serif; text-align: center; }
+.cl-hdr-actions { display: flex; gap: 6px; }
