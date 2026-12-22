@@ -5,31 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import ProspectCallWorkspace from "./ProspectCallWorkspace";
 import ProspectEditForm from "./ProspectEditForm";
+import LeadFilterPanel, { FilterChips } from "@/app/components/filters/LeadFilterPanel";
+import { emptyFilters, buildOptions, resolve, addParams, matchLead, chipsFor } from "@/lib/leadFilters";
+import { DEFAULT_STATUSES } from "@/lib/dispositionConfig";
 import RecycleBinModal from "./RecycleBinModal";
 import { exportCampaignCsv, downloadLeadRowsCsv } from "@/lib/campaignCsv";
-import dynamic from "next/dynamic";
-
-const ProspectFilterDrawer = dynamic(() => import("./ProspectFilterDrawer"));
-
-const emptyFilters = {
-  search: "",
-  contact: "",
-  source: "",
-  project_id: "",
-  assignee: "all",
-  status: "all",
-  disposition: "all",
-  secondaryDisposition: "all",
-  dueDate: "",
-  createdFrom: "",
-  createdTo: "",
-  lastCalledFrom: "",
-  lastCalledTo: "",
-  onlyFreshCalls: false,
-  onlyFollowUps: false,
-  otherKey: "",
-  otherValue: "",
-};
 
 const ALLOCATABLE_ROLES = new Set([
   "agent",
@@ -63,7 +43,6 @@ const TRANSFER_TARGETS_BY_ROLE = {
   agent: [],
 };
 const CALLING_TRANSFER_ROLES = new Set(["supervisor", "team_leader", "agent"]);
-
 
 function getCustomFields(lead) {
   return lead?.custom_fields && typeof lead.custom_fields === "object"
@@ -168,18 +147,6 @@ function getStatusBadgeStyle(status) {
     color: "#334155",
     border: "1px solid #cbd5e1",
   };
-}
-
-function toStartOfDayMs(dateStr) {
-  if (!dateStr) return null;
-  const d = new Date(`${dateStr}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? null : d.getTime();
-}
-
-function toEndOfDayMs(dateStr) {
-  if (!dateStr) return null;
-  const d = new Date(`${dateStr}T23:59:59.999`);
-  return Number.isNaN(d.getTime()) ? null : d.getTime();
 }
 
 const MAX_BULK_ALL = 100000;
@@ -475,168 +442,33 @@ export default function ProspectBrowseSection({
     return list;
   }, [eligibleAssignees, teamUsers, normalizedRole, profile]);
 
-  const otherFieldOptions = useMemo(() => {
-    const base = [
-      { key: "serial_number", label: "Serial Number (serial_number)" },
-      { key: "amount", label: "Amount (amount)" },
-      { key: "remark", label: "Remark (remark)" },
-      { key: "city", label: "City (city)" },
-    ];
-    const seen = new Set(base.map((b) => b.key));
-    for (const cf of effectiveCallFields || []) {
-      if (cf?.field_key && !seen.has(cf.field_key)) {
-        seen.add(cf.field_key);
-        base.push({
-          key: cf.field_key,
-          label: `${cf.label || cf.field_key} (${cf.field_key})`,
-        });
-      }
-    }
-    return base;
-  }, [effectiveCallFields]);
+  const [statusesBy, setStatusesBy] = useState({});
+  const campaignKey = (activeProjects || []).map((x) => x?.id).filter(Boolean).join(",");
+  useEffect(() => {
+    if (!session?.access_token || !campaignKey) return undefined;
+    let off = false;
+    Promise.all(campaignKey.split(",").map(async (id) => {
+      const res = await safeJsonFetch(`/api/campaign-statuses?project_id=${encodeURIComponent(id)}`, {
+        cache: "no-store", headers: { Authorization: `Bearer ${session.access_token}` },
+      }).catch(() => null);
+      const list = res?.data?.statuses;
+      return [id, list?.length ? list : DEFAULT_STATUSES];
+    })).then((rows) => { if (!off) setStatusesBy(Object.fromEntries(rows)); });
+    return () => { off = true; };
+  }, [campaignKey, session?.access_token]);
 
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (appliedFilters.search.trim()) count += 1;
-    if (appliedFilters.contact.trim()) count += 1;
-    if (appliedFilters.source.trim()) count += 1;
-    if (appliedFilters.project_id) count += 1;
-    if (appliedFilters.assignee !== "all") count += 1;
-    if (appliedFilters.status !== "all") count += 1;
-    if (appliedFilters.disposition !== "all") count += 1;
-    if (appliedFilters.secondaryDisposition !== "all") count += 1;
-    if (appliedFilters.dueDate) count += 1;
-    if (appliedFilters.createdFrom || appliedFilters.createdTo) count += 1;
-    if (appliedFilters.lastCalledFrom || appliedFilters.lastCalledTo) count += 1;
-    if (appliedFilters.onlyFreshCalls) count += 1;
-    if (appliedFilters.onlyFollowUps) count += 1;
-    if (appliedFilters.otherKey && appliedFilters.otherValue.trim()) count += 1;
-    return count;
-  }, [appliedFilters]);
-
-  const clientFilteredLeads = useMemo(() => {
-    const searchNeedle = appliedFilters.search.trim().toLowerCase();
-    const contactNeedle = appliedFilters.contact.trim().toLowerCase();
-    const sourceNeedle = appliedFilters.source.trim().toLowerCase();
-    const otherNeedle =
-      appliedFilters.otherKey && appliedFilters.otherValue.trim()
-        ? appliedFilters.otherValue.trim().toLowerCase()
-        : "";
-    const createdStart = toStartOfDayMs(appliedFilters.createdFrom);
-    const createdEnd = toEndOfDayMs(appliedFilters.createdTo);
-    const calledStart = toStartOfDayMs(appliedFilters.lastCalledFrom);
-    const calledEnd = toEndOfDayMs(appliedFilters.lastCalledTo);
-    const dueDateFilter = appliedFilters.dueDate || "";
-
-    return (leads || []).filter((lead) => {
-      if (!lead || lead.is_deleted) return false;
-      if (isAgent && profile?.id && lead.assigned_to !== profile.id) {
-        return false;
-      }
-      if (
-        appliedFilters.project_id &&
-        lead.project_id !== appliedFilters.project_id
-      ) {
-        return false;
-      }
-      if (searchNeedle) {
-        const nameMatch = String(lead.name || "")
-          .toLowerCase()
-          .includes(searchNeedle);
-        const phoneMatch = String(lead.phone || "")
-          .toLowerCase()
-          .includes(searchNeedle);
-        const emailMatch = String(lead.email || "")
-          .toLowerCase()
-          .includes(searchNeedle);
-        const serialMatch = String(getLeadFieldValue(lead, "serial_number"))
-          .toLowerCase()
-          .includes(searchNeedle);
-        if (!nameMatch && !phoneMatch && !emailMatch && !serialMatch) return false;
-      }
-      if (contactNeedle) {
-        const hit =
-          String(lead.phone || "").toLowerCase().includes(contactNeedle) ||
-          String(lead.email || "").toLowerCase().includes(contactNeedle);
-        if (!hit) return false;
-      }
-      if (sourceNeedle) {
-        if (!String(lead.source || "").toLowerCase().includes(sourceNeedle))
-          return false;
-      }
-      if (appliedFilters.assignee !== "all") {
-        if (appliedFilters.assignee === "__unassigned__" && lead.assigned_to) {
-          return false;
-        }
-        if (
-          appliedFilters.assignee !== "__unassigned__" &&
-          lead.assigned_to !== appliedFilters.assignee
-        ) {
-          return false;
-        }
-      }
-      const st = String(lead.status || "new").toLowerCase();
-      if (
-        appliedFilters.status !== "all" &&
-        (lead.status || "new") !== appliedFilters.status
-      ) {
-        return false;
-      }
-      if (appliedFilters.disposition !== "all") {
-        if (appliedFilters.disposition === "__none__" && lead.disposition) {
-          return false;
-        }
-        if (
-          appliedFilters.disposition !== "__none__" &&
-          (lead.disposition || "") !== appliedFilters.disposition
-        ) {
-          return false;
-        }
-      }
-      const secDispVal = String(getSecondaryDisposition(lead) || "");
-      if (appliedFilters.secondaryDisposition !== "all") {
-        if (appliedFilters.secondaryDisposition === "__none__" && secDispVal) {
-          return false;
-        }
-        if (
-          appliedFilters.secondaryDisposition !== "__none__" &&
-          secDispVal !== appliedFilters.secondaryDisposition
-        ) {
-          return false;
-        }
-      }
-      if (dueDateFilter) {
-        if (!lead.follow_up_at) return false;
-        const fuDate = new Date(lead.follow_up_at).toISOString().slice(0, 10);
-        if (fuDate !== dueDateFilter) return false;
-      }
-      if (createdStart !== null || createdEnd !== null) {
-        const cMs = lead.created_at ? new Date(lead.created_at).getTime() : NaN;
-        if (Number.isNaN(cMs)) return false;
-        if (createdStart !== null && cMs < createdStart) return false;
-        if (createdEnd !== null && cMs > createdEnd) return false;
-      }
-      if (calledStart !== null || calledEnd !== null) {
-        const lcMs = lead.last_called_at
-          ? new Date(lead.last_called_at).getTime()
-          : NaN;
-        if (Number.isNaN(lcMs)) return false;
-        if (calledStart !== null && lcMs < calledStart) return false;
-        if (calledEnd !== null && lcMs > calledEnd) return false;
-      }
-      const hasFollowUp = Boolean(lead.follow_up_at);
-      const wasCalled = Boolean(lead.last_called_at) || st !== "new";
-      if (appliedFilters.onlyFreshCalls && (hasFollowUp || wasCalled)) return false;
-      if (appliedFilters.onlyFollowUps && !hasFollowUp && st !== "follow_up") {
-        return false;
-      }
-      if (otherNeedle) {
-        const val = getLeadFieldValue(lead, appliedFilters.otherKey);
-        if (!String(val).toLowerCase().includes(otherNeedle)) return false;
-      }
-      return true;
-    });
-  }, [leads, appliedFilters, isAgent, profile?.id]);
+  const filterData = {
+    campaigns: (activeProjects || []).filter((c) => c?.id),
+    dispositions: effectiveDispositions,
+    callFields: effectiveCallFields,
+    statusesBy,
+  };
+  const appliedOptions = buildOptions({ ...filterData, filters: appliedFilters });
+  const resolved = resolve(appliedFilters, appliedOptions);
+  const chips = chipsFor(appliedFilters, appliedOptions, filterData.campaigns, allocationUsers);
+  const activeFilterCount = chips.length;
+  const clientFilteredLeads = (leads || []).filter((lead) =>
+    (!isAgent || lead.assigned_to === profile?.id) && matchLead(lead, appliedFilters, resolved));
 
   // Rows come from the server one page at a time (fast even with lakhs of prospects).
   // If that call ever fails we fall back to the old in-browser filtering.
@@ -664,29 +496,10 @@ export default function ProspectBrowseSection({
     p.set("paged", "1");
     if (isSuperAdmin && selectedTenantScope) p.set("tenant_id", String(selectedTenantScope));
     const projs = (activeProjects || []).map((x) => x?.id).filter(Boolean);
-    if (f.project_id) p.set("project_id", String(f.project_id));
-    else if (projs.length === 1) p.set("project_id", String(projs[0]));
-    else if (projs.length > 1) p.set("project_ids", projs.slice(0, 200).join(","));
-    if (f.search.trim()) p.set("q", f.search.trim());
-    if (f.contact.trim()) p.set("contact", f.contact.trim());
-    if (f.source.trim()) p.set("source", f.source.trim());
-    if (f.assignee !== "all") p.set("assignee", f.assignee);
-    if (f.status !== "all") p.set("st", f.status);
-    if (f.disposition !== "all") p.set("disp", f.disposition);
-    if (f.secondaryDisposition !== "all") p.set("disp2", f.secondaryDisposition);
-    if (f.dueDate) p.set("due", f.dueDate);
-    const cs = toStartOfDayMs(f.createdFrom), ce = toEndOfDayMs(f.createdTo);
-    const ls = toStartOfDayMs(f.lastCalledFrom), le = toEndOfDayMs(f.lastCalledTo);
-    if (cs !== null) p.set("created_from", new Date(cs).toISOString());
-    if (ce !== null) p.set("created_to", new Date(ce).toISOString());
-    if (ls !== null) p.set("called_from", new Date(ls).toISOString());
-    if (le !== null) p.set("called_to", new Date(le).toISOString());
-    if (f.onlyFreshCalls) p.set("fresh", "1");
-    if (f.onlyFollowUps) p.set("fu", "1");
-    if (f.otherKey && f.otherValue.trim()) {
-      p.set("ok", f.otherKey);
-      p.set("ov", f.otherValue.trim());
-    }
+    const picked = f.campaignIds.length ? f.campaignIds : projs;
+    if (picked.length === 1) p.set("project_id", String(picked[0]));
+    else if (picked.length > 1) p.set("project_ids", picked.slice(0, 200).join(","));
+    addParams(p, f, resolved);
     return p;
   }
   const serverParamsKey = buildServerParams().toString();
@@ -1129,27 +942,28 @@ export default function ProspectBrowseSection({
       )}
 
       {filterDrawerOpen && (
-        <div className="pb-drawer-back" onClick={() => setFilterDrawerOpen(false)}>
-        <div className="pb-drawer" role="dialog" aria-modal="true" aria-label="Filters" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && setFilterDrawerOpen(false)}>
-        <div className="pb-drawer-head">
-          <strong>Filters</strong>
-          <button type="button" className="cp-btn" autoFocus onClick={() => setFilterDrawerOpen(false)}>Close</button>
-        </div>
-        <ProspectFilterDrawer
-          draftFilters={draftFilters}
-          setDraftFilters={setDraftFilters}
+        <LeadFilterPanel
+          draft={draftFilters}
+          setDraft={setDraftFilters}
+          data={filterData}
+          users={allocationUsers}
           isAgent={isAgent}
-          allocationUsers={allocationUsers}
-          activeProjects={activeProjects}
-          campaignDispositions={campaignDispositions}
-          allSecondaryDispositionChoices={allSecondaryDispositionChoices}
-          otherFieldOptions={otherFieldOptions}
-          onApply={(e) => { handleApplyFilters(e); setFilterDrawerOpen(false); }}
+          onApply={() => { handleApplyFilters(); setFilterDrawerOpen(false); }}
           onClear={handleClearFilters}
+          onClose={() => setFilterDrawerOpen(false)}
         />
-        </div>
-        </div>
       )}
+      <FilterChips
+        chips={chips}
+        onClear={handleClearFilters}
+        onRemove={(patch) => {
+          setDraftFilters({ ...appliedFilters, ...patch });
+          setAppliedFilters({ ...appliedFilters, ...patch });
+          setCurrentPage(1);
+          setSelectedIds([]);
+          setSelectAllMatching(false);
+        }}
+      />
 
       <div className="pb-bar">
         <div>

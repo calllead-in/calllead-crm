@@ -2514,3 +2514,22 @@ span.cl-ib { cursor: default; }
 @media (max-width: 760px) {
   .cl-callpage select, .cl-callpage input:not([type="radio"]):not([type="checkbox"]) { font-size: 16px; }
 }
+
+/* Shared lead filter */
+.lf-panel { border: 1px solid #cbd5e1; border-radius: 8px; background: var(--cl-surface, #fff); padding: 10px; margin-bottom: 8px; }
+.lf-head, .lf-foot { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+.lf-foot { justify-content: flex-start; padding-top: 8px; }
+.lf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0; align-items: start; }
+@media (min-width: 1200px) { .lf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lf-grid .cp-input, .lf-grid .cp-select { width: 100%; min-height: 34px; }
+.lf-campaigns label { display: flex; gap: 6px; min-height: 34px; align-items: center; }
+.lf-panel summary { min-height: 34px; cursor: pointer; align-content: center; }
+.lf-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.lf-chips .cp-btn, .lf-head .cp-btn, .lf-foot .cp-btn { min-height: 34px; }
+@media (max-width: 767px) {
+  .lf-panel { position: fixed; inset: 0; z-index: 1500; margin: 0; border-radius: 0; display: flex; flex-direction: column; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .lf-scroll { flex: 1; overflow-y: auto; }
+  .lf-grid { grid-template-columns: 1fr; }
+  .lf-panel .cp-input, .lf-panel .cp-select { font-size: 16px; }
+}

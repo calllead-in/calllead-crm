@@ -534,23 +534,27 @@ function applyPagedFilters(query, sp, { isAgentRole, userId }) {
   if (assignee === "__unassigned__") query = query.is("assigned_to", null);
   else if (UUID_RE.test(assignee)) query = query.eq("assigned_to", assignee);
 
-  const st = String(sp.get("st") || "").trim();
-  if (st === "new") query = query.or("status.is.null,status.eq.new");
-  else if (st) query = query.eq("status", st);
+  // st / disp / disp2 may repeat (several spellings of one option).
+  const many = (k) => sp.getAll(k).map((v) => String(v).trim()).filter(Boolean).slice(0, 40);
+  const quoted = (v) => `"${cleanSearchTerm(v)}"`;
 
-  const disp = String(sp.get("disp") || "").trim();
-  if (disp === "__none__") query = query.is("disposition", null);
-  else if (disp) query = query.eq("disposition", disp);
+  const st = many("st");
+  if (st.includes("new")) query = query.or(`status.is.null,status.in.(${st.map(quoted).join(",")})`);
+  else if (st.length) query = query.in("status", st);
 
-  const disp2 = String(sp.get("disp2") || "").trim();
-  if (disp2 === "__none__") {
+  const disp = many("disp");
+  if (disp[0] === "__none__") query = query.is("disposition", null);
+  else if (disp.length) query = query.in("disposition", disp);
+
+  const disp2 = many("disp2");
+  if (disp2[0] === "__none__") {
     query = query
       .is("custom_fields->>secondary_disposition", null)
       .is("custom_fields->>sub_disposition", null);
-  } else if (disp2) {
-    const v = `"${cleanSearchTerm(disp2)}"`;
+  } else if (disp2.length) {
+    const list = disp2.map(quoted).join(",");
     query = query.or(
-      `custom_fields->>secondary_disposition.eq.${v},custom_fields->>sub_disposition.eq.${v}`
+      `custom_fields->>secondary_disposition.in.(${list}),custom_fields->>sub_disposition.in.(${list})`
     );
   }
 
@@ -561,6 +565,22 @@ function applyPagedFilters(query, sp, { isAgentRole, userId }) {
       const end = new Date(start.getTime() + 86400000);
       query = query.gte("follow_up_at", start.toISOString()).lt("follow_up_at", end.toISOString());
     }
+  }
+  // Due date as the user's local day.
+  const df = validIso(sp.get("due_from")), dt = validIso(sp.get("due_to"));
+  if (df) query = query.gte("follow_up_at", df);
+  if (dt) query = query.lte("follow_up_at", dt);
+  if (sp.get("overdue") === "1") query = query.lt("follow_up_at", new Date().toISOString());
+
+  // Custom fields: cf=key1|key2:value (any of the keys), repeatable.
+  for (const item of many("cf")) {
+    const cut = item.indexOf(":");
+    const value = cleanSearchTerm(item.slice(cut + 1));
+    const keys = item.slice(0, Math.max(cut, 0)).split("|").filter((k) => /^[A-Za-z0-9_]{1,60}$/.test(k));
+    if (!value || !keys.length) continue;
+    query = query.or(
+      keys.map((k) => `${PAGED_BASE_COLUMNS.has(k) ? k : `custom_fields->>${k}`}.ilike."*${value}*"`).join(",")
+    );
   }
   const cf = validIso(sp.get("created_from")), ct = validIso(sp.get("created_to"));
   if (cf) query = query.gte("created_at", cf);
