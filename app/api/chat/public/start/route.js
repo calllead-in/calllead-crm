@@ -1,6 +1,6 @@
 import { publicContext, preflight, reply, rateLimit, clientIp, newVisitorToken, hashToken } from "@/lib/chatPublic.server";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
-import { assignConversation } from "@/lib/chatRouting.server";
+import { assignConversation, explainNoAgent } from "@/lib/chatRouting.server";
 import { pushToAgent } from "@/lib/chatNotify.server";
 import { insertChatMessage } from "@/lib/chatMessages.server";
 
@@ -108,7 +108,7 @@ export async function POST(req) {
     });
     if (created.error) {
       console.error("chat start: lead insert failed:", created.error.message);
-      return reply(req, { error: "Could not save your details. Please try again." }, 500);
+      return reply(req, { error: "Could not save your details. Please try again.", detail: String(created.error.message || "").slice(0, 200) }, 500);
     }
     leadId = created.data.id;
   }
@@ -143,13 +143,15 @@ export async function POST(req) {
   });
   if (convoErr) {
     console.error("chat start: conversation insert failed:", convoErr.message);
-    return reply(req, { error: "Could not start the chat. Please try again." }, 500);
+    return reply(req, { error: "Could not start the chat. Please try again.", detail: String(convoErr.message || "").slice(0, 200) }, 500);
   }
 
   // Pick an available agent (fewest open chats first). If nobody is free the chat stays "waiting" and the lead is kept.
   let agent = null;
   try {
-    agent = (await assignConversation(supabase, { tenantId, projectId: settings.project_id, conversationId: convo.id })).agent;
+    const picked = await assignConversation(supabase, { tenantId, projectId: settings.project_id, conversationId: convo.id });
+    agent = picked.agent;
+    if (!agent) console.error("chat start: no agent picked -", picked.error || "", await explainNoAgent(supabase, { tenantId, projectId: settings.project_id }));
   } catch (e) {
     console.error("chat start: assignment failed:", e?.message || e);
   }
