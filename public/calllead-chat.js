@@ -175,14 +175,13 @@
         '<input name="name" placeholder="Your name" maxlength="80" required>' +
         '<input name="phone" placeholder="Mobile number" inputmode="tel" maxlength="16" required>' +
         (cfg.ask_email ? '<input name="email" type="email" placeholder="Email (optional)" maxlength="120">' : "") +
-        '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
         '<div class="err"></div><button>Connect me to an agent</button>';
       f.onsubmit = function (e) {
         e.preventDefault();
         var v = function (n) { var el = f.elements[n]; return el ? el.value : ""; };
         var err = f.querySelector(".err"), sub = f.querySelector("button");
         err.textContent = ""; sub.disabled = true;
-        http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), website: v("website"), page_url: location.href }).then(function (r) {
+        http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), page_url: location.href }).then(function (r) {
           if (!r.ok) { sub.disabled = false; err.textContent = (r.error || "Could not send. Please try again.") + (r.detail ? " [" + r.detail + "]" : ""); return; }
           f.remove(); add(r.message, "bot");
           saved.convo = r.conversation_id; saved.token = r.token; saved.after = null; saved.at = Date.now(); persist(); watch();

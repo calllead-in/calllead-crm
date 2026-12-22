@@ -59,8 +59,8 @@ export async function POST(req) {
   if (ctx.error) return ctx.error;
   const { supabase, settings, tenantId } = ctx;
 
-  // Hidden field only bots fill in: pretend it worked, do nothing.
-  if (String(body.website || "").trim()) return reply(req, { ok: true, conversation_id: "00000000-0000-0000-0000-000000000000", token: "x", message: "Thank you." });
+  // No hidden "trap" field any more: browser autofill filled it for real visitors, who then saw "Thank you." and were never connected.
+  // Spam is limited by the per-IP and per-phone rate limits below.
 
   const name = String(body.name || "").trim().replace(/\s+/g, " ").slice(0, 80);
   const emailRaw = String(body.email || "").trim().toLowerCase().slice(0, 120);

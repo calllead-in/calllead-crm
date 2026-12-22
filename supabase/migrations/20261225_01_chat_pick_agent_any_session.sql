@@ -30,7 +30,13 @@ begin
     join public.profiles p on p.id = pr.user_id
     where pr.tenant_id = p_tenant
       and pr.is_available
-      and pr.last_seen_at > now() - interval '120 seconds'
+      -- Laptop: must have checked in within 2 minutes. Phone app: Android pauses the app screen when the phone is locked or
+      -- another app is open, so check-ins stop. An agent with a live app login stays eligible for 30 minutes after the last
+      -- check-in, and the push notification wakes them when a chat arrives.
+      and (pr.last_seen_at > now() - interval '120 seconds'
+           or (pr.last_seen_at > now() - interval '30 minutes'
+               and exists (select 1 from public.user_session_logs ms
+                           where ms.user_id = pr.user_id and ms.status = 'active' and ms.device_type = 'mobile')))
       and p.tenant_id = p_tenant and coalesce(p.is_active, true) and lower(coalesce(p.status, 'active')) = 'active'
       and lower(p.role) = any (v_roles)
       and not (pr.user_id = any (coalesce(p_exclude, '{}')))
