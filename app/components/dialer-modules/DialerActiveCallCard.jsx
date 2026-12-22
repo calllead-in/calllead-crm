@@ -1,5 +1,6 @@
 "use client";
 
+import { ChannelButtons } from "@/app/components/ContactActions";
 import { Fragment, useState } from "react";
 import {
   formatDurationClock,
@@ -93,38 +94,12 @@ export default function DialerActiveCallCard({
 
   function renderChannelButtons(targetKey, targetPhone, tokensForRow) {
     const isThisOpen = openComposer?.targetKey === targetKey;
-    const pressed = (ch) => Boolean(isThisOpen && openComposer.channel === ch);
     return (
-      <>
-        {targetPhone && (
-          <button
-            type="button"
-            className="pc-ch pc-ch--wa"
-            aria-pressed={pressed("whatsapp")}
-            onClick={() => toggleRowComposer(targetKey, "whatsapp", targetPhone, tokensForRow)}
-          >
-            WhatsApp
-          </button>
-        )}
-        {targetPhone && (
-          <button
-            type="button"
-            className="pc-ch pc-ch--sms"
-            aria-pressed={pressed("sms")}
-            onClick={() => toggleRowComposer(targetKey, "sms", targetPhone, tokensForRow)}
-          >
-            SMS
-          </button>
-        )}
-        <button
-          type="button"
-          className="pc-ch pc-ch--email"
-          aria-pressed={pressed("email")}
-          onClick={() => toggleRowComposer(targetKey, "email", targetPhone || "", tokensForRow)}
-        >
-          Email
-        </button>
-      </>
+      <ChannelButtons
+        phone={targetPhone}
+        active={isThisOpen ? openComposer.channel : null}
+        onToggle={(channel) => toggleRowComposer(targetKey, channel, targetPhone || "", tokensForRow)}
+      />
     );
   }
 

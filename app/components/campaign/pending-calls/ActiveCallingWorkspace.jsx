@@ -1,5 +1,6 @@
 "use client";
 
+import ContactActions from "@/app/components/ContactActions";
 import { useMemo, useState } from "react";
 import CallSourceBadge from "@/app/components/CallSourceBadge";
 import QueueTemplateComposerPanel from "./QueueTemplateComposerPanel";
@@ -130,12 +131,6 @@ export default function ActiveCallingWorkspace({
     );
   }
 
-  const CHANNELS = [
-    { channel: "whatsapp", label: "WhatsApp", cls: "pc-ch--wa" },
-    { channel: "sms", label: "SMS", cls: "pc-ch--sms" },
-    { channel: "email", label: "Email", cls: "pc-ch--email" },
-  ];
-
   function renderQueueTemplateButtons(phoneForRow, rowKey) {
     const activeForRow =
       queueComposerState && queueComposerState.key === rowKey
@@ -149,21 +144,13 @@ export default function ActiveCallingWorkspace({
         : emailTemplateList;
 
     return (
-      <>
-          {CHANNELS.map((b) => (
-            <button
-              key={b.channel}
-              type="button"
-              className={`pc-ch ${b.cls}`}
-              aria-pressed={activeForRow?.channel === b.channel}
-              onClick={() =>
-                toggleQueueChannelComposer(b.channel, phoneForRow, rowKey)
-              }
-            >
-              {b.label}
-            </button>
-          ))}
-
+      <ContactActions
+        phone={phoneForRow}
+        callLabel={callLabel(phoneForRow)}
+        onCall={() => onPlaceCall(phoneForRow)}
+        active={activeForRow?.channel}
+        onToggle={(channel) => toggleQueueChannelComposer(channel, phoneForRow, rowKey)}
+      >
         {activeForRow && (
           <div style={{ flex: "1 0 100%", gridColumn: "1 / -1", minWidth: 0 }}>
           <QueueTemplateComposerPanel
@@ -184,7 +171,7 @@ export default function ActiveCallingWorkspace({
           />
           </div>
         )}
-      </>
+      </ContactActions>
     );
   }
 
@@ -567,20 +554,7 @@ export default function ActiveCallingWorkspace({
             ) : (
               <div className="pc-row">
                 {!primaryPhoneVal && <strong>No primary number</strong>}
-                {primaryPhoneVal && (
-                  <div className="dl-acts dl-acts--start">
-                {primaryPhoneVal && (
-                  <button
-                    type="button"
-                    className="cp-btn pc-btn-go"
-                    onClick={() => onPlaceCall(primaryPhoneVal)}
-                  >
-                    {callLabel(primaryPhoneVal)}
-                  </button>
-                )}
-                    {renderQueueTemplateButtons(primaryPhoneVal, "primary")}
-                  </div>
-                )}
+                {primaryPhoneVal && renderQueueTemplateButtons(primaryPhoneVal, "primary")}
                 {canEditPrimaryPhone && (
                   <button
                     type="button"
@@ -602,16 +576,7 @@ export default function ActiveCallingWorkspace({
                     (Secondary)
                   </span>
                 </span>
-                <div className="dl-acts dl-acts--start">
-                <button
-                  type="button"
-                  className="cp-btn pc-btn-go"
-                  onClick={() => onPlaceCall(secNum)}
-                >
-                  {callLabel(secNum)}
-                </button>
                 {renderQueueTemplateButtons(secNum, `secondary-${idx}`)}
-                </div>
               </div>
             </div>
           ))}

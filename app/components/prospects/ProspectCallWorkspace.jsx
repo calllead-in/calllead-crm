@@ -1,5 +1,6 @@
 "use client";
 
+import ContactActions from "@/app/components/ContactActions";
 import { mergeCallHistory, historyForSave } from "@/lib/mergeHistory";
 import { resolveFollowUp, resolveLinkedStatus } from "@/lib/dispositionConfig";
 import CallSourceBadge from "@/app/components/CallSourceBadge";
@@ -848,30 +849,6 @@ export default function ProspectCallWorkspace({
   }
 
   function renderTemplatePickerButtons(phoneForRow, rowKey) {
-    const buttons = [
-      {
-        channel: "whatsapp",
-        label: "WhatsApp",
-        bg: "#f0fdf4",
-        border: "#86efac",
-        color: "#166534",
-      },
-      {
-        channel: "sms",
-        label: "SMS",
-        bg: "#eff6ff",
-        border: "#93c5fd",
-        color: "#1e40af",
-      },
-      {
-        channel: "email",
-        label: "Email",
-        bg: "#f5f3ff",
-        border: "#c4b5fd",
-        color: "#5b21b6",
-      },
-    ];
-
     const activeForRow =
       composerState && composerState.key === rowKey ? composerState : null;
     const templatesForActive =
@@ -882,26 +859,13 @@ export default function ProspectCallWorkspace({
         : emailTemplateList;
 
     return (
-      <div className="cw-stack-6">
-        <div
-          className="cw-channels"
-        >
-          {buttons.map((b) => {
-            const isSelected = activeForRow?.channel === b.channel;
-            return (
-              <button
-                key={b.channel}
-                type="button"
-                onClick={() => toggleChannelComposer(b.channel, phoneForRow, rowKey)}
-                className={`cw-channel${isSelected ? " is-selected" : ""}`}
-                style={{ "--cw-c": b.color, "--cw-bd": b.border, "--cw-bg": b.bg }}
-              >
-                {b.label}
-              </button>
-            );
-          })}
-        </div>
-
+      <ContactActions
+        phone={phoneForRow}
+        callLabel={`📞 ${hidePhoneNumbers ? maskPhone(phoneForRow) : phoneForRow}`}
+        onCall={(e) => handleDialPhone(phoneForRow, e)}
+        active={activeForRow?.channel}
+        onToggle={(channel) => toggleChannelComposer(channel, phoneForRow, rowKey)}
+      >
         {activeForRow && (
           <TemplateComposerPanel
             channel={activeForRow.channel}
@@ -917,7 +881,7 @@ export default function ProspectCallWorkspace({
             onNotify={onNotify}
           />
         )}
-      </div>
+      </ContactActions>
     );
   }
 
@@ -1460,17 +1424,7 @@ export default function ProspectCallWorkspace({
               <>
                 {!primaryPhoneVal && <strong>No primary number</strong>}
 
-                {primaryPhoneVal && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleDialPhone(primaryPhoneVal, e)}
-                    className="cw-btn-call"
-                  >
-                    📞 {hidePhoneNumbers ? maskPhone(primaryPhoneVal) : primaryPhoneVal}
-                  </button>
-                )}
-
-                {renderTemplatePickerButtons(primaryPhoneVal, "primary")}
+                {primaryPhoneVal && renderTemplatePickerButtons(primaryPhoneVal, "primary")}
 
                 {callPlacedForLead && callTargetPhone === primaryPhoneVal && (
                   <span className="cw-ok">
@@ -1499,13 +1453,6 @@ export default function ProspectCallWorkspace({
               <span>
                                 <span className="cw-muted-sm">(Secondary)</span>
               </span>
-              <button
-                type="button"
-                onClick={(e) => handleDialPhone(secNum, e)}
-                className="cw-btn-call"
-              >
-                📞 {hidePhoneNumbers ? maskPhone(secNum) : secNum}
-              </button>
               {renderTemplatePickerButtons(secNum, `secondary-${idx}`)}
             </div>
           ))}

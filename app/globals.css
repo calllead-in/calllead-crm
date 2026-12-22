@@ -2494,3 +2494,4 @@ span.cl-ib { cursor: default; }
 /* Call, WhatsApp, SMS and Email on one line (Dialer and Pending Calls) */
 .dl-acts.dl-acts--start { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; }
 .dl-acts.dl-acts--start > .cp-btn, .dl-acts.dl-acts--start > .pc-ch { flex: 0 1 auto; width: auto; min-width: 0; min-height: 34px; padding: 4px 8px; font-size: 12px; }
+.cl-contact { flex: 1 0 100%; width: 100%; min-width: 0; display: grid; gap: 6px; }
