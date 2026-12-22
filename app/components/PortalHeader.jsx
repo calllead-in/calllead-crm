@@ -50,6 +50,10 @@ export default function PortalHeader({
   onSignedOut,
   mobileOnline = false,
 }) {
+  // Inside the Android app the native screen already leaves room for the phone's bottom bar; mark it so CSS adds none.
+  useEffect(() => {
+    if (/CallLeadApp\//.test(navigator.userAgent)) document.documentElement.classList.add("cl-app");
+  }, []);
   const [signingOut, setSigningOut] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const stripRef = useRef(null);

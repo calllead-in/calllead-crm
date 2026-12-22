@@ -104,7 +104,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
 
   useEffect(() => {
     loadList();
-    const t = setInterval(loadList, LIST_MS);
+    const t = setInterval(() => { if (document.visibilityState === "visible") loadList(); }, LIST_MS);
     return () => clearInterval(t);
   }, [loadList]);
 
@@ -155,7 +155,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     setShowQuick(false);
     if (!selectedId) return undefined;
     loadMessages();
-    const t = setInterval(loadMessages, MSG_MS);
+    const t = setInterval(() => { if (document.visibilityState === "visible") loadMessages(); }, MSG_MS);
     return () => clearInterval(t);
   }, [selectedId, loadMessages]);
 

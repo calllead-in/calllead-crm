@@ -2467,3 +2467,8 @@ body:has(.cl-shell) {
   .fux-grid-box { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fux-form-card, .fux-filters { padding: 10px; gap: 8px; }
 }
+
+/* Android app: no second bottom gap (class set in PortalHeader) */
+html.cl-app body { padding-bottom: 0; }
+html.cl-app :is(.pc-actions, .dl-actions, .cw-actions, .pe-actions, .pf-actions, .pb-bulk) { padding-bottom: 6px; }
+html.cl-app body:has(.pc-actions, .dl-actions, .cw-actions) .fux-float { bottom: 58px; }
