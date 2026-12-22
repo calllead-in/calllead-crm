@@ -3,7 +3,6 @@
 import ContactActions from "@/app/components/ContactActions";
 import { useMemo, useState } from "react";
 import CallSourceBadge from "@/app/components/CallSourceBadge";
-import QueueTemplateComposerPanel from "./QueueTemplateComposerPanel";
 import { formatCallClock } from "@/lib/useCallTimer";
 import {
   extractSecondaryOptions,
@@ -136,50 +135,23 @@ export default function ActiveCallingWorkspace({
       queueComposerState && queueComposerState.key === rowKey
         ? queueComposerState
         : null;
-    const templatesForActive =
-      activeForRow?.channel === "whatsapp"
-        ? waTemplateList
-        : activeForRow?.channel === "sms"
-        ? smsTemplateList
-        : emailTemplateList;
-
     return (
       <ContactActions
         phone={phoneForRow}
-        callLabel={callLabel(phoneForRow)}
+        shownPhone={hidePhoneNumbers ? maskPhone(phoneForRow) : phoneForRow}
         onCall={() => onPlaceCall(phoneForRow)}
+        calling={callPlacedForLead && callTargetPhone === phoneForRow}
+        seconds={liveSeconds}
         active={activeForRow?.channel}
         onToggle={(channel) => toggleQueueChannelComposer(channel, phoneForRow, rowKey)}
-      >
-        {activeForRow && (
-          <div style={{ flex: "1 0 100%", gridColumn: "1 / -1", minWidth: 0 }}>
-          <QueueTemplateComposerPanel
-            channel={activeForRow.channel}
-            targetPhone={activeForRow.phone}
-            targetEmail={activeCallLead?.email || ""}
-            templates={templatesForActive}
-            mergeTokens={{
-              ...queueMergeTokens,
-              phone: activeForRow.phone || queueMergeTokens.phone,
-              mobile: activeForRow.phone || queueMergeTokens.mobile,
-              phone_number: activeForRow.phone || queueMergeTokens.phone_number,
-            }}
-            campaignName={campaignName}
-            hidePhoneNumbers={hidePhoneNumbers}
-            onClose={() => setQueueComposerState(null)}
-            onNotify={onNotify}
-          />
-          </div>
-        )}
-      </ContactActions>
+        composer={activeForRow && {
+          channel: activeForRow.channel, phone: activeForRow.phone, email: activeCallLead?.email || "", hidePhone: hidePhoneNumbers,
+          waTemplates: waTemplateList, smsTemplates: smsTemplateList, emailTemplates: emailTemplateList,
+          mergeTokens: { ...queueMergeTokens, phone: activeForRow.phone },
+          onClose: () => setQueueComposerState(null), onNotify, source: "pending_calls",
+        }}
+      />
     );
-  }
-
-  function callLabel(num) {
-    const shown = hidePhoneNumbers ? maskPhone(num) : num;
-    return callPlacedForLead && callTargetPhone === num
-      ? `Dialing ${shown} (${formatCallClock(liveSeconds)})`
-      : `📞 ${shown}`;
   }
 
   function cfInput(cf, key, currentVal) {

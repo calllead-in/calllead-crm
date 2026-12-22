@@ -2495,3 +2495,10 @@ span.cl-ib { cursor: default; }
 .dl-acts.dl-acts--start { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; }
 .dl-acts.dl-acts--start > .cp-btn, .dl-acts.dl-acts--start > .pc-ch { flex: 0 1 auto; width: auto; min-width: 0; min-height: 34px; padding: 4px 8px; font-size: 12px; }
 .cl-contact { flex: 1 0 100%; width: 100%; min-width: 0; display: grid; gap: 6px; }
+
+/* Contact row and message panel: same on every screen */
+.cl-contact-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cl-contact-row > button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 36px; min-height: 36px; padding: 4px 9px; }
+.cl-timer { padding-left: 6px; border-left: 1px solid currentColor; font-variant-numeric: tabular-nums; }
+.dl-composer { margin: 6px 0 0; }
+@media (max-width: 640px) { .cl-ch-label { display: none; } }

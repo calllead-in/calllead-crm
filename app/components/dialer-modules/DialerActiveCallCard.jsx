@@ -1,6 +1,6 @@
 "use client";
 
-import { ChannelButtons } from "@/app/components/ContactActions";
+import ContactActions from "@/app/components/ContactActions";
 import { Fragment, useState } from "react";
 import {
   formatDurationClock,
@@ -8,7 +8,6 @@ import {
   getStatusBadgeStyle,
   maskPhone,
 } from "./dialerHelpers";
-import { UnifiedChannelComposerBox } from "./DialerTemplateComposers";
 
 export default function DialerActiveCallCard({
   currentLead,
@@ -92,13 +91,23 @@ export default function DialerActiveCallCard({
     );
   }
 
-  function renderChannelButtons(targetKey, targetPhone, tokensForRow) {
-    const isThisOpen = openComposer?.targetKey === targetKey;
+  function renderContact(targetKey, targetPhone, tokensForRow) {
+    const open = openComposer?.targetKey === targetKey ? openComposer : null;
+    const digits = (v) => String(v || "").replace(/\D/g, "").slice(-10);
     return (
-      <ChannelButtons
+      <ContactActions
         phone={targetPhone}
-        active={isThisOpen ? openComposer.channel : null}
+        shownPhone={shown(targetPhone)}
+        onCall={(e) => onLocalCallClick?.(targetPhone, e)}
+        calling={Boolean(form.callStartedAt) && digits(form.phone) === digits(targetPhone)}
+        seconds={liveSeconds}
+        active={open?.channel}
         onToggle={(channel) => toggleRowComposer(targetKey, channel, targetPhone || "", tokensForRow)}
+        composer={open && {
+          channel: open.channel, phone: open.phone, email: currentEmail, customerName: customerDisplay,
+          hidePhone, waTemplates, smsTemplates, emailTemplates, mergeTokens: open.mergeTokens,
+          onClose: () => setOpenComposer(null), onNotify,
+        }}
       />
     );
   }
@@ -112,22 +121,6 @@ export default function DialerActiveCallCard({
     phone_number: primaryPhoneVal,
   };
 
-  const composerFor = (key) =>
-    openComposer?.targetKey === key && (
-      <UnifiedChannelComposerBox
-        channel={openComposer.channel}
-        phone={openComposer.phone}
-        email={currentEmail}
-        customerName={customerDisplay}
-        hidePhone={hidePhone}
-        waTemplates={waTemplates}
-        smsTemplates={smsTemplates}
-        emailTemplates={emailTemplates}
-        mergeTokens={openComposer.mergeTokens}
-        onClose={() => setOpenComposer(null)}
-        onNotify={onNotify}
-      />
-    );
 
   const inputType = (t) => (t === "number" ? "number" : t === "date" ? "date" : "text");
   const shown = (p) => (hidePhone ? maskPhone(p) : p);
@@ -363,18 +356,7 @@ export default function DialerActiveCallCard({
               </>
             ) : (
               <>
-                <div className="dl-acts dl-acts--start">
-                  {primaryPhoneVal && (
-                    <button
-                      type="button"
-                      className="cp-btn dl-call"
-                      onClick={(e) => onLocalCallClick?.(primaryPhoneVal, e)}
-                    >
-                      📞 {shown(primaryPhoneVal)}
-                    </button>
-                  )}
-                  {renderChannelButtons("primary", primaryPhoneVal, primaryTokens)}
-                </div>
+                {renderContact("primary", primaryPhoneVal, primaryTokens)}
                 {canEditPrimaryPhone && (
                   <button type="button" className="dl-link" onClick={() => onSetEditingPrimaryPhone?.(true)}>
                     edit number
@@ -383,8 +365,6 @@ export default function DialerActiveCallCard({
               </>
             )}
           </div>
-
-          {composerFor("primary")}
 
           {extraNumbers.map((altPhone, altIdx) => {
             const altKey = `alt-${altIdx}`;
@@ -397,18 +377,8 @@ export default function DialerActiveCallCard({
             return (
               <Fragment key={altPhone}>
                 <div className="dl-phone dl-phone--alt">
-                  <div className="dl-acts dl-acts--start">
-                    <button
-                      type="button"
-                      className="cp-btn dl-call"
-                      onClick={(e) => onLocalCallClick?.(altPhone, e)}
-                    >
-                      📞 {shown(altPhone)}
-                    </button>
-                    {renderChannelButtons(altKey, altPhone, altTokens)}
-                  </div>
+                  {renderContact(altKey, altPhone, altTokens)}
                 </div>
-                {composerFor(altKey)}
               </Fragment>
             );
           })}

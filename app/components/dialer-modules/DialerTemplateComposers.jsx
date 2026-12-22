@@ -40,6 +40,7 @@ export function UnifiedChannelComposerBox({
   mergeTokens = {},
   onClose,
   onNotify,
+  source = "dialer",
 }) {
   const activeTemplates = useMemo(() => {
     if (channel === "whatsapp") return Array.isArray(waTemplates) ? waTemplates : [];
@@ -153,7 +154,7 @@ export function UnifiedChannelComposerBox({
       channel,
       leadId: mergeTokens?.lead_id,
       projectId: mergeTokens?.campaign_id,
-      source: "dialer",
+      source,
     });
     const msg = openChannelApp({
       channel,

@@ -222,199 +222,6 @@ function triggerTelephoneDialer(rawPhone, opts) {
   return placeCallSmart(cleaned, opts);
 }
 
-function TemplateComposerPanel({
-  channel,
-  targetPhone,
-  targetEmail,
-  templates = [],
-  mergeTokens = {},
-  hidePhoneNumbers = false,
-  onClose,
-  onNotify,
-}) {
-  const initialTemplate = templates[0] || null;
-  const [selectedTemplateId, setSelectedTemplateId] = useState(
-    initialTemplate ? String(initialTemplate.id || initialTemplate.name || "0") : ""
-  );
-  const [recipientEmail, setRecipientEmail] = useState(targetEmail || "");
-  const [emailSubject, setEmailSubject] = useState(
-    initialTemplate?.subject
-      ? applyTemplateMergeTokens(initialTemplate.subject, mergeTokens)
-      : `Update from ${mergeTokens.campaign_name || "CRM"}`
-  );
-  const [messageBody, setMessageBody] = useState(
-    initialTemplate
-      ? applyTemplateMergeTokens(
-          initialTemplate.body ||
-            initialTemplate.content ||
-            initialTemplate.message ||
-            "",
-          mergeTokens
-        )
-      : `Hello ${mergeTokens.customer_name || "Customer"}, regarding ${
-          mergeTokens.campaign_name || "your enquiry"
-        }.`
-  );
-  const [openingApp, setOpeningApp] = useState(false);
-
-  function handlePickTemplate(nextId) {
-    setSelectedTemplateId(nextId);
-    const chosen = templates.find(
-      (t, idx) => String(t.id || t.name || idx) === String(nextId)
-    );
-    if (!chosen) return;
-    if (chosen.subject) {
-      setEmailSubject(applyTemplateMergeTokens(chosen.subject, mergeTokens));
-    }
-    setMessageBody(
-      applyTemplateMergeTokens(
-        chosen.body || chosen.content || chosen.message || "",
-        mergeTokens
-      )
-    );
-  }
-
-  function handleOpenDeviceChannel() {
-    if (openingApp) return;
-    const trimmedMsg = messageBody.trim();
-    if (!trimmedMsg) {
-      onNotify?.("Please enter a message first.");
-      return;
-    }
-    if (channel === "sms" && !String(targetPhone || "").trim()) {
-      onNotify?.("No phone number available for SMS.");
-      return;
-    }
-
-    setOpeningApp(true);
-    try {
-      logChannelSend({
-        channel,
-        leadId: mergeTokens?.lead_id,
-        projectId: mergeTokens?.campaign_id,
-        source: "prospect_workspace",
-      });
-      const msg = openChannelApp({
-        channel,
-        phone: targetPhone,
-        email: recipientEmail,
-        subject:
-          emailSubject.trim() || `Update from ${mergeTokens.campaign_name || "CRM"}`,
-        body: trimmedMsg,
-        leadId: mergeTokens?.lead_id,
-        projectId: mergeTokens?.campaign_id,
-      });
-      onNotify?.(msg || "Opened.");
-      onClose?.();
-    } finally {
-      setOpeningApp(false);
-    }
-  }
-
-  return (
-    <div
-      className="cw-composer"
-    >
-      <div
-        className="cw-composer-head"
-      >
-        <strong className="cw-title-xs">
-          {channel === "whatsapp"
-            ? "WhatsApp Template"
-            : channel === "sms"
-            ? "Mobile SMS Template"
-            : "Email Template"}{" "}
-          ({templates.length})
-        </strong>
-        <button
-          type="button"
-          onClick={onClose}
-          className="cw-link-btn"
-        >
-          ✕
-        </button>
-      </div>
-
-      <label className="cw-field">
-        <span>Select Template</span>
-        <select
-          value={selectedTemplateId}
-          onChange={(e) => handlePickTemplate(e.target.value)}
-          className="cw-input"
-        >
-          {templates.length > 0 ? (
-            templates.map((tpl, idx) => {
-              const idStr = String(tpl.id || tpl.name || idx);
-              return (
-                <option key={idStr} value={idStr}>
-                  {tpl.name || tpl.template_name || `Template ${idx + 1}`}
-                </option>
-              );
-            })
-          ) : (
-            <option value="">Custom Message</option>
-          )}
-        </select>
-      </label>
-
-      {channel === "email" && (
-        <>
-          <label className="cw-field">
-            <span>Recipient Email</span>
-            <input
-              type="email"
-              value={recipientEmail}
-              onChange={(e) => setRecipientEmail(e.target.value)}
-              placeholder="customer@example.com"
-              className="cw-input"
-            />
-          </label>
-          <label className="cw-field">
-            <span>Subject</span>
-            <input
-              type="text"
-              value={emailSubject}
-              onChange={(e) => setEmailSubject(e.target.value)}
-              className="cw-input"
-            />
-          </label>
-        </>
-      )}
-
-      <label className="cw-field">
-        <span>Message Preview</span>
-        <textarea
-          rows={3}
-          value={messageBody}
-          onChange={(e) => setMessageBody(e.target.value)}
-          className="cw-input-2"
-        />
-      </label>
-
-      <div className="cw-row-end">
-        <button
-          type="button"
-          onClick={onClose}
-          className="cw-btn-ghost"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          disabled={openingApp}
-          onClick={handleOpenDeviceChannel}
-          className="cw-btn-wa"
-        >
-          {channel === "whatsapp"
-            ? "Open WhatsApp"
-            : channel === "sms"
-            ? "Open Mobile SMS"
-            : "Open Email App"}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 export default function ProspectCallWorkspace({
   session,
@@ -851,37 +658,22 @@ export default function ProspectCallWorkspace({
   function renderTemplatePickerButtons(phoneForRow, rowKey) {
     const activeForRow =
       composerState && composerState.key === rowKey ? composerState : null;
-    const templatesForActive =
-      activeForRow?.channel === "whatsapp"
-        ? waTemplateList
-        : activeForRow?.channel === "sms"
-        ? smsTemplateList
-        : emailTemplateList;
-
     return (
       <ContactActions
         phone={phoneForRow}
-        callLabel={`📞 ${hidePhoneNumbers ? maskPhone(phoneForRow) : phoneForRow}`}
+        shownPhone={hidePhoneNumbers ? maskPhone(phoneForRow) : phoneForRow}
         onCall={(e) => handleDialPhone(phoneForRow, e)}
+        calling={callPlacedForLead && callTargetPhone === phoneForRow}
+        seconds={callTimer.seconds}
         active={activeForRow?.channel}
         onToggle={(channel) => toggleChannelComposer(channel, phoneForRow, rowKey)}
-      >
-        {activeForRow && (
-          <TemplateComposerPanel
-            channel={activeForRow.channel}
-            targetPhone={activeForRow.phone}
-            targetEmail={enrichedLead?.email || ""}
-            templates={templatesForActive}
-            mergeTokens={{
-              ...mergeTokens,
-              phone: activeForRow.phone || mergeTokens.phone,
-            }}
-            hidePhoneNumbers={hidePhoneNumbers}
-            onClose={() => setComposerState(null)}
-            onNotify={onNotify}
-          />
-        )}
-      </ContactActions>
+        composer={activeForRow && {
+          channel: activeForRow.channel, phone: activeForRow.phone, email: enrichedLead?.email || "", hidePhone: hidePhoneNumbers,
+          waTemplates: waTemplateList, smsTemplates: smsTemplateList, emailTemplates: emailTemplateList,
+          mergeTokens: { ...mergeTokens, phone: activeForRow.phone },
+          onClose: () => setComposerState(null), onNotify, source: "prospect_workspace",
+        }}
+      />
     );
   }
 
@@ -1425,12 +1217,6 @@ export default function ProspectCallWorkspace({
                 {!primaryPhoneVal && <strong>No primary number</strong>}
 
                 {primaryPhoneVal && renderTemplatePickerButtons(primaryPhoneVal, "primary")}
-
-                {callPlacedForLead && callTargetPhone === primaryPhoneVal && (
-                  <span className="cw-ok">
-                    Dialed {hidePhoneNumbers ? maskPhone(primaryPhoneVal) : primaryPhoneVal} ({formatCallClock(callTimer.seconds)})
-                  </span>
-                )}
 
                 {canEditPrimaryPhone && (
                   <button
