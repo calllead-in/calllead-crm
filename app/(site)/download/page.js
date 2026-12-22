@@ -3,9 +3,9 @@ import Link from "next/link";
 import { SITE, APP } from "@/lib/siteConfig";
 
 export const metadata = pageMetadata({
-  title: "Download the Android app - call log sync & laptop-to-mobile actions",
+  title: "Android app for call log sync and calling",
   description:
-    "Download the CallLead Android app to sync call logs to your CRM and finish calls, SMS, WhatsApp and email you start on your laptop. iPhone users can install the web app to the home screen.",
+    "Download the CallLead Android app to sync call logs to your CRM and finish calls, SMS, WhatsApp and email that you start on your laptop.",
   path: "/download",
 });
 

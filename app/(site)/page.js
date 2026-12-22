@@ -8,7 +8,7 @@ import OpenChatButton from "./OpenChatButton";
 import PricingCalculator from "./pricing/PricingCalculator";
 
 export const metadata = {
-  title: { absolute: `${SITE.name} | Lead management, calling, website chat and call log sync` },
+  title: { absolute: `Telecalling CRM & Lead Management Software | ${SITE.name}` },
   description: SITE.description,
   alternates: { canonical: "/" },
 };
@@ -25,14 +25,14 @@ export default async function Home() {
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <section className="hero">
         <div className="wrap">
           <div>
             <span className="eyebrow">Lead management and calling for sales teams</span>
             <h1>
-              Call leads from your phone. <span className="grad">Chat with visitors. Every action logged.</span>
+              Telecalling CRM and lead management. <span className="grad">Call from your phone, log every action.</span>
             </h1>
             <p className="lead">
               CallLead gives telecallers one screen to call, record the outcome and follow up by SMS, WhatsApp or email.
@@ -44,7 +44,7 @@ export default async function Home() {
               <OpenChatButton className="btn">💬 Chat with us</OpenChatButton>
             </div>
             <ul className="trust">
-              <li>Works on any phone</li>
+              <li>No paid WhatsApp or SMS gateway needed</li>
               <li>Roles for admin, supervisor, team leader, agent</li>
               <li>Each company&apos;s data kept separate</li>
             </ul>

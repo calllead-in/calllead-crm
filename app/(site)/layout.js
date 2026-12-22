@@ -81,6 +81,7 @@ export default async function SiteLayout({ children }) {
               <Link href="/features">Features</Link>
               <Link href="/features#chat">Website chat</Link>
               <Link href="/use-cases">Use cases</Link>
+              <Link href="/compare">Compare tele-CRMs</Link>
               <Link href="/download">Download app</Link>
               <Link href="/pricing">Pricing</Link>
             </div>

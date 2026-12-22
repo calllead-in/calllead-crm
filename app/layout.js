@@ -31,18 +31,6 @@ function structuredData() {
     },
   ];
 }
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  icons: {
-    icon: [
-      { url: "/icon.png", sizes: "192x192", type: "image/png" },
-    ],
-    apple: [
-      { url: "/icon.png", sizes: "192x192", type: "image/png" },
-    ],
-  },
-};
 // Search Console / Bing verification codes are read from Vercel variables, so no code change is needed later.
 function verification() {
   const v = {};
@@ -53,6 +41,10 @@ function verification() {
 
 export const metadata = {
   metadataBase: new URL(SITE.url),
+  icons: {
+    icon: [{ url: "/icon.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icon.png", sizes: "192x192", type: "image/png" }],
+  },
   title: {
     default: `${SITE.name} | Telecalling CRM with mobile calling and call log sync`,
     template: `%s | ${SITE.short}`,
@@ -69,6 +61,9 @@ export const metadata = {
     "sales CRM India",
     "WhatsApp SMS email CRM",
     "telecaller app",
+    "tele CRM",
+    "lead generation CRM",
+    "follow up reminder software",
   ],
   openGraph: {
     type: "website",

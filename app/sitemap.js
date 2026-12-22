@@ -8,6 +8,7 @@ export default function sitemap() {
     ["/download", 0.9, "monthly"],
     ["/pricing", 0.7, "monthly"],
     ["/faq", 0.7, "monthly"],
+    ["/compare", 0.7, "monthly"],
     ["/contact", 0.6, "yearly"],
     ["/signup", 0.8, "yearly"],
     ["/privacy", 0.3, "yearly"],
