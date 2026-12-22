@@ -12,9 +12,11 @@ export default function manifest() {
     background_color: "#ffffff",
     theme_color: "#12284c",
     icons: [
+        { "src": "/icon.png", "sizes": "192x192", "type": "image/png"}
       { src: BRAND.logos.icon192, sizes: "192x192", type: "image/png", purpose: "any" },
       { src: BRAND.logos.icon512, sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/brand/calllead-icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
+

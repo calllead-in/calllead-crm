@@ -31,7 +31,18 @@ function structuredData() {
     },
   ];
 }
+import type { Metadata } from "next";
 
+export const metadata: Metadata = {
+  icons: {
+    icon: [
+      { url: "/icon.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icon.png", sizes: "192x192", type: "image/png" },
+    ],
+  },
+};
 // Search Console / Bing verification codes are read from Vercel variables, so no code change is needed later.
 function verification() {
   const v = {};
