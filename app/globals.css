@@ -52,11 +52,13 @@ html {
 
 /* Touch devices: comfortable targets, and no iOS zoom when a field is focused. */
 @media (pointer: coarse) {
-  button,
+  button {
+    min-height: 34px;
+  }
   select,
   input:not([type="checkbox"]):not([type="radio"]),
   textarea {
-    min-height: 40px;
+    min-height: 38px;
   }
 }
 
@@ -2352,3 +2354,51 @@ body:has(.cl-shell) {
 .tx-modal-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .tx-modal-opt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-size: 13px; }
 .tx-modal-opt small { display: block; margin-top: 2px; font-size: 12px; color: #475569; }
+
+/* ---------- Compact layout, step 1 (header, page frame) ----------
+   Goal: less space for chrome, more for work. Same screens, same buttons, only smaller and tighter. */
+.cl-hdr { margin-bottom: 12px; }
+.cl-hdr-top { padding: 8px 12px; gap: 10px; }
+.cl-avatar { width: 34px; height: 34px; font-size: 12px; }
+.cl-hdr-name { font-size: 15px; }
+.cl-hdr-meta { margin-top: 2px; gap: 6px; }
+.cl-role { padding: 1px 8px; font-size: 11.5px; }
+.cl-logout { padding: 5px 11px; font-size: 12.5px; border-radius: 8px; min-height: 30px; }
+.cl-tabs { padding: 0 12px 8px; gap: 6px; }
+.cl-tab { padding: 5px 11px; font-size: 12.5px; border-radius: 8px; min-height: 30px; gap: 5px; }
+
+@media (max-width: 767px) {
+  .cl-shell { padding: 6px; }
+  .cl-hdr { margin-bottom: 8px; border-radius: 10px; }
+  /* One slim row: logo, name, Help, Logout. The status chips (role, chat switch, bell, sound) sit on a second slim row. */
+  .cl-hdr-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo name actions"
+      "meta meta meta";
+    padding: 6px 8px;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+  .cl-avatar { display: none; }
+  .cl-hdr-logo { padding-right: 0; }
+  .cl-hdr-logo img { height: 22px !important; }
+  .cl-hdr-name { font-size: 14px; }
+  .cl-hdr-meta { gap: 5px; row-gap: 4px; }
+  .cl-hdr-actions { gap: 5px; }
+  .cl-logout { padding: 4px 9px; min-height: 30px; }
+  .cl-tabs { padding: 0 8px 6px; gap: 5px; }
+  .cl-tab { padding: 4px 10px; font-size: 12px; min-height: 28px; }
+  .cl-scope { margin-bottom: 8px; padding: 6px 10px; gap: 6px; }
+  .cl-scope-select { padding: 4px 8px; min-height: 34px; }
+}
+
+@media (min-width: 768px) {
+  .cl-shell { padding: 12px 16px 24px; }
+}
+
+@media (min-width: 1024px) {
+  .cl-shell { padding: 14px 18px 28px; }
+  .cl-hdr { margin-bottom: 12px; }
+  .cl-scope { margin-bottom: 10px; padding: 7px 12px; }
+}
