@@ -2482,3 +2482,11 @@ span.cl-ib { cursor: default; }
 .cl-ib--late { background: #dc2626; border-color: #dc2626; color: #fff; }
 .cl-ib-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #111827; color: #fff; font: 700 10px/16px sans-serif; text-align: center; }
 .cl-hdr-actions { display: flex; gap: 6px; }
+
+/* Smaller reminder panel on phones */
+@media (max-width: 760px) {
+  .fux-panel { max-height: 50vh; max-height: 50dvh; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  html.cl-app .fux-panel { padding-bottom: 8px; }
+}
+/* Number inside the green call button */
+.dl-call, .pc-btn-go, .cw-btn-call { white-space: nowrap; }

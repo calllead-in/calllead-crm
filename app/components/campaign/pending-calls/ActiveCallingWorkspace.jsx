@@ -192,7 +192,7 @@ export default function ActiveCallingWorkspace({
     const shown = hidePhoneNumbers ? maskPhone(num) : num;
     return callPlacedForLead && callTargetPhone === num
       ? `Dialing ${shown} (${formatCallClock(liveSeconds)})`
-      : `📞 Call ${shown}`;
+      : `📞 ${shown}`;
   }
 
   function cfInput(cf, key, currentVal) {
@@ -566,13 +566,7 @@ export default function ActiveCallingWorkspace({
               </div>
             ) : (
               <div className="pc-row">
-                <strong>
-                  {primaryPhoneVal
-                    ? hidePhoneNumbers
-                      ? maskPhone(primaryPhoneVal)
-                      : primaryPhoneVal
-                    : "No primary number"}
-                </strong>
+                {!primaryPhoneVal && <strong>No primary number</strong>}
                 {primaryPhoneVal && (
                   <button
                     type="button"
@@ -600,7 +594,6 @@ export default function ActiveCallingWorkspace({
             <div className="pc-numrow" key={`${secNum}-${idx}`}>
               <div className="pc-row">
                 <span>
-                  <strong>{hidePhoneNumbers ? maskPhone(secNum) : secNum}</strong>{" "}
                   <span className="pc-muted" style={{ fontSize: 11.5 }}>
                     (Secondary)
                   </span>

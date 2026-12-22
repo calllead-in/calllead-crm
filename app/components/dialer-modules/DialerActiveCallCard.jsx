@@ -388,7 +388,6 @@ export default function DialerActiveCallCard({
               </>
             ) : (
               <>
-                <span className="dl-phone-num">{shown(primaryPhoneVal)}</span>
                 <div className="dl-acts dl-acts--start">
                   {primaryPhoneVal && (
                     <button
@@ -396,7 +395,7 @@ export default function DialerActiveCallCard({
                       className="cp-btn dl-call"
                       onClick={(e) => onLocalCallClick?.(primaryPhoneVal, e)}
                     >
-                      Call {shown(primaryPhoneVal)}
+                      📞 {shown(primaryPhoneVal)}
                     </button>
                   )}
                   {renderChannelButtons("primary", primaryPhoneVal, primaryTokens)}
@@ -423,14 +422,13 @@ export default function DialerActiveCallCard({
             return (
               <Fragment key={altPhone}>
                 <div className="dl-phone dl-phone--alt">
-                  <span className="dl-phone-num">{shown(altPhone)}</span>
                   <div className="dl-acts dl-acts--start">
                     <button
                       type="button"
                       className="cp-btn dl-call"
                       onClick={(e) => onLocalCallClick?.(altPhone, e)}
                     >
-                      Call {shown(altPhone)}
+                      📞 {shown(altPhone)}
                     </button>
                     {renderChannelButtons(altKey, altPhone, altTokens)}
                   </div>

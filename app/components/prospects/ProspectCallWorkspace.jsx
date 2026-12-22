@@ -1458,13 +1458,7 @@ export default function ProspectCallWorkspace({
               </>
             ) : (
               <>
-                <strong>
-                  {primaryPhoneVal
-                    ? hidePhoneNumbers
-                      ? maskPhone(primaryPhoneVal)
-                      : primaryPhoneVal
-                    : "No primary number"}
-                </strong>
+                {!primaryPhoneVal && <strong>No primary number</strong>}
 
                 {primaryPhoneVal && (
                   <button
@@ -1472,7 +1466,7 @@ export default function ProspectCallWorkspace({
                     onClick={(e) => handleDialPhone(primaryPhoneVal, e)}
                     className="cw-btn-call"
                   >
-                    Call {hidePhoneNumbers ? maskPhone(primaryPhoneVal) : primaryPhoneVal}
+                    📞 {hidePhoneNumbers ? maskPhone(primaryPhoneVal) : primaryPhoneVal}
                   </button>
                 )}
 
@@ -1503,15 +1497,14 @@ export default function ProspectCallWorkspace({
               className="cw-call-row"
             >
               <span>
-                <strong>{hidePhoneNumbers ? maskPhone(secNum) : secNum}</strong>{" "}
-                <span className="cw-muted-sm">(Secondary)</span>
+                                <span className="cw-muted-sm">(Secondary)</span>
               </span>
               <button
                 type="button"
                 onClick={(e) => handleDialPhone(secNum, e)}
                 className="cw-btn-call"
               >
-                Call {hidePhoneNumbers ? maskPhone(secNum) : secNum}
+                📞 {hidePhoneNumbers ? maskPhone(secNum) : secNum}
               </button>
               {renderTemplatePickerButtons(secNum, `secondary-${idx}`)}
             </div>

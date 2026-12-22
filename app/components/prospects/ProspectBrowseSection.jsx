@@ -1251,9 +1251,13 @@ export default function ProspectBrowseSection({
                     {followUpLabel && <div className="pb-sub pb-sub--fu">Follow-up: {followUpLabel}</div>}
                   </td>
                   <td data-label="Phone">
-                    <strong className="pb-strong">
-                      {hidePhone ? maskPhone(lead.phone) : lead.phone || "—"}
-                    </strong>
+                    {canCall && lead.phone ? (
+                      <button type="button" className="cp-btn dl-call ss-btn-sm" onClick={() => handleOpenCallWorkspace(lead)}>
+                        📞 {hidePhone ? maskPhone(lead.phone) : lead.phone}
+                      </button>
+                    ) : (
+                      <strong className="pb-strong">{hidePhone ? maskPhone(lead.phone) : lead.phone || "—"}</strong>
+                    )}
                   </td>
                   <td className={emptyCell(amountVal).trim()} data-label="Amount">
                     {amountVal !== "" ? String(amountVal) : "—"}
@@ -1297,7 +1301,7 @@ export default function ProspectBrowseSection({
                       >
                         Edit
                       </button>
-                      {canCall && (
+                      {canCall && !lead.phone && (
                         <button
                           type="button"
                           className="cp-btn dl-call ss-btn-sm"

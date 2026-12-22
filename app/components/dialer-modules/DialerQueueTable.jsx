@@ -38,7 +38,6 @@ export default function DialerQueueTable({
           <tr>
             <th>Prospect</th>
             <th>Campaign</th>
-            <th>Phone</th>
             <th>Type / Follow-Up</th>
             <th>Created</th>
             <th style={{ textAlign: "right" }}>Action</th>
@@ -108,9 +107,6 @@ export default function DialerQueueTable({
                   )}
                 </td>
                 <td data-label="Campaign">{projName}</td>
-                <td data-label="Phone">
-                  {rowHidePhone ? maskPhone(lead.phone) : lead.phone || "—"}
-                </td>
                 <td data-label="Type">
                   {isFu ? (
                     <span>
@@ -137,7 +133,7 @@ export default function DialerQueueTable({
                       className="cp-btn dl-call"
                       onClick={() => onRowDirectCall?.(lead, rowHidePhone)}
                     >
-                      Call
+                      📞 {rowHidePhone ? maskPhone(lead.phone) : lead.phone || "Call"}
                     </button>
                     {lead.phone && (
                       <button
@@ -190,7 +186,7 @@ export default function DialerQueueTable({
           })}
           {paginatedQueueLeads.length === 0 && (
             <tr>
-              <td colSpan="6" className="pc-note pc-td-note">
+              <td colSpan="5" className="pc-note pc-td-note">
                 No pending calls match the selected campaigns and filters.
               </td>
             </tr>

@@ -275,7 +275,7 @@ export default function FollowUpAlertsBanner({
           {hasDue && typeof onOpenFollowUpLead === "function" && (
             <button
               type="button"
-              onClick={() => onOpenFollowUpLead(dueNowLeads[0])}
+              onClick={() => { setDrawerOpen(false); onOpenFollowUpLead(dueNowLeads[0]); }}
               className="fux-btn-done-2"
             >
               Open Follow-Up Lead
@@ -366,7 +366,7 @@ export default function FollowUpAlertsBanner({
                   {typeof onOpenFollowUpLead === "function" && (
                     <button
                       type="button"
-                      onClick={() => onOpenFollowUpLead(lead)}
+                      onClick={() => { setDrawerOpen(false); onOpenFollowUpLead(lead); }}
                       className="fux-btn-done-3"
                     >
                       Open
