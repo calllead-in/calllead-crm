@@ -2069,7 +2069,7 @@ export default function ReportsSection({
         className="rpt-bar"
       >
         <div>
-          <h3 className="rpt-heading">📈 Call &amp; Conversion Reports</h3>
+          <h3 className="rpt-heading">Call and conversion reports</h3>
           <div className="rpt-text">{hierarchySubtitle}</div>
         </div>
 
@@ -2087,21 +2087,17 @@ export default function ReportsSection({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => handleDownloadMultiSheetWorkbook("crm-multi-sheet-report")}
-            className="rpt-btn-blue"
-          >
-            📊 Export Multi-Sheet (.xls)
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleDownloadTransactionsAndFormCsv(transactionRows)}
-            className="rpt-btn-teal"
-          >
-            ⬇️ Transaction + Form CSV ({transactionRows.length})
-          </button>
+          <details className="rpt-menu">
+            <summary>Download</summary>
+            <div>
+              <button type="button" className="rpt-btn-white" onClick={() => handleDownloadMultiSheetWorkbook("crm-multi-sheet-report")}>
+                All sheets (.xls)
+              </button>
+              <button type="button" className="rpt-btn-white" onClick={() => handleDownloadTransactionsAndFormCsv(transactionRows)}>
+                Transactions and forms CSV ({transactionRows.length})
+              </button>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -2291,7 +2287,10 @@ export default function ReportsSection({
         <FilterChips chips={filterChips} onRemove={(remove) => remove()} onClear={handleResetAllFilters} />
       </div>
 
-      <div className="rpt-row-3">
+      <select className="cp-select rpt-tab-select" aria-label="Report" value={activeReportTab} onChange={(e) => setActiveReportTab(e.target.value)}>
+        {reportTabs.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </select>
+      <div className="rpt-row-3 rpt-tabs">
         {reportTabs.map((t) => {
           const isActive = activeReportTab === t.id;
           return (
@@ -2301,7 +2300,7 @@ export default function ReportsSection({
               onClick={() => setActiveReportTab(t.id)}
               className={`rpt-toggle rpt-tab${isActive ? " is-on" : ""}`}
             >
-              {t.label}
+              {t.label.replace(/ \([^)]*\)$/, "")}
             </button>
           );
         })}
@@ -2318,7 +2317,7 @@ export default function ReportsSection({
               style={{ "--rpt-bd": c.border, "--rpt-bg": c.bg }}
           >
             <div className="rpt-text-3">
-              {c.icon} {c.label}
+              {c.label}
             </div>
             <strong className="rpt-text-4">
               {c.value}
