@@ -16,7 +16,7 @@ const agentGuide = {
       heading: "2. Three Ways to Call Leads",
       items: [
         "Prospects tab (Prospect Browser): Manually search, filter, and open any single lead to call.",
-        "Campaigns > Pending Calls: Continuous filtered preview queue. Click Start Calling, then use Save & Next, Save & Stop, or Skip.",
+        "Campaigns > Pending Calls: Continuous filtered preview queue. Click Start Calling, then use Save & Next or Save & Stop.",
         "Dialer tab: Progressive click-to-call dialing through your assigned queue.",
       ],
     },

@@ -839,14 +839,6 @@ export default function ActiveCallingWorkspace({
           </button>
           <button
             type="button"
-            className="cp-btn pc-btn-warn"
-            disabled={savingCall}
-            onClick={() => onSaveOrSkip(activeCallLead, "skip", false)}
-          >
-            Skip
-          </button>
-          <button
-            type="button"
             className="cp-btn"
             disabled={savingCall}
             onClick={onExitCallingSession}

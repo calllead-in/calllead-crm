@@ -89,7 +89,6 @@ export default function CampaignPendingCallsTab({
   const [callingActive, setCallingActive] = useState(false);
   const [activeCallLeadId, setActiveCallLeadId] = useState(null);
   const [hydratedLeadId, setHydratedLeadId] = useState(null);
-  const [skippedLeadIds, setSkippedLeadIds] = useState([]);
 
   const [prospectDetailsOpen, setProspectDetailsOpen] = useState(false);
   const [leadNameVal, setLeadNameVal] = useState("");
@@ -369,25 +368,7 @@ export default function CampaignPendingCallsTab({
       return true;
     });
 
-    const sorted = sortOwnFirstThenUnassigned(list, profile?.id || null, nowTick);
-    if (skippedLeadIds.length === 0) return sorted;
-
-    const skippedRank = new Map(
-      skippedLeadIds.map((id, index) => [String(id), index])
-    );
-
-    return [...sorted].sort((a, b) => {
-      const aRank = skippedRank.has(String(a.id))
-        ? skippedRank.get(String(a.id))
-        : -1;
-      const bRank = skippedRank.has(String(b.id))
-        ? skippedRank.get(String(b.id))
-        : -1;
-      if (aRank === bRank) return 0;
-      if (aRank === -1) return -1;
-      if (bRank === -1) return 1;
-      return aRank - bRank;
-    });
+    return sortOwnFirstThenUnassigned(list, profile?.id || null, nowTick);
   }, [
     allPendingLeads,
     queueFilter,
@@ -399,7 +380,6 @@ export default function CampaignPendingCallsTab({
     hidePhoneNumbers,
     userById,
     profile?.id,
-    skippedLeadIds,
   ]);
 
   const activeCallLead = useMemo(() => {
@@ -835,9 +815,7 @@ export default function CampaignPendingCallsTab({
           : "";
 
       const nextStatus =
-        mode === "skip"
-          ? lead.status || "new"
-          : linkedStatus
+        linkedStatus
           ? linkedStatus
           : isCloseDisp
           ? "closed"
@@ -876,17 +854,13 @@ export default function CampaignPendingCallsTab({
         id: `call-${Date.now()}`,
         timestamp: new Date().toISOString(),
         disposition:
-          mode === "skip"
-            ? "Skipped"
-            : selectedDisposition || lead.disposition || "—",
+          selectedDisposition || lead.disposition || "—",
         secondary_disposition:
-          mode === "skip" ? "" : selectedSecondaryDisposition || "",
+          selectedSecondaryDisposition || "",
         sub_disposition:
-          mode === "skip" ? "" : selectedSecondaryDisposition || "",
+          selectedSecondaryDisposition || "",
         comment:
-          mode === "skip"
-            ? remark.trim() || "Skipped in calling queue"
-            : remark.trim() || "—",
+          remark.trim() || "—",
         duration:
           callDurationSec > 0
             ? `${callDurationSec}s`
@@ -1008,40 +982,21 @@ export default function CampaignPendingCallsTab({
         patchPayload.name ||
         (hidePhoneNumbers ? maskPhone(patchPayload.phone) : patchPayload.phone);
 
-      if (mode === "save") {
-        setSkippedLeadIds((prev) =>
-          prev.filter((id) => String(id) !== String(lead.id))
-        );
-        onNotify?.(
-          stopAfterSave
-            ? `Saved and stopped calling session after "${displayLabel}".`
-            : `Saved call for "${displayLabel}". Moving to next lead...`
-        );
-        if (stopAfterSave) {
-          exitCallingSession();
-        } else if (remaining.length > 0) {
-          const nextCandidate =
-            remaining[Math.min(currentIdx, remaining.length - 1)] || remaining[0];
-          const nextLead = await ensureUnassignedLeadClaimed(nextCandidate);
-          hydrateLeadWorkspace(nextLead || nextCandidate);
-        } else {
-          onNotify?.("All matching pending leads in this queue are completed.");
-          exitCallingSession();
-        }
+      onNotify?.(
+        stopAfterSave
+          ? `Saved and stopped calling session after "${displayLabel}".`
+          : `Saved call for "${displayLabel}". Moving to next lead...`
+      );
+      if (stopAfterSave) {
+        exitCallingSession();
+      } else if (remaining.length > 0) {
+        const nextCandidate =
+          remaining[Math.min(currentIdx, remaining.length - 1)] || remaining[0];
+        const nextLead = await ensureUnassignedLeadClaimed(nextCandidate);
+        hydrateLeadWorkspace(nextLead || nextCandidate);
       } else {
-        setSkippedLeadIds((prev) => [
-          ...prev.filter((id) => String(id) !== String(lead.id)),
-          lead.id,
-        ]);
-        onNotify?.(`Skipped "${displayLabel}". Moving to next lead...`);
-        if (remaining.length > 0) {
-          const nextCandidate =
-            remaining[Math.min(currentIdx, remaining.length - 1)] || remaining[0];
-          const nextLead = await ensureUnassignedLeadClaimed(nextCandidate);
-          hydrateLeadWorkspace(nextLead || nextCandidate);
-        } else {
-          onNotify?.("Only 1 lead in the filtered queue.");
-        }
+        onNotify?.("All matching pending leads in this queue are completed.");
+        exitCallingSession();
       }
 
       // PERF: refresh everything in the background (debounced) - the next lead is

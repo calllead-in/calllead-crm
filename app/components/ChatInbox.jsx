@@ -205,6 +205,32 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     }
   }
 
+  const [showFolders, setShowFolders] = useState(false);
+  const gridRef = useRef(null);
+  const taRef = useRef(null);
+
+  // Fit the chat into the visible screen (the phone keyboard and address bar change its height).
+  useEffect(() => {
+    const fit = () => {
+      const el = gridRef.current;
+      if (!el) return;
+      el.style.setProperty("--ci-y", `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
+      el.style.setProperty("--ci-vh", `${Math.round(window.visualViewport?.height || window.innerHeight)}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("resize", fit);
+    return () => { window.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); };
+  });
+
+  // The message box starts as one line and grows with the text.
+  useEffect(() => {
+    const t = taRef.current;
+    if (!t) return;
+    t.style.height = "auto";
+    t.style.height = `${Math.min(t.scrollHeight + 2, 120)}px`;
+  }, [draft, selectedId]);
+
   const openCount = convos.filter((c) => !c.ended).length;
 
   return (
@@ -212,14 +238,11 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
       <style>{CSS}</style>
       <div className="ci-top">
         <h2 className="ci-title">Chat</h2>
-        <span className="ci-sub">
-          {openCount} open {openCount === 1 ? "chat" : "chats"}.{" "}
-          {scope === "mine" ? 'Turn on "Available for chat" in the header to receive new chats.' : "You are viewing every chat of your company (read only)."}
-        </span>
+        <span className="ci-muted">{openCount} open{scope === "all" ? " (read only)" : ""}</span>
         <button type="button" className="ci-refresh" onClick={refreshNow} disabled={refreshing}>
           {refreshing ? "Refreshing..." : "Refresh"}
         </button>
-        {updatedAt && <span className="ci-muted">Updated {updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>}
+        {updatedAt && <span className="ci-muted">{updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
         {supervisor && agent && (
           <span className="ci-scope">
             <button type="button" className={scope === "mine" ? "on" : ""} onClick={() => setScope("mine")}>My chats</button>
@@ -242,7 +265,12 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
         ))}
       </div>
       {scope === "all" && folders.length > 0 && (
-        <div className="ci-folders">
+        <button type="button" className="ci-filter" aria-expanded={showFolders} onClick={() => setShowFolders((v) => !v)}>
+          {agentFilter ? "Filter (1 agent)" : "Filter"}
+        </button>
+      )}
+      {scope === "all" && folders.length > 0 && (
+        <div className={`ci-folders ${showFolders ? "open" : ""}`}>
           <button type="button" className={!agentFilter ? "on" : ""} onClick={() => setAgentFilter("")}>All agents <span className="ci-count">{convos.length}</span></button>
           {folders.map((f) => (
             <button key={f.id || "none"} type="button" className={agentFilter && agentFilter === f.id ? "on" : ""} disabled={!f.id} onClick={() => setAgentFilter(f.id)} title={`Active ${f.active} · No response ${f.no_response} · Closed ${f.closed}`}>
@@ -252,7 +280,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
           <span className="ci-muted">Numbers: active / no response / closed</span>
         </div>
       )}
-      <div className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
+      <div ref={gridRef} className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
         <aside className="ci-list">
           {!loaded && <p className="ci-empty">Loading chats...</p>}
           {loaded && !visibleConvos.length && <p className="ci-empty">{convos.length ? "No chats in this view." : "No chats yet. New website chats assigned to you appear here."}</p>}
@@ -363,9 +391,10 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
                   <div className="ci-box">
                     <textarea
                       value={draft}
-                      rows={2}
+                      ref={taRef}
+                      rows={1}
                       maxLength={1000}
-                      placeholder="Type your reply. Enter to send, Shift+Enter for a new line."
+                      placeholder="Type your reply"
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
@@ -449,8 +478,22 @@ const CSS = `
 .ci-noresp:disabled{opacity:.5}
 .ci-err{color:#b91c1c;font-size:13px}
 .ci-ended{margin:0;padding:12px;text-align:center;color:#64748b;font-size:14px;border-top:1px solid #e2e8f0}
+.ci-wrap{padding:6px 12px}.ci-top{align-items:center;gap:6px 10px;margin-bottom:6px}.ci-title{font-size:17px}
+.ci-grid{height:calc(100dvh - var(--ci-y,160px) - 12px)}
+.ci-refresh,.ci-scope button{padding:4px 10px}
+.ci-tabs{flex-wrap:nowrap;overflow-x:auto;margin-bottom:6px}.ci-tabs button{white-space:nowrap;padding:3px 11px;flex:none}
+.ci-head{align-items:center;gap:8px;padding:5px 10px}.ci-who{gap:0}.ci-who>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-end,.ci-noresp{padding:4px 8px;font-size:12px}
+.ci-compose{padding:6px}.ci-box{gap:6px}.ci-box textarea{font-size:16px;padding:6px 9px;min-width:0;max-height:120px}
+.ci-btns{flex-direction:row;gap:4px}.ci-send{padding:7px 12px}.ci-ghost{padding:6px 8px}
+.ci-quick{max-height:120px}.ci-quick button{padding:5px 8px}
+.ci-filter{display:none}
 @media (max-width:760px){
- .ci-grid{grid-template-columns:1fr;height:calc(100vh - 210px)}
+ .ci-filter{display:inline-block;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 12px;font-size:13px;color:#334155;margin-bottom:6px}
+ .ci-folders{display:none}.ci-folders.open{display:flex}
+ .ci-grid.ci-show-chat{position:fixed;top:0;left:0;right:0;height:var(--ci-vh,100dvh);min-height:0;z-index:2000;background:#fff;gap:0;padding-top:env(safe-area-inset-top,0px)}
+ .ci-grid.ci-show-chat .ci-chat{border:0;border-radius:0}
+ .ci-grid{grid-template-columns:1fr}
  .ci-grid .ci-chat{display:none}
  .ci-grid.ci-show-chat .ci-chat{display:flex}
  .ci-grid.ci-show-chat .ci-list{display:none}
