@@ -1,5 +1,6 @@
 import { getPublicCompany } from "@/lib/companyPublic.server";
 import OpenChatButton from "../OpenChatButton";
+import ContactForm from "../ContactForm";
 
 export const metadata = {
   title: "Contact us",
@@ -19,10 +20,17 @@ export default async function Contact() {
         <div className="wrap">
           <span className="eyebrow">Contact</span>
           <h1>Talk to us</h1>
-          <p className="lead">Ask for a demo, pricing, or early access to the Android app. The fastest way is the chat button.</p>
+          <p className="lead">Ask for a demo, pricing, or help with the Android app. Send us a message below, or use the chat button for a faster reply.</p>
           <div className="row mt18">
             <OpenChatButton className="btn p">Chat with an agent</OpenChatButton>
           </div>
+        </div>
+      </section>
+
+      <section className="sec">
+        <div className="wrap">
+          <h2>Send us a message</h2>
+          <ContactForm />
         </div>
       </section>
 

@@ -1,0 +1,11 @@
+.cform{display:grid;gap:14px;max-width:640px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.cform .two{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.cform label{display:grid;gap:6px;font-weight:600;font-size:.9rem;color:var(--ink)}
+.cform input,.cform textarea{font:inherit;font-weight:400;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:44px;width:100%}
+.cform textarea{min-height:130px;resize:vertical}
+.cform input:focus,.cform textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+.cform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.cform .note{font-size:.88rem;margin:0}
+.cform .ok{color:#047857;font-weight:600}
+.cform .err{color:#b91c1c;font-weight:600}
+@media (max-width:640px){.cform .two{grid-template-columns:1fr}}

@@ -20,7 +20,6 @@ export default async function Home() {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "SoftwareApplication", name: SITE.name, applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", description: SITE.description, url: SITE.url },
-      { "@type": "Organization", name: company.name || SITE.name, url: SITE.url },
       { "@type": "FAQPage", mainEntity: SITE_FAQ.slice(0, 8).map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
   };
