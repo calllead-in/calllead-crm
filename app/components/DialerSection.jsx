@@ -19,9 +19,13 @@ import {
   getLeadHistory,
   launchTelephoneLink,
   maskPhone,
-  matchesFilter,
+  isDialableNow,
   sanitizePageSize,
 } from "./dialer-modules/dialerHelpers";
+import LeadFilterBar, { useStatusesBy } from "@/app/components/filters/LeadFilterBar";
+import { emptyFilters, buildOptions, resolve, matchLead } from "@/lib/leadFilters";
+import { isClosedStatusName } from "@/lib/dispositionConfig";
+import { getUploadTypeLabel } from "@/app/components/campaign/pending-calls/queueSelectors";
 import DialerActiveCallCard from "./dialer-modules/DialerActiveCallCard";
 import DialerQueueTable from "./dialer-modules/DialerQueueTable";
 
@@ -84,44 +88,29 @@ export default function DialerSection({
     [activeProjects]
   );
 
-  const [filter, setFilter] = useState(() => ({
-    campaignIds:
-      allActiveIds.length > 0
-        ? allActiveIds
-        : selectedProjectId
-        ? [selectedProjectId]
-        : [],
-    customerName: "",
-    phoneQuery: "",
-    createdDate: "",
-    callKind: "all",
-    status: "all",
-  }));
-
+  const [filter, setFilter] = useState(emptyFilters);
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
-    if (allActiveIds.length === 0) return;
-    setFilter((prev) => {
-      const existing = Array.isArray(prev.campaignIds) ? prev.campaignIds : [];
-      const validExisting = existing.filter((id) => allActiveIds.includes(id));
-      if (validExisting.length > 0) return prev;
-      return { ...prev, campaignIds: [...allActiveIds] };
-    });
-  }, [allActiveIds]);
-
-  useEffect(() => {
     setCurrentPage(1);
-  }, [
-    filter.campaignIds,
-    filter.customerName,
-    filter.phoneQuery,
-    filter.createdDate,
-    filter.callKind,
-    filter.status,
-    pageSize,
-  ]);
+  }, [filter, pageSize]);
+
+  const statusesBy = useStatusesBy(session?.access_token, allActiveIds.map(String));
+  const filterData = {
+    queue: true,
+    campaigns: (activeProjects || []).filter((p) => p?.id),
+    dispositions,
+    callFields,
+    statusesBy,
+  };
+  const resolved = resolve(filter, buildOptions({ ...filterData, filters: filter }));
+  const passes = (l) => {
+    if (!isDialableNow(l, nowTick) || isClosedStatusName(l.status, statusesBy[String(l.project_id)])) return false;
+    if (filter.uploadType !== "all" && getUploadTypeLabel(l) !== filter.uploadType) return false;
+    if (filter.leadType !== "fresh_followup") return matchLead(l, filter, resolved);
+    return ["fresh", "followup"].some((leadType) => matchLead(l, { ...filter, leadType }, resolved));
+  };
 
   const [queueActive, setQueueActive] = useState(false);
   const [queueLeadIds, setQueueLeadIds] = useState([]);
@@ -299,7 +288,7 @@ export default function DialerSection({
 
   const computedQueueLeads = useMemo(() => {
     const filtered = effectiveLeads.filter((l) =>
-      matchesFilter(l, filter, nowTick)
+      passes(l)
     );
 
     if (!isAgent || !profile?.id) {
@@ -313,7 +302,7 @@ export default function DialerSection({
       ...buildRoundRobinCampaignQueue(assignedToMe, orderedCampaignIds),
       ...buildRoundRobinCampaignQueue(unassignedPool, orderedCampaignIds),
     ];
-  }, [effectiveLeads, filter, nowTick, isAgent, profile?.id, orderedCampaignIds]);
+  }, [effectiveLeads, filter, nowTick, statusesBy, dispositions, callFields, isAgent, profile?.id, orderedCampaignIds]);
 
   const effectivePageSize = sanitizePageSize(pageSize);
   const totalQueuePages = Math.max(
@@ -333,7 +322,7 @@ export default function DialerSection({
     const activeIdsSet = new Set(queueLeadIds);
     const preserved = queueLeadIds
       .map((id) => byId.get(id))
-      .filter((l) => l && matchesFilter(l, filter, nowTick));
+      .filter((l) => l && passes(l));
 
     const extras = computedQueueLeads.filter((l) => !activeIdsSet.has(l.id));
     return [...preserved, ...extras];
@@ -724,38 +713,6 @@ export default function DialerSection({
     customFieldEdits,
   ]);
 
-  function toggleCampaignSelection(campaignId) {
-    setFilter((prev) => {
-      const current = Array.isArray(prev.campaignIds) ? prev.campaignIds : [];
-      const exists = current.includes(campaignId);
-      const nextIds = exists
-        ? current.filter((id) => id !== campaignId)
-        : [...current, campaignId];
-      return { ...prev, campaignIds: nextIds };
-    });
-  }
-
-  function selectAllCampaigns() {
-    setFilter((prev) => ({ ...prev, campaignIds: [...allActiveIds] }));
-  }
-
-  function clearCampaignSelection() {
-    setFilter((prev) => ({ ...prev, campaignIds: [] }));
-  }
-
-  function clearFilters() {
-    setFilter({
-      campaignIds: [...allActiveIds],
-      customerName: "",
-      phoneQuery: "",
-      createdDate: "",
-      callKind: "all",
-      status: "all",
-    });
-    setPageSize(10);
-    setCurrentPage(1);
-  }
-
   function startCallingFromLead(startLead, batchQueueList = paginatedQueueLeads) {
     const sourceList =
       batchQueueList.length > 0 ? batchQueueList : computedQueueLeads;
@@ -781,6 +738,13 @@ export default function DialerSection({
       return;
     }
     startCallingFromLead(paginatedQueueLeads[0], paginatedQueueLeads);
+    const first = paginatedQueueLeads[0];
+    const phone = sanitizePhoneForDial(first.phone);
+    if (phone) {
+      launchTelephoneLink(phone, { leadId: first.id });
+      setCallPlacedLocal(true);
+      setForm((prev) => ({ ...prev, phone, status: "connected", callStartedAt: new Date().toISOString() }));
+    }
     onNotify?.(
       `Started calling batch of ${paginatedQueueLeads.length} lead(s) (1 of ${paginatedQueueLeads.length}).`
     );
@@ -1251,7 +1215,6 @@ export default function DialerSection({
     );
   }
 
-  const filterInput = (key) => (e) => setFilter((f) => ({ ...f, [key]: e.target.value }));
 
   return (
     <section className="dl-console">
@@ -1267,91 +1230,11 @@ export default function DialerSection({
         </div>
       </div>
 
+      <LeadFilterBar applied={filter} setApplied={setFilter} data={filterData} users={teamUsers} isAgent={isAgent} />
       <form className="dl-filters" onSubmit={handleStartQueue}>
-        <div className="dl-sec">
-          <div className="dl-camps-head">
-            <strong className="dl-sec-title">
-              Campaigns ({orderedCampaignIds.length} selected · {computedQueueLeads.length} pending
-              calls)
-            </strong>
-            <div className="ss-actions">
-              <button type="button" className="cp-btn ss-btn-sm" onClick={selectAllCampaigns}>
-                Select All
-              </button>
-              <button type="button" className="cp-btn ss-btn-sm" onClick={clearCampaignSelection}>
-                Clear
-              </button>
-            </div>
-          </div>
-
-          {(activeProjects || []).length === 0 ? (
-            <div className="ss-note ss-note--empty">No active campaigns available.</div>
-          ) : (
-            <div className="dl-camps">
-              {(activeProjects || []).map((proj) => {
-                const checked = (filter.campaignIds || []).includes(proj.id);
-                return (
-                  <label key={proj.id} className={`dl-camp${checked ? " dl-camp--on" : ""}`}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleCampaignSelection(proj.id)}
-                    />
-                    <span>{proj.name}</span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <strong className="dl-sec-title">{computedQueueLeads.length} pending calls</strong>
 
         <div className="dl-filter-grid">
-          <input
-            className="cp-input"
-            placeholder="Customer name..."
-            aria-label="Customer name"
-            value={filter.customerName}
-            onChange={filterInput("customerName")}
-          />
-          <input
-            className="cp-input"
-            placeholder="Phone number..."
-            aria-label="Phone number"
-            inputMode="tel"
-            value={filter.phoneQuery}
-            onChange={filterInput("phoneQuery")}
-          />
-          <label className="dl-label">
-            <span>Created:</span>
-            <input
-              className="cp-input"
-              type="date"
-              value={filter.createdDate}
-              onChange={filterInput("createdDate")}
-            />
-          </label>
-          <select
-            className="cp-select"
-            aria-label="Call type"
-            value={filter.callKind}
-            onChange={filterInput("callKind")}
-          >
-            <option value="all">Fresh &amp; Follow-Up</option>
-            <option value="fresh">Only Fresh Call</option>
-            <option value="followup">Only Follow-Up Call</option>
-            <option value="fresh_and_followup">Fresh + Follow-Up Queue</option>
-          </select>
-          <select
-            className="cp-select"
-            aria-label="Status"
-            value={filter.status}
-            onChange={filterInput("status")}
-          >
-            <option value="all">All Statuses</option>
-            <option value="new">new</option>
-            <option value="contacted">contacted</option>
-            <option value="follow_up">follow_up</option>
-          </select>
           <label className="dl-label">
             <span>Per page:</span>
             <select
@@ -1368,9 +1251,6 @@ export default function DialerSection({
           </label>
 
           <div className="dl-filter-actions">
-            <button type="button" className="cp-btn" onClick={clearFilters}>
-              Reset Filters
-            </button>
             <button
               type="submit"
               className="cp-btn dl-start"

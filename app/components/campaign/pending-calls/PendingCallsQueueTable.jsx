@@ -87,16 +87,7 @@ export default function PendingCallsQueueTable({
   queueUnassignedCount,
   queueFilter,
   setQueueFilter,
-  selectedDispositionFilter,
-  setSelectedDispositionFilter,
-  selectedUploadTypeFilter,
-  setSelectedUploadTypeFilter,
-  campaignDispositions,
-  searchQuery,
-  setSearchQuery,
-  displayedCustomFields,
-  customFieldFilters,
-  setCustomFieldFilters,
+  filterSlot,
   hidePhoneNumbers,
   nowTick,
   userById,
@@ -154,68 +145,7 @@ export default function PendingCallsQueueTable({
           ))}
         </div>
 
-        <div className="pc-controls">
-          <select
-            className="cp-select"
-            aria-label="Filter by disposition"
-            value={selectedDispositionFilter}
-            onChange={(e) => setSelectedDispositionFilter(e.target.value)}
-          >
-            <option value="all">All Dispositions</option>
-            <option value="__none__">No Disposition</option>
-            {campaignDispositions.map((d) => (
-              <option key={d.name} value={d.name}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="cp-select"
-            aria-label="Filter by upload type"
-            value={selectedUploadTypeFilter}
-            onChange={(e) => setSelectedUploadTypeFilter(e.target.value)}
-          >
-            <option value="all">All Upload Types</option>
-            <option value="CSV">CSV</option>
-            <option value="API">API</option>
-            <option value="Manual">Manual</option>
-          </select>
-
-          <input
-            type="search"
-            className="cp-input"
-            aria-label="Search pending calls"
-            placeholder="Search name, phone, disposition..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        {displayedCustomFields.length > 0 && (
-          <div className="pc-cf">
-            <span className="pc-cf-label">Custom Field Filters:</span>
-            {displayedCustomFields.slice(0, 4).map((cf, idx) => {
-              const key = cf.field_key || cf.key || `cf_${idx}`;
-              return (
-                <input
-                  key={cf.id || key}
-                  type="text"
-                  className="cp-input"
-                  aria-label={`Filter by ${cf.label || key}`}
-                  placeholder={cf.label || key}
-                  value={customFieldFilters[key] || ""}
-                  onChange={(e) =>
-                    setCustomFieldFilters((prev) => ({
-                      ...prev,
-                      [key]: e.target.value,
-                    }))
-                  }
-                />
-              );
-            })}
-          </div>
-        )}
+        {filterSlot}
       </div>
 
       {rowLeads.length === 0 ? (

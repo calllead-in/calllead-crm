@@ -8,6 +8,8 @@ import { isClosedStatusName, resolveLinkedStatus } from "@/lib/dispositionConfig
 import { useCallTimer } from "@/lib/useCallTimer";
 import { callStatusFromDisposition } from "@/lib/callOutcome";
 import dynamic from "next/dynamic";
+import LeadFilterBar from "@/app/components/filters/LeadFilterBar";
+import { emptyFilters, buildOptions, resolve, matchLead } from "@/lib/leadFilters";
 import PendingCallsQueueTable from "./pending-calls/PendingCallsQueueTable";
 import {
   canRoleMakePendingCalls,
@@ -80,12 +82,9 @@ export default function CampaignPendingCallsTab({
     isManagerRole && !hidePhoneNumbers && PHONE_EDIT_ROLES.has(normalizedRole);
 
   const [nowTick, setNowTick] = useState(() => Date.now());
-  const [queueFilter, setQueueFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDispositionFilter, setSelectedDispositionFilter] = useState("all");
-  const [selectedUploadTypeFilter, setSelectedUploadTypeFilter] = useState("all");
-  const [customFieldFilters, setCustomFieldFilters] = useState({});
-
+  const [applied, setApplied] = useState(emptyFilters);
+  const queueFilter = applied.leadType === "followup" ? "follow_up" : applied.leadType;
+  const setQueueFilter = (id) => setApplied((f) => ({ ...f, leadType: id === "follow_up" ? "followup" : id }));
   const [callingActive, setCallingActive] = useState(false);
   const [activeCallLeadId, setActiveCallLeadId] = useState(null);
   const [hydratedLeadId, setHydratedLeadId] = useState(null);
@@ -297,52 +296,30 @@ export default function CampaignPendingCallsTab({
     };
   }, [allPendingLeads, nowTick, profile?.id]);
 
+  const filterData = {
+    queue: true,
+    campaigns: campaign?.id ? [campaign] : [],
+    dispositions,
+    callFields: displayedCustomFields,
+    statusesBy: { [String(campaign?.id)]: campaignStatuses },
+  };
+
   const filteredPendingLeads = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const dispFilterLower = selectedDispositionFilter.toLowerCase();
-    const activeCfEntries = Object.entries(customFieldFilters)
-      .filter(([, v]) => String(v || "").trim() !== "")
-      .map(([k, v]) => [k, String(v).trim().toLowerCase()]);
+    const q = applied.search.trim().toLowerCase();
+    const filters = { ...applied, search: "", campaignIds: [], leadType: "all" };
+    const resolved = resolve(filters, buildOptions({ ...filterData, filters }));
 
     const list = allPendingLeads.filter((lead) => {
       if (queueFilter === "follow_up" && !isFollowUpLead(lead)) return false;
-      if (queueFilter === "fresh" && !isFreshUnattendedLead(lead)) return false;
+      if ((queueFilter === "fresh" || queueFilter === "fresh_followup") && !isFreshUnattendedLead(lead) && !(queueFilter === "fresh_followup" && isFollowUpLead(lead))) return false;
       if (queueFilter === "overdue") {
-        if (!lead.follow_up_at) return false;
-        const fuMs = new Date(lead.follow_up_at).getTime();
-        if (Number.isNaN(fuMs) || fuMs > nowTick) return false;
+        const due = lead.follow_up_at ? new Date(lead.follow_up_at).getTime() : NaN;
+        if (!(due <= nowTick)) return false;
       }
-      if (selectedDispositionFilter !== "all") {
-        if (
-          selectedDispositionFilter === "__none__" &&
-          String(lead.disposition || "").trim()
-        ) {
-          return false;
-        }
-        if (
-          selectedDispositionFilter !== "__none__" &&
-          String(lead.disposition || "").toLowerCase() !== dispFilterLower
-        ) {
-          return false;
-        }
-      }
-      if (selectedUploadTypeFilter !== "all") {
-        if (getUploadTypeLabel(lead) !== selectedUploadTypeFilter) return false;
-      }
-      if (activeCfEntries.length > 0) {
-        const cf = getCustomFields(lead);
-        for (const [key, filterNeedle] of activeCfEntries) {
-          const rawLeadVal =
-            key in lead && lead[key] !== undefined && lead[key] !== null
-              ? lead[key]
-              : cf[key] ?? "";
-          if (!String(rawLeadVal || "").toLowerCase().includes(filterNeedle)) {
-            return false;
-          }
-        }
-      }
+      if (applied.uploadType !== "all" && getUploadTypeLabel(lead) !== applied.uploadType) return false;
+      if (!matchLead(hidePhoneNumbers ? { ...lead, phone: "" } : lead, filters, resolved)) return false;
       if (q) {
-        const nameMatch = String(lead.name || "").toLowerCase().includes(q);
+        const nameMatch = `${lead.name || ""} ${lead.custom_fields?.serial_number || ""}`.toLowerCase().includes(q);
         const phoneMatch = hidePhoneNumbers
           ? false
           : String(lead.phone || "").toLowerCase().includes(q);
@@ -373,10 +350,10 @@ export default function CampaignPendingCallsTab({
     allPendingLeads,
     queueFilter,
     nowTick,
-    selectedDispositionFilter,
-    selectedUploadTypeFilter,
-    customFieldFilters,
-    searchQuery,
+    applied,
+    campaignStatuses,
+    dispositions,
+    displayedCustomFields,
     hidePhoneNumbers,
     userById,
     profile?.id,
@@ -720,6 +697,13 @@ export default function CampaignPendingCallsTab({
     const firstLead = await ensureUnassignedLeadClaimed(filteredPendingLeads[0]);
     setCallingActive(true);
     hydrateLeadWorkspace(firstLead || filteredPendingLeads[0]);
+    const lead = firstLead || filteredPendingLeads[0];
+    const phone = sanitizePhoneInput(lead.phone);
+    if (!phone) return;
+    setCallTargetPhone(phone);
+    setCallPlacedForLead(true);
+    callTimer.start();
+    triggerTelephoneDialer(phone, { leadId: lead.id, projectId: lead.project_id });
   }
 
   startQueueRef.current = handleStartCallingQueue;
@@ -1087,6 +1071,7 @@ export default function CampaignPendingCallsTab({
 
   return (
     <PendingCallsQueueTable
+      filterSlot={<LeadFilterBar applied={applied} setApplied={setApplied} data={filterData} users={teamUsers} isAgent={roleStr === "agent"} />}
       campaignName={campaign?.name || ""}
       counts={counts}
       isManagerRole={isManagerRole}
@@ -1096,16 +1081,6 @@ export default function CampaignPendingCallsTab({
       queueUnassignedCount={queueUnassignedCount}
       queueFilter={queueFilter}
       setQueueFilter={setQueueFilter}
-      selectedDispositionFilter={selectedDispositionFilter}
-      setSelectedDispositionFilter={setSelectedDispositionFilter}
-      selectedUploadTypeFilter={selectedUploadTypeFilter}
-      setSelectedUploadTypeFilter={setSelectedUploadTypeFilter}
-      campaignDispositions={campaignDispositions}
-      searchQuery={searchQuery}
-      setSearchQuery={setSearchQuery}
-      displayedCustomFields={displayedCustomFields}
-      customFieldFilters={customFieldFilters}
-      setCustomFieldFilters={setCustomFieldFilters}
       hidePhoneNumbers={hidePhoneNumbers}
       nowTick={nowTick}
       userById={userById}

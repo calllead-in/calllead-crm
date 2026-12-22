@@ -62,7 +62,7 @@ export default function LeadFilterPanel({ draft, setDraft, data, users, isAgent,
               ))}
             </details>
           )}
-          {select("Lead type", "leadType", [["all", "All"], ["fresh", "Fresh"], ["followup", "Follow-up"], ["overdue", "Overdue"]], [])}
+          {select("Lead type", "leadType", [["all", "All"], ["fresh", "Fresh"], ["followup", "Follow-up"], ["overdue", "Overdue"], ...(data.queue ? [["fresh_followup", "Fresh + follow-up"]] : [])], [])}
           {select("Disposition", "disposition", [["all", "All"], ["__none__", "No disposition"]], [...opts.disp.values()])}
           {select("Secondary disposition", "secondary", [["all", "All"], ["__none__", "None"]], subs, ["all", "__none__"].includes(draft.disposition))}
         </div>
@@ -73,6 +73,7 @@ export default function LeadFilterPanel({ draft, setDraft, data, users, isAgent,
             {select("Status", "status", [["all", "All"]], [...opts.status.values()])}
             {!isAgent && select("Handler", "assignee", [["all", "All"], ["__unassigned__", "Unassigned"]], users.map((u) => ({ key: u.id, label: u.full_name || u.email, campaigns: new Set() })))}
             {input("Source", "source")}
+            {data.queue && select("Upload type", "uploadType", [["all", "All"], ["CSV", "CSV"], ["API", "API"], ["Manual", "Manual"]], [])}
             {input("Follow-up due date", "dueDate", "date")}
             <div className="lf-dates">{input("Created from", "createdFrom", "date")}{input("Created to", "createdTo", "date")}</div>
             <div className="lf-dates">{input("Last called from", "calledFrom", "date")}{input("Last called to", "calledTo", "date")}</div>
