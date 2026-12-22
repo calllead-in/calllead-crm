@@ -3,8 +3,8 @@
 import ContactActions from "@/app/components/ContactActions";
 import { mergeCallHistory, historyForSave } from "@/lib/mergeHistory";
 import { resolveFollowUp, resolveLinkedStatus } from "@/lib/dispositionConfig";
-import CallSourceBadge from "@/app/components/CallSourceBadge";
-import LeadChatHistory from "@/app/components/prospects/LeadChatHistory";
+import CallingPage from "@/app/components/calling/CallingPage";
+import { getUploadTypeLabel } from "@/app/components/campaign/pending-calls/queueSelectors";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { useCallTimer, formatCallClock } from "@/lib/useCallTimer";
@@ -100,27 +100,6 @@ function formatCreatedDateTime(lead) {
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return String(raw);
   return d.toLocaleString();
-}
-
-function getUploadTypeLabel(lead) {
-  const raw =
-    lead?.upload_type ||
-    getLeadFieldValue(lead, "upload_type") ||
-    lead?.source ||
-    "";
-  const normalized = String(raw || "").trim().toLowerCase();
-  if (!normalized) return "Manual / Standard";
-  if (
-    normalized.includes("bulk") ||
-    normalized.includes("csv") ||
-    normalized.includes("excel")
-  ) {
-    return `Bulk Upload (${raw})`;
-  }
-  if (normalized.includes("api") || normalized.includes("webhook")) {
-    return `API / Integration (${raw})`;
-  }
-  return String(raw);
 }
 
 function getSavedFormDataMap(lead) {
@@ -261,7 +240,6 @@ export default function ProspectCallWorkspace({
   const [customFieldEdits, setCustomFieldEdits] = useState({});
   const [editingFieldKeys, setEditingFieldKeys] = useState({});
   const [expandedHistoryIds, setExpandedHistoryIds] = useState({});
-  const [showAllHistory, setShowAllHistory] = useState(false);
   const [selectedDisposition, setSelectedDisposition] = useState("");
   const [selectedSecondaryDisposition, setSelectedSecondaryDisposition] =
     useState("");
@@ -901,734 +879,124 @@ export default function ProspectCallWorkspace({
   const existingCustom = getCustomFields(lead);
   const savedFormData = getSavedFormDataMap(lead);
   const allHistory = getInteractionHistory(lead);
-  const latestThreeHistory = showAllHistory ? allHistory : allHistory.slice(0, 3);
   const uploadTypeText = getUploadTypeLabel(lead);
   const createdAtText = formatCreatedDateTime(lead);
   const activeFollowUpLabel = formatFollowUpLabel(lead);
 
+  function pickDisposition(nextDisp) {
+    setSelectedDisposition(nextDisp);
+    const nextObj = campaignDispositions.find((d) => d.name.toLowerCase() === nextDisp.toLowerCase());
+    const nextSec = extractSecondaryOptions(nextObj)[0] || "";
+    setSelectedSecondaryDisposition(nextSec);
+    setCallValidationError("");
+    if (dispositionNeedsFollowUp(nextObj, nextDisp, nextSec)) {
+      const nowStr = toLocalDateTimeInputValue(Date.now());
+      setFollowUpDateTime((prev) => (prev && prev >= nowStr ? prev : nowStr));
+    }
+  }
+
+  function pickSecondary(nextSec) {
+    setSelectedSecondaryDisposition(nextSec);
+    setCallValidationError("");
+    if (dispositionNeedsFollowUp(selectedDispositionObj, selectedDisposition, nextSec)) {
+      const nowStr = toLocalDateTimeInputValue(Date.now());
+      setFollowUpDateTime((prev) => (prev && prev >= nowStr ? prev : nowStr));
+    }
+  }
+
+  function pickFollowUp(picked) {
+    const earliest = toLocalDateTimeInputValue(Date.now());
+    if (picked && picked < earliest) {
+      setFollowUpDateTime(earliest);
+      setCallValidationError("Cannot pick a past date/time. Reset to current time.");
+      return;
+    }
+    setFollowUpDateTime(picked);
+    setCallValidationError("");
+  }
+
+  function closeWorkspace() {
+    hydratedKeyRef.current = "";
+    onClose?.();
+  }
+
   return (
-    <section className="cw-stack-14">
+    <>
       <MobilePhoneCallModal
         callInfo={mobileCallModalInfo}
         hidePhoneNumbers={hidePhoneNumbers}
         onClose={() => setMobileCallModalInfo(null)}
         onNotify={onNotify}
       />
-
-      <div
-        className="cw-bar"
-      >
-        <div>
-          Single Lead Calling ·{" "}
-          <strong>
-            {leadNameVal ||
-              lead.name ||
-              (hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone)}
-          </strong>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            hydratedKeyRef.current = "";
-            onClose?.();
-          }}
-          className="cw-btn-ghost-lg"
-        >
-          ← Back to Filtered Prospects
-        </button>
-      </div>
-
-      <div
-        className="cw-card"
-      >
-        <div
-          className="cw-head"
-        >
-          <div className="cw-stack-4">
-            <h3 className="cw-name">
-              {leadNameVal || lead.name || "Unnamed Prospect"}
-            </h3>
-            {activeFollowUpLabel && (
-              <div className="cw-warn">
-                Follow-up scheduled for: {activeFollowUpLabel}
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setProspectDetailsOpen((prev) => !prev)}
-            className={`cw-btn-details${prospectDetailsOpen ? " is-open" : ""}`}
-          >
-            {prospectDetailsOpen ? "Hide Prospect Details ▲" : "Show Prospect Details ▼"}
-          </button>
-        </div>
-
-        {prospectDetailsOpen && (
-          <details
-            className="cw-details"
-          >
-            <summary
-              className="cw-details-head"
-            >
-              Prospect details
-            </summary>
-
-            <div className="cw-details-body">
-              <div
-                className="cw-kv-mid"
-              >
-                <strong className="cw-key">Name</strong>
-                {editingName ? (
-                  <div
-                    className="cw-inline"
-                  >
-                    <input
-                      type="text"
-                      value={leadNameVal}
-                      onChange={(e) => setLeadNameVal(e.target.value)}
-                      className="cw-input-md"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setEditingName(false)}
-                      className="cw-btn-soft"
-                    >
-                      Done
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    className="cw-inline-10"
-                  >
-                    <span>{leadNameVal || "—"}</span>
-                    <button
-                      type="button"
-                      onClick={() => setEditingName(true)}
-                      className="cw-btn-mini"
-                    >
-                      edit
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="cw-kv">
-                <strong className="cw-key">Source</strong>
-                <span>{lead.source || "—"}</span>
-              </div>
-
-              <div className="cw-kv">
-                <strong className="cw-key">Upload Type</strong>
-                <span className="cw-value">{uploadTypeText}</span>
-              </div>
-
-              <div className="cw-kv">
-                <strong className="cw-key">Created At</strong>
-                <span>{createdAtText}</span>
-              </div>
-
-              <div className="cw-kv">
-                <strong className="cw-key">Follow-Up Detail</strong>
-                <span
-                  className={`cw-due${activeFollowUpLabel ? " is-due" : ""}`}
-                >
-                  {activeFollowUpLabel ? `Follow-up on ${activeFollowUpLabel}` : "No follow-up set"}
-                </span>
-              </div>
-
-              <div
-                className="cw-section"
-              >
-                <div className="cw-sub">
-                  Custom Fields
-                </div>
-
-                {displayedCustomFields.map((cf) => {
-                  const key = cf.field_key;
-                  const editable = cf.is_editable !== false;
-                  const isEditingThis = Boolean(editable && editingFieldKeys[key]);
-                  const currentVal =
-                    key in customFieldEdits
-                      ? customFieldEdits[key]
-                      : existingCustom[key] ?? "";
-                  const isPhoneField =
-                    key === "phone" ||
-                    String(cf.label || "").toLowerCase().includes("phone");
-
-                  return (
-                    <div
-                      key={cf.id || key}
-                      className="cw-kv-mid"
-                    >
-                      <strong className="cw-key">{cf.label || key}</strong>
-
-                      {isEditingThis && !(hidePhoneNumbers && isPhoneField) ? (
-                        <div
-                          className="cw-inline"
-                        >
-                          {cf.field_type === "select" ? (
-                            <select
-                              value={currentVal}
-                              onChange={(e) =>
-                                setCustomFieldEdits((prev) => ({
-                                  ...prev,
-                                  [key]: e.target.value,
-                                }))
-                              }
-                              className="cw-select"
-                            >
-                              <option value="">-- Select --</option>
-                              {(cf.options || []).map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              type={
-                                cf.field_type === "number"
-                                  ? "number"
-                                  : cf.field_type === "date"
-                                  ? "date"
-                                  : "text"
-                              }
-                              value={currentVal}
-                              onChange={(e) =>
-                                setCustomFieldEdits((prev) => ({
-                                  ...prev,
-                                  [key]: e.target.value,
-                                }))
-                              }
-                              className="cw-input-sm"
-                            />
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEditingFieldKeys((prev) => ({ ...prev, [key]: false }))
-                            }
-                            className="cw-btn-soft"
-                          >
-                            Done
-                          </button>
-                        </div>
-                      ) : (
-                        <div
-                          className="cw-inline-10"
-                        >
-                          <span>
-                            {currentVal !== ""
-                              ? hidePhoneNumbers && isPhoneField
-                                ? maskPhone(currentVal)
-                                : String(currentVal)
-                              : "N/A"}
-                          </span>
-                          {editable && !(hidePhoneNumbers && isPhoneField) && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setEditingFieldKeys((prev) => ({ ...prev, [key]: true }))
-                              }
-                              className="cw-btn-mini"
-                            >
-                              edit
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {displayedCustomFields.length === 0 && (
-                  <div className="cw-muted">
-                    No custom fields configured for this campaign.
-                  </div>
-                )}
-
-                {Object.keys(savedFormData).length > 0 && (
-                  <details
-                    className="cw-section-dashed"
-                  >
-                    <summary className="cw-sub-teal">
-                      Saved Form Data
-                      {existingCustom.form_name ? ` (${existingCustom.form_name})` : ""}
-                    </summary>
-                    {Object.entries(savedFormData).map(([fk, fv]) => (
-                      <div
-                        key={fk}
-                        className="cw-kv"
-                      >
-                        <strong className="cw-key">{fk}</strong>
-                        <span>
-                          {hidePhoneNumbers && fk.toLowerCase().includes("phone")
-                            ? maskPhone(fv)
-                            : String(fv)}
-                        </span>
-                      </div>
-                    ))}
-                  </details>
-                )}
-              </div>
-            </div>
-          </details>
-        )}
-
-        <div className="cw-stack-8">
-          <div
-            className="cw-bar-plain"
-          >
-            <strong className="cw-title">Call</strong>
-            <button
-              type="button"
-              onClick={() => setAddingSecondaryPhone((prev) => !prev)}
-              className="cw-btn-soft-dark"
-            >
-              {addingSecondaryPhone ? "Close Secondary Number" : "+ Add Another Number"}
+      <CallingPage
+        leadId={lead.id}
+        busy={savingCall}
+        barInfo={<>Single Lead Calling · <strong>{leadNameVal || lead.name || (hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone)}</strong></>}
+        backLabel="← Back to Filtered Prospects"
+        onBack={closeWorkspace}
+        title={leadNameVal || lead.name || "Unnamed Prospect"}
+        nameValue={leadNameVal}
+        editingName={editingName}
+        onNameChange={setLeadNameVal}
+        onEditName={setEditingName}
+        followUpLabel={activeFollowUpLabel}
+        detailsOpen={prospectDetailsOpen}
+        onToggleDetails={() => setProspectDetailsOpen((v) => !v)}
+        detailRows={[["Source", lead.source || "—"], ["Upload Type", uploadTypeText], ["Created At", createdAtText]]}
+        fields={displayedCustomFields}
+        getFieldValue={(key) => existingCustom[key] ?? ""}
+        fieldEdits={customFieldEdits}
+        editingKeys={editingFieldKeys}
+        onFieldChange={(key, val) => setCustomFieldEdits((prev) => ({ ...prev, [key]: val }))}
+        onEditField={(key, open) => setEditingFieldKeys((prev) => ({ ...prev, [key]: open }))}
+        savedForm={savedFormData}
+        savedFormName={existingCustom.form_name}
+        hidePhone={hidePhoneNumbers}
+        mask={maskPhone}
+        primaryPhone={primaryPhoneVal}
+        canEditPhone={canEditPrimaryPhone}
+        editingPhone={editingPrimaryPhone}
+        onPhoneChange={(v) => { setPrimaryPhoneVal(v); setCallTargetPhone(v); }}
+        onEditPhone={setEditingPrimaryPhone}
+        renderContact={renderTemplatePickerButtons}
+        extraNumbers={secondaryNumbers}
+        addingNumber={addingSecondaryPhone}
+        onToggleAddNumber={() => setAddingSecondaryPhone((v) => !v)}
+        newNumber={newSecondaryPhoneInput}
+        onNewNumberChange={setNewSecondaryPhoneInput}
+        onAddNumber={handleAddSecondaryPhone}
+        radioName="single_lead_disposition"
+        dispositions={campaignDispositions}
+        disposition={selectedDisposition}
+        onDisposition={pickDisposition}
+        secondaryOptions={secondaryDispositionOptions}
+        secondary={selectedSecondaryDisposition}
+        onSecondary={pickSecondary}
+        forms={matchedForms}
+        formValues={dynamicFormValues}
+        onFormValue={(key, val) => setDynamicFormValues((prev) => ({ ...prev, [key]: val }))}
+        showFollowUp={showFollowUpField}
+        followUp={followUpDateTime}
+        minFollowUp={minAllowedFollowUpInput}
+        onFollowUp={pickFollowUp}
+        onQuickFollowUp={applyQuickFollowUpOffset}
+        remark={remark}
+        onRemark={setRemark}
+        history={allHistory}
+        expandedIds={expandedHistoryIds}
+        onToggleHistory={(id) => setExpandedHistoryIds((prev) => ({ ...prev, [id]: !prev[id] }))}
+        error={callValidationError}
+        actions={
+          <>
+            <button type="button" disabled={savingCall} onClick={handleSaveSingleLeadCall} className="cw-btn-save">
+              {savingCall ? "Saving..." : "Save"}
             </button>
-          </div>
-
-          <div
-            className="cw-call-row"
-          >
-            {canEditPrimaryPhone && editingPrimaryPhone ? (
-              <>
-                <input
-                  type="tel"
-                  value={primaryPhoneVal}
-                  onChange={(e) => {
-                    setPrimaryPhoneVal(e.target.value);
-                    setCallTargetPhone(e.target.value);
-                  }}
-                  className="cw-input-sm-2"
-                />
-                <button
-                  type="button"
-                  onClick={() => setEditingPrimaryPhone(false)}
-                  className="cw-btn-soft"
-                >
-                  Done
-                </button>
-              </>
-            ) : (
-              <>
-                {!primaryPhoneVal && <strong>No primary number</strong>}
-
-                {primaryPhoneVal && renderTemplatePickerButtons(primaryPhoneVal, "primary")}
-
-                {canEditPrimaryPhone && (
-                  <button
-                    type="button"
-                    onClick={() => setEditingPrimaryPhone(true)}
-                    className="cw-btn-mini-dark"
-                  >
-                    edit number
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-
-          {secondaryNumbers.map((secNum, idx) => (
-            <div
-              key={`${secNum}-${idx}`}
-              className="cw-call-row"
-            >
-              <span>
-                                <span className="cw-muted-sm">(Secondary)</span>
-              </span>
-              {renderTemplatePickerButtons(secNum, `secondary-${idx}`)}
-            </div>
-          ))}
-
-          {addingSecondaryPhone && (
-            <div
-              className="cw-row-mt"
-            >
-              <input
-                type="tel"
-                placeholder="Enter additional phone number..."
-                value={newSecondaryPhoneInput}
-                onChange={(e) => setNewSecondaryPhoneInput(e.target.value)}
-                className="cw-input-alt"
-              />
-              <button
-                type="button"
-                onClick={handleAddSecondaryPhone}
-                className="cw-btn-blue"
-              >
-                Add Number
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="cw-stack-8">
-          <strong className="cw-title">Disposition</strong>
-          {campaignDispositions.length > 0 ? (
-            <div className="cw-radios">
-              {campaignDispositions.map((disp) => (
-                <label
-                  key={disp.name}
-                  className="cw-radio"
-                >
-                  <input
-                    type="radio"
-                    name="single_lead_disposition"
-                    value={disp.name}
-                    checked={selectedDisposition === disp.name}
-                    onChange={(e) => {
-                      const nextDisp = e.target.value;
-                      setSelectedDisposition(nextDisp);
-                      const nextObj = campaignDispositions.find(
-                        (d) => d.name.toLowerCase() === nextDisp.toLowerCase()
-                      );
-                      const nextSecList = extractSecondaryOptions(nextObj);
-                      setSelectedSecondaryDisposition(nextSecList[0] || "");
-                      setCallValidationError("");
-                      const needsFu = dispositionNeedsFollowUp(
-                        nextObj,
-                        nextDisp,
-                        nextSecList[0] || ""
-                      );
-                      if (needsFu) {
-                        const nowStr = toLocalDateTimeInputValue(Date.now());
-                        setFollowUpDateTime((prev) =>
-                          prev && prev >= nowStr ? prev : nowStr
-                        );
-                      }
-                    }}
-                  />
-                  <span>{disp.name}</span>
-                </label>
-              ))}
-            </div>
-          ) : (
-            <div
-              className="cw-alert"
-            >
-              No disposition configured for this campaign.
-            </div>
-          )}
-
-          {secondaryDispositionOptions.length > 0 && (
-            <label
-              className="cw-outcome"
-            >
-              <span>Secondary Disposition ({selectedDisposition})</span>
-              <select
-                value={selectedSecondaryDisposition}
-                onChange={(e) => {
-                  const nextSec = e.target.value;
-                  setSelectedSecondaryDisposition(nextSec);
-                  setCallValidationError("");
-                  if (dispositionNeedsFollowUp(selectedDispositionObj, selectedDisposition, nextSec)) {
-                    const nowStr = toLocalDateTimeInputValue(Date.now());
-                    setFollowUpDateTime((prev) =>
-                      prev && prev >= nowStr ? prev : nowStr
-                    );
-                  }
-                }}
-                className="cw-select-lg"
-              >
-                {secondaryDispositionOptions.map((secOpt) => (
-                  <option key={secOpt} value={secOpt}>
-                    {secOpt}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        {matchedForms.length > 0 && (
-          <div
-            className="cw-panel"
-          >
-            <strong className="cw-title">Form</strong>
-            {matchedForms.map((fm) => (
-              <div key={fm.id} className="cw-stack-8">
-                <div className="cw-subhead">
-                  {fm.name}
-                </div>
-                <div
-                  className="cw-form-grid"
-                >
-                  {(fm.fields || []).map((ff) => {
-                    const val = dynamicFormValues[ff.key] ?? "";
-                    if (ff.field_type === "select") {
-                      return (
-                        <label key={ff.key} className="cw-label">
-                          {ff.label}
-                          <select
-                            value={val}
-                            onChange={(e) =>
-                              setDynamicFormValues((prev) => ({
-                                ...prev,
-                                [ff.key]: e.target.value,
-                              }))
-                            }
-                            className="cw-control"
-                          >
-                            <option value="">-- Select --</option>
-                            {(ff.options || []).map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      );
-                    }
-                    if (ff.field_type === "radio") {
-                      return (
-                        <div key={ff.key} className="cw-label">
-                          <div>{ff.label}</div>
-                          <div
-                            className="cw-choices"
-                          >
-                            {(ff.options || []).map((opt) => (
-                              <label
-                                key={opt}
-                                className="cw-choice"
-                              >
-                                <input
-                                  type="radio"
-                                  name={`single_form_${fm.id}_${ff.key}`}
-                                  checked={val === opt}
-                                  onChange={() =>
-                                    setDynamicFormValues((prev) => ({
-                                      ...prev,
-                                      [ff.key]: opt,
-                                    }))
-                                  }
-                                />{" "}
-                                {opt}
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    }
-                    return (
-                      <label key={ff.key} className="cw-label">
-                        {ff.label}
-                        <input
-                          type={
-                            ff.field_type === "number"
-                              ? "number"
-                              : ff.field_type === "date"
-                              ? "date"
-                              : "text"
-                          }
-                          value={val}
-                          onChange={(e) =>
-                            setDynamicFormValues((prev) => ({
-                              ...prev,
-                              [ff.key]: e.target.value,
-                            }))
-                          }
-                          className="cw-control-2"
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div
-          className="cw-split"
-        >
-          {showFollowUpField && (
-            <div
-              className={`cw-callback${callValidationError ? " is-invalid" : ""}`}
-            >
-              <label className="cw-label-2">
-                Future Follow-Up Date &amp; Time * (Current or Future Only)
-                <input
-                  type="datetime-local"
-                  min={minAllowedFollowUpInput}
-                  value={followUpDateTime}
-                  onChange={(e) => {
-                    const picked = e.target.value;
-                    const earliest = toLocalDateTimeInputValue(Date.now());
-                    if (picked && picked < earliest) {
-                      setFollowUpDateTime(earliest);
-                      setCallValidationError(
-                        "Cannot pick a past date/time. Reset to current time."
-                      );
-                      return;
-                    }
-                    setFollowUpDateTime(picked);
-                    setCallValidationError("");
-                  }}
-                  className="cw-control-2"
-                />
-              </label>
-
-              <div className="cw-chips">
-                {[
-                  { label: "+5m", hours: 5 / 60 },
-                  { label: "+15m", hours: 15 / 60 },
-                  { label: "+1h", hours: 1 },
-                  { label: "+3h", hours: 3 },
-                  { label: "+1d", hours: 24 },
-                  { label: "+2d", hours: 48 },
-                  { label: "+3d", hours: 72 },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => applyQuickFollowUpOffset(preset.hours)}
-                    className="cw-chip"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <label className="cw-label-2">
-            Remark
-            <input
-              type="text"
-              placeholder="Enter call remark..."
-              value={remark}
-              onChange={(e) => setRemark(e.target.value)}
-              className="cw-control-3"
-            />
-          </label>
-        </div>
-
-        <details className="cw-fold">
-          <summary className="cw-title">History ({allHistory.length})</summary>
-        <div className="cw-stack-6">
-          <div
-            className="cw-bar-plain"
-          >
-            <span className="cw-muted-sm">
-              {allHistory.length} total interaction(s) · showing{" "}
-              {showAllHistory ? "all" : `latest ${Math.min(3, allHistory.length)}`} (click to expand)
-            </span>
-            {allHistory.length > 3 && (
-              <button type="button" className="cw-history-toggle" onClick={() => setShowAllHistory((v) => !v)}>
-                {showAllHistory ? "Show latest 3" : `Show all ${allHistory.length} interactions`}
-              </button>
-            )}
-          </div>
-
-          {latestThreeHistory.length > 0 ? (
-            <div className="cw-stack-6">
-              {latestThreeHistory.map((item) => {
-                const isOpen = Boolean(expandedHistoryIds[item.id]);
-                const formattedDate = item.timestamp
-                  ? new Date(item.timestamp).toLocaleString()
-                  : "Recent interaction";
-                return (
-                  <div
-                    key={item.id}
-                    className="cw-history"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedHistoryIds((prev) => ({
-                          ...prev,
-                          [item.id]: !prev[item.id],
-                        }))
-                      }
-                      className="cw-history-toggle"
-                    >
-                      <span>
-                        {formattedDate} · <strong>{item.disposition}</strong>
-                        {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""}
-                        <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} call_direction={item.call_direction} call_status={item.call_status} />
-                      </span>
-                      <span>{isOpen ? "Hide details ▲" : "View details ▼"}</span>
-                    </button>
-
-                    {isOpen && (
-                      <div
-                        className="cw-history-body"
-                      >
-                        <div>
-                          <strong>Disposition:</strong> {item.disposition || "—"}
-                        </div>
-                        {item.secondaryDisposition && (
-                          <div>
-                            <strong>Secondary Disposition:</strong> {item.secondaryDisposition}
-                          </div>
-                        )}
-                        <div>
-                          <strong>Comment / Remark:</strong> {item.comment || "—"}
-                        </div>
-                        <div>
-                          <strong>Call Duration:</strong> {item.duration || "—"}
-                        </div>
-                        {item.details && (
-                          <div>
-                            <strong>Call Info:</strong> {item.details}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div
-              className="cw-empty"
-            >
-              No previous call history for this prospect.
-            </div>
-          )}
-        </div>
-
-        </details>
-
-        <LeadChatHistory leadId={lead?.id} />
-
-        {callValidationError && (
-          <div
-            role="alert"
-            className="cw-error"
-          >
-            {callValidationError}
-          </div>
-        )}
-
-        <div
-          className="cw-actions"
-        >
-          <button
-            type="button"
-            disabled={savingCall}
-            onClick={handleSaveSingleLeadCall}
-            className="cw-btn-save"
-          >
-            {savingCall ? "Saving..." : "Save"}
-          </button>
-
-          <button
-            type="button"
-            disabled={savingCall}
-            onClick={() => {
-              hydratedKeyRef.current = "";
-              onClose?.();
-            }}
-            className="cw-btn-cancel"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    </section>
+            <button type="button" disabled={savingCall} onClick={closeWorkspace} className="cw-btn-cancel">
+              Cancel
+            </button>
+          </>
+        }
+      />
+    </>
   );
 }

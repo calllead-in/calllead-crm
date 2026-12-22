@@ -1,9 +1,17 @@
 "use client";
 
 import ContactActions from "@/app/components/ContactActions";
-import { Fragment, useState } from "react";
+import { useState } from "react";
+import CallingPage from "@/app/components/calling/CallingPage";
+import {
+  formatCreatedDateTime,
+  formatFollowUpLabel,
+  getSavedFormDataMap,
+  getUploadTypeLabel,
+} from "@/app/components/campaign/pending-calls/queueSelectors";
 import {
   formatDurationClock,
+  getCustomFields,
   getLeadFieldValue,
   getStatusBadgeStyle,
   maskPhone,
@@ -122,480 +130,115 @@ export default function DialerActiveCallCard({
   };
 
 
-  const inputType = (t) => (t === "number" ? "number" : t === "date" ? "date" : "text");
   const shown = (p) => (hidePhone ? maskPhone(p) : p);
 
+  // Extra numbers reuse the primary merge tokens with their own number in them.
+  function renderNumber(number, rowKey) {
+    const tokens = rowKey === "primary"
+      ? primaryTokens
+      : { ...primaryTokens, phone: number, mobile: number, phone_number: number };
+    return renderContact(rowKey, number, tokens);
+  }
+
   return (
-    <section className="dl-session">
-      <div className="dl-bar">
-        <div className="dl-bar-info">
+    <CallingPage
+      leadId={currentLead.id}
+      busy={savingCall}
+      barInfo={
+        <>
           <strong>
-            Active Calling Session · Lead {Math.min(queueIndex + 1, queueLeads.length)} of{" "}
-            {queueLeads.length}
+            Active Calling Session · Lead {Math.min(queueIndex + 1, queueLeads.length)} of {queueLeads.length}
           </strong>
-          {campaignNameForLead && (
-            <span className="dl-bar-meta">Campaign: {campaignNameForLead}</span>
-          )}
-          <span
-            className="dl-chip"
-            style={{ background: badge.bg, color: badge.color, borderColor: badge.border }}
-          >
+          {campaignNameForLead && <span className="dl-bar-meta">Campaign: {campaignNameForLead}</span>}
+          <span className="dl-chip" style={{ background: badge.bg, color: badge.color, borderColor: badge.border }}>
             {badge.label}
           </span>
           {isAgent && !currentLead.assigned_to && (
             <span className="pc-tag pc-tag--fu">Unassigned (Allocates on Save)</span>
           )}
           {form.callStartedAt && (
-            <span className="dl-timer" role="timer">
-              ● {formatDurationClock(liveSeconds)}
-            </span>
+            <span className="dl-timer" role="timer">● {formatDurationClock(liveSeconds)}</span>
           )}
+        </>
+      }
+      backLabel="← Back to Queue"
+      onBack={onCancelWorkspace}
+      title={customerDisplay}
+      nameValue={leadNameVal}
+      editingName={editingName}
+      onNameChange={onLeadNameChange}
+      onEditName={onSetEditingName}
+      followUpLabel={formatFollowUpLabel(currentLead)}
+      detailsOpen={prospectDetailsOpen}
+      onToggleDetails={onToggleProspectDetails}
+      detailRows={[
+        ["Campaign", campaignNameForLead || "—"],
+        ["Source", currentLead.source || getLeadFieldValue(currentLead, "source") || "manual"],
+        ["Upload Type", getUploadTypeLabel(currentLead)],
+        ["Created At", formatCreatedDateTime(currentLead)],
+      ]}
+      fields={displayedCustomFields}
+      getFieldValue={(key) => getLeadFieldValue(currentLead, key)}
+      fieldEdits={customFieldEdits}
+      editingKeys={editingFieldKeys}
+      onFieldChange={onCustomFieldChange}
+      onEditField={onToggleEditingField}
+      savedForm={getSavedFormDataMap(currentLead)}
+      savedFormName={getCustomFields(currentLead).form_name}
+      hidePhone={hidePhone}
+      mask={maskPhone}
+      primaryPhone={primaryPhoneVal}
+      canEditPhone={canEditPrimaryPhone}
+      editingPhone={editingPrimaryPhone}
+      onPhoneChange={onPrimaryPhoneChange}
+      onEditPhone={onSetEditingPrimaryPhone}
+      renderContact={renderNumber}
+      extraNumbers={extraNumbers}
+      addingNumber={addingPhone}
+      onToggleAddNumber={onToggleAddingPhone}
+      newNumber={newExtraPhoneVal}
+      onNewNumberChange={onNewExtraPhoneChange}
+      onAddNumber={onAddExtraPhone}
+      callNote={callPlacedLocal && (
+        <div className="dl-dialing" role="status">
+          Dialing {shown(form.phone)} ({formatDurationClock(liveSeconds)})
         </div>
-        <button type="button" className="cp-btn" disabled={savingCall} onClick={onCancelWorkspace}>
-          Back to Queue
-        </button>
-      </div>
-
-      <div className="dl-card" aria-busy={savingCall}>
-        <div className="dl-name-row">
-          <h3 className="dl-name">{customerDisplay}</h3>
-          <button
-            type="button"
-            className="cp-btn"
-            aria-expanded={prospectDetailsOpen}
-            onClick={onToggleProspectDetails}
-          >
-            {prospectDetailsOpen ? "Hide Prospect Details ▲" : "Show Prospect Details ▼"}
+      )}
+      radioName="dialer_disposition_choice"
+      dispositions={campaignDispositions}
+      dispositionLoading={loadingConfig ? `Loading dispositions for ${campaignNameForLead || "campaign"}...` : ""}
+      disposition={form.disposition}
+      onDisposition={onDispositionChange}
+      secondaryOptions={secondaryDispositionOptions}
+      secondary={selectedSecondaryDisposition}
+      onSecondary={onSecondaryDispositionChange}
+      forms={matchedForms}
+      formValues={dynamicFormValues}
+      onFormValue={onDynamicFormValueChange}
+      showFollowUp={showFollowUpInput}
+      followUp={form.follow_up_at}
+      minFollowUp={minFollowUpInput}
+      onFollowUp={onFollowUpChange}
+      onQuickFollowUp={onQuickFollowUpOffset}
+      remark={form.notes}
+      onRemark={onNotesChange}
+      history={leadHistory}
+      expandedIds={expandedHistoryIds}
+      onToggleHistory={onToggleHistoryItem}
+      error={validationError}
+      actions={
+        <>
+          <button type="button" className="cw-btn-save" disabled={savingCall} onClick={() => onSaveCall?.({ moveToNext: true })}>
+            {savingCall ? "Saving..." : "Save & Next"}
           </button>
-        </div>
-
-        {prospectDetailsOpen && (
-          <div className="dl-details">
-            <div className="dl-details-title">Prospect details</div>
-            <div className="dl-details-body">
-              <div className="dl-kv">
-                <strong>Name</strong>
-                {editingName ? (
-                  <div className="dl-kv-val">
-                    <input
-                      className="cp-input"
-                      type="text"
-                      aria-label="Name"
-                      value={leadNameVal}
-                      onChange={(e) => onLeadNameChange?.(e.target.value)}
-                    />
-                    <button type="button" className="cp-btn ss-btn-sm" onClick={() => onSetEditingName?.(false)}>
-                      Done
-                    </button>
-                  </div>
-                ) : (
-                  <div className="dl-kv-val">
-                    <span>{customerDisplay || "—"}</span>
-                    <button type="button" className="dl-link" onClick={() => onSetEditingName?.(true)}>
-                      edit
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="dl-kv">
-                <strong>Campaign</strong>
-                <span>{campaignNameForLead || "—"}</span>
-              </div>
-              <div className="dl-kv">
-                <strong>Source</strong>
-                <span>
-                  {currentLead.source || getLeadFieldValue(currentLead, "source") || "manual"}
-                </span>
-              </div>
-              <div className="dl-kv">
-                <strong>Upload Type</strong>
-                <span>
-                  {currentLead.upload_type || getLeadFieldValue(currentLead, "upload_type") || "Manual"}
-                </span>
-              </div>
-              <div className="dl-kv">
-                <strong>Created At</strong>
-                <span>
-                  {currentLead.created_at ? new Date(currentLead.created_at).toLocaleString() : "—"}
-                </span>
-              </div>
-
-              {displayedCustomFields.length > 0 && (
-                <>
-                  <div className="dl-sec-title">Custom Fields</div>
-                  {displayedCustomFields.map((cf) => {
-                    const key = cf.field_key;
-                    const editable = cf.is_editable !== false;
-                    const isEditingThis = Boolean(editable && editingFieldKeys[key]);
-                    const currentVal =
-                      key in customFieldEdits
-                        ? customFieldEdits[key]
-                        : getLeadFieldValue(currentLead, key);
-                    const isPhoneField =
-                      key === "phone" || String(cf.label || "").toLowerCase().includes("phone");
-
-                    return (
-                      <div key={cf.id || key} className="dl-kv">
-                        <strong>{cf.label || key}</strong>
-                        {isEditingThis && !(hidePhone && isPhoneField) ? (
-                          <div className="dl-kv-val">
-                            <input
-                              className="cp-input"
-                              type={inputType(cf.field_type)}
-                              aria-label={cf.label || key}
-                              value={currentVal}
-                              onChange={(e) => onCustomFieldChange?.(key, e.target.value)}
-                            />
-                            <button
-                              type="button"
-                              className="cp-btn ss-btn-sm"
-                              onClick={() => onToggleEditingField?.(key, false)}
-                            >
-                              Done
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="dl-kv-val">
-                            <span>
-                              {currentVal !== ""
-                                ? hidePhone && isPhoneField
-                                  ? maskPhone(currentVal)
-                                  : String(currentVal)
-                                : "N/A"}
-                            </span>
-                            {editable && !(hidePhone && isPhoneField) && (
-                              <button
-                                type="button"
-                                className="dl-link"
-                                onClick={() => onToggleEditingField?.(key, true)}
-                              >
-                                edit
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="dl-sec">
-          <div className="dl-sec-head">
-            <strong className="dl-sec-title">History</strong>
-            <span className="ss-hint">
-              {leadHistory.length} total interaction(s) · showing latest{" "}
-              {Math.min(leadHistory.length, 5)} (tap to expand)
-            </span>
-          </div>
-
-          {leadHistory.length > 0 ? (
-            <div className="dl-hist">
-              {leadHistory.slice(0, 5).map((item) => {
-                const isOpen = Boolean(expandedHistoryIds[item.id]);
-                const tsLabel = item.timestamp
-                  ? new Date(item.timestamp).toLocaleString()
-                  : "Recent interaction";
-                return (
-                  <div key={item.id} className="dl-hist-item">
-                    <button
-                      type="button"
-                      className="dl-hist-btn"
-                      aria-expanded={isOpen}
-                      onClick={() => onToggleHistoryItem?.(item.id)}
-                    >
-                      <span>
-                        {tsLabel} · <strong>{item.disposition}</strong>
-                        {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""}
-                      </span>
-                      <span>{isOpen ? "Hide ▲" : "Details ▼"}</span>
-                    </button>
-                    {isOpen && (
-                      <div className="dl-hist-body">
-                        <strong>Disposition:</strong> {item.disposition || "—"}
-                        {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""} |{" "}
-                        <strong>Remark:</strong> {item.comment || "—"} |{" "}
-                        <strong>Duration:</strong> {item.duration || "—"}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="ss-note ss-note--empty">No previous call history for this prospect.</div>
-          )}
-        </div>
-
-        <div className="dl-sec">
-          <div className="dl-sec-head">
-            <strong className="dl-sec-title">Call, WhatsApp, SMS &amp; Email</strong>
-            <button type="button" className="cp-btn ss-btn-sm" onClick={onToggleAddingPhone}>
-              + Add Another Number
-            </button>
-          </div>
-
-          <div className="dl-phone">
-            {canEditPrimaryPhone && editingPrimaryPhone ? (
-              <>
-                <input
-                  className="cp-input"
-                  type="tel"
-                  inputMode="tel"
-                  aria-label="Primary phone"
-                  value={primaryPhoneVal}
-                  onChange={(e) => onPrimaryPhoneChange?.(e.target.value)}
-                />
-                <button type="button" className="cp-btn ss-btn-sm" onClick={() => onSetEditingPrimaryPhone?.(false)}>
-                  Done
-                </button>
-              </>
-            ) : (
-              <>
-                {renderContact("primary", primaryPhoneVal, primaryTokens)}
-                {canEditPrimaryPhone && (
-                  <button type="button" className="dl-link" onClick={() => onSetEditingPrimaryPhone?.(true)}>
-                    edit number
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-
-          {extraNumbers.map((altPhone, altIdx) => {
-            const altKey = `alt-${altIdx}`;
-            const altTokens = {
-              ...primaryTokens,
-              phone: altPhone,
-              mobile: altPhone,
-              phone_number: altPhone,
-            };
-            return (
-              <Fragment key={altPhone}>
-                <div className="dl-phone dl-phone--alt">
-                  {renderContact(altKey, altPhone, altTokens)}
-                </div>
-              </Fragment>
-            );
-          })}
-
-          {addingPhone && (
-            <div className="dl-phone">
-              <input
-                className="cp-input"
-                type="tel"
-                inputMode="tel"
-                placeholder="Enter additional phone number"
-                aria-label="Additional phone number"
-                value={newExtraPhoneVal}
-                onChange={(e) => onNewExtraPhoneChange?.(e.target.value)}
-              />
-              <button
-                type="button"
-                className="cp-btn cp-btn--primary ss-btn-sm"
-                disabled={!newExtraPhoneVal.trim()}
-                onClick={onAddExtraPhone}
-              >
-                Add
-              </button>
-            </div>
-          )}
-
-          {callPlacedLocal && (
-            <div className="dl-dialing" role="status">
-              Dialing {shown(form.phone)} ({formatDurationClock(liveSeconds)})
-            </div>
-          )}
-        </div>
-
-        <div className="dl-sec">
-          <strong className="dl-sec-title">Disposition ({campaignNameForLead || "Campaign"})</strong>
-          {loadingConfig && campaignDispositions.length === 0 ? (
-            <div className="ss-note ss-note--empty" role="status">
-              <span className="ss-spin" aria-hidden="true" style={{ display: "inline-block", marginRight: 8 }} />
-              Loading dispositions for {campaignNameForLead || "campaign"}...
-            </div>
-          ) : campaignDispositions.length > 0 ? (
-            <div className="dl-choices" role="radiogroup" aria-label="Disposition">
-              {campaignDispositions.map((disp) => {
-                const isChecked = form.disposition === disp.name;
-                return (
-                  <label key={disp.id || disp.name} className={`dl-choice${isChecked ? " dl-choice--on" : ""}`}>
-                    <input
-                      type="radio"
-                      name="dialer_disposition_choice"
-                      checked={isChecked}
-                      onChange={() => onDispositionChange?.(disp.name)}
-                    />
-                    <span>{disp.name}</span>
-                  </label>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="ss-note ss-note--empty">
-              No dispositions configured for {campaignNameForLead || "campaign"}.
-            </div>
-          )}
-
-          {secondaryDispositionOptions.length > 0 && (
-            <label className="dl-label">
-              <span>Secondary Disposition ({form.disposition})</span>
-              <select
-                className="cp-select"
-                value={selectedSecondaryDisposition}
-                onChange={(e) => onSecondaryDispositionChange?.(e.target.value)}
-              >
-                {secondaryDispositionOptions.map((secOpt) => (
-                  <option key={secOpt} value={secOpt}>
-                    {secOpt}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        {showFollowUpInput && (
-          <div className="dl-fu">
-            <label className="dl-label">
-              Future Follow-Up Date &amp; Time *
-              <input
-                className="cp-input"
-                type="datetime-local"
-                min={minFollowUpInput}
-                value={form.follow_up_at}
-                onChange={(e) => onFollowUpChange?.(e.target.value)}
-              />
-            </label>
-            <div className="dl-quick">
-              {[
-                { label: "+5m", hrs: 5 / 60 },
-                { label: "+15m", hrs: 15 / 60 },
-                { label: "+1h", hrs: 1 },
-                { label: "+3h", hrs: 3 },
-                { label: "+1d", hrs: 24 },
-                { label: "+2d", hrs: 48 },
-                { label: "+3d", hrs: 72 },
-              ].map(({ label, hrs }) => (
-                <button key={label} type="button" onClick={() => onQuickFollowUpOffset?.(hrs)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {matchedForms.length > 0 && (
-          <div className="dl-sec">
-            <strong className="dl-sec-title">Form</strong>
-            {matchedForms.map((fm) => (
-              <div key={fm.id} className="dl-form">
-                <div className="dl-form-name">{fm.name}</div>
-                <div className="dl-form-grid">
-                  {(fm.fields || []).map((ff) => {
-                    const fieldKey = ff.key || ff.name || ff.label;
-                    const val = dynamicFormValues[fieldKey] ?? "";
-                    if (ff.field_type === "select") {
-                      return (
-                        <label key={fieldKey} className="dl-label">
-                          {ff.label || fieldKey}
-                          <select
-                            className="cp-select"
-                            value={val}
-                            onChange={(e) => onDynamicFormValueChange?.(fieldKey, e.target.value)}
-                          >
-                            <option value="">-- Select --</option>
-                            {(ff.options || []).map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      );
-                    }
-                    if (ff.field_type === "radio") {
-                      return (
-                        <div key={fieldKey} className="dl-form-wide" role="radiogroup" aria-label={ff.label || fieldKey}>
-                          <div>{ff.label || fieldKey}</div>
-                          <div className="dl-radios">
-                            {(ff.options || []).map((opt) => (
-                              <label key={opt}>
-                                <input
-                                  type="radio"
-                                  name={`dialer_form_${fm.id}_${fieldKey}`}
-                                  checked={val === opt}
-                                  onChange={() => onDynamicFormValueChange?.(fieldKey, opt)}
-                                />
-                                {opt}
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    }
-                    return (
-                      <label key={fieldKey} className="dl-label">
-                        {ff.label || fieldKey}
-                        <input
-                          className="cp-input"
-                          type={inputType(ff.field_type)}
-                          value={val}
-                          onChange={(e) => onDynamicFormValueChange?.(fieldKey, e.target.value)}
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <label className="dl-label">
-          <strong className="dl-sec-title">Remark</strong>
-          <input
-            className="cp-input"
-            type="text"
-            placeholder="Enter call remark..."
-            value={form.notes}
-            onChange={(e) => onNotesChange?.(e.target.value)}
-          />
-        </label>
-
-        {validationError && (
-          <div className="dl-error" role="alert">
-            {validationError}
-          </div>
-        )}
-
-        <div className="dl-actions">
-          <button
-            type="button"
-            className="cp-btn cp-btn--primary"
-            disabled={savingCall}
-            onClick={() => onSaveCall?.({ moveToNext: true })}
-          >
-            {savingCall ? "Saving..." : "Save & Next Call"}
-          </button>
-          <button
-            type="button"
-            className="cp-btn"
-            disabled={savingCall}
-            onClick={() => onSaveCall?.({ moveToNext: false })}
-          >
+          <button type="button" className="cw-btn-stop" disabled={savingCall} onClick={() => onSaveCall?.({ moveToNext: false })}>
             Save &amp; Stop
           </button>
-          <button type="button" className="cp-btn" disabled={savingCall} onClick={onCancelWorkspace}>
+          <button type="button" className="cw-btn-cancel" disabled={savingCall} onClick={onCancelWorkspace}>
             Cancel
           </button>
-        </div>
-      </div>
-    </section>
+        </>
+      }
+    />
   );
 }

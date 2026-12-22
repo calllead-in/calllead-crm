@@ -2503,3 +2503,14 @@ span.cl-ib { cursor: default; }
 .dl-composer { margin: 6px 0 0; }
 @media (max-width: 640px) { .cl-ch-label { display: none; } }
 .cl-phonebtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; white-space: nowrap; }
+
+/* One calling page for Prospects, Pending Calls and Dialer (components/calling/CallingPage.jsx) */
+.cl-callpage .cl-barinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.cl-callpage button, .cl-callpage select, .cl-callpage input:not([type="radio"]):not([type="checkbox"]) { min-height: 34px; }
+.cl-callpage .cw-radio, .cl-callpage .cw-choice { min-height: 34px; align-items: center; }
+.cl-callpage .cw-choice { display: inline-flex; gap: 6px; }
+.cw-btn-stop { padding: 6px 14px; border-radius: 6px; border: 1px solid #047857; background: #ffffff; color: #047857; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.cl-callpage .cw-actions button:disabled { opacity: 0.6; cursor: default; }
+@media (max-width: 760px) {
+  .cl-callpage select, .cl-callpage input:not([type="radio"]):not([type="checkbox"]) { font-size: 16px; }
+}
