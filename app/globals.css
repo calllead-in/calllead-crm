@@ -2409,3 +2409,22 @@ body:has(.cl-shell) {
 @media (max-width: 760px) {
   .pc-actions { position: sticky; bottom: 0; z-index: 5; background: var(--cl-surface, #fff); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Compact layout, step 3b: prospect screens */
+.cw-actions { gap: 6px; }
+.cw-actions button { flex: 1 1 0; min-height: 34px; padding-top: 6px; padding-bottom: 6px; }
+.cw-fold > summary, summary.cw-details-head, summary.cw-sub-teal { cursor: pointer; min-height: 34px; align-content: center; }
+.pc-ws-card, .dl-card, .pe-form { gap: 10px; }
+.pb-drawer-back { position: fixed; inset: 0; z-index: 1500; background: rgba(15, 23, 42, .4); display: flex; justify-content: flex-end; }
+.pb-drawer { width: min(420px, 100%); height: 100dvh; overflow-y: auto; background: var(--cl-surface, #fff); padding: 10px; }
+.pb-drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .pc-ws-card, .dl-card, .pe-form { padding: 10px; }
+  .cw-actions { position: sticky; bottom: 0; z-index: 5; background: var(--cl-surface, #fff); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .pb-drawer { width: 100%; }
+}
+
+/* Compact layout, step 4: shared sizes */
+.cp-btn, .dl-actions .cp-btn, .pe-actions .cp-btn, .dl-start, .pb-bulk-go, .dl-choice, .pf-group-head { min-height: 34px; }
+@media (min-width: 761px) { .cp-btn, .dl-actions .cp-btn, .pe-actions .cp-btn { min-height: 32px; } }
+@media (max-width: 760px) { table th, table td { padding: 5px 6px; font-size: 12.5px; } }

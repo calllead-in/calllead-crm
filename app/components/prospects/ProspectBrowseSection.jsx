@@ -1128,6 +1128,12 @@ export default function ProspectBrowseSection({
       )}
 
       {filterDrawerOpen && (
+        <div className="pb-drawer-back" onClick={() => setFilterDrawerOpen(false)}>
+        <div className="pb-drawer" role="dialog" aria-modal="true" aria-label="Filters" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && setFilterDrawerOpen(false)}>
+        <div className="pb-drawer-head">
+          <strong>Filters</strong>
+          <button type="button" className="cp-btn" autoFocus onClick={() => setFilterDrawerOpen(false)}>Close</button>
+        </div>
         <ProspectFilterDrawer
           draftFilters={draftFilters}
           setDraftFilters={setDraftFilters}
@@ -1137,9 +1143,11 @@ export default function ProspectBrowseSection({
           campaignDispositions={campaignDispositions}
           allSecondaryDispositionChoices={allSecondaryDispositionChoices}
           otherFieldOptions={otherFieldOptions}
-          onApply={handleApplyFilters}
+          onApply={(e) => { handleApplyFilters(e); setFilterDrawerOpen(false); }}
           onClear={handleClearFilters}
         />
+        </div>
+        </div>
       )}
 
       <div className="pb-bar">

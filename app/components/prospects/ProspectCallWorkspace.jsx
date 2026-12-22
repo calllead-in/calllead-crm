@@ -1209,14 +1209,14 @@ export default function ProspectCallWorkspace({
         </div>
 
         {prospectDetailsOpen && (
-          <div
+          <details
             className="cw-details"
           >
-            <div
+            <summary
               className="cw-details-head"
             >
               Prospect details
-            </div>
+            </summary>
 
             <div className="cw-details-body">
               <div
@@ -1393,13 +1393,13 @@ export default function ProspectCallWorkspace({
                 )}
 
                 {Object.keys(savedFormData).length > 0 && (
-                  <div
+                  <details
                     className="cw-section-dashed"
                   >
-                    <div className="cw-sub-teal">
+                    <summary className="cw-sub-teal">
                       Saved Form Data
                       {existingCustom.form_name ? ` (${existingCustom.form_name})` : ""}
-                    </div>
+                    </summary>
                     {Object.entries(savedFormData).map(([fk, fv]) => (
                       <div
                         key={fk}
@@ -1413,98 +1413,12 @@ export default function ProspectCallWorkspace({
                         </span>
                       </div>
                     ))}
-                  </div>
+                  </details>
                 )}
               </div>
             </div>
-          </div>
+          </details>
         )}
-
-        <div className="cw-stack-6">
-          <div
-            className="cw-bar-plain"
-          >
-            <strong className="cw-title">History</strong>
-            <span className="cw-muted-sm">
-              {allHistory.length} total interaction(s) · showing{" "}
-              {showAllHistory ? "all" : `latest ${Math.min(3, allHistory.length)}`} (click to expand)
-            </span>
-            {allHistory.length > 3 && (
-              <button type="button" className="cw-history-toggle" onClick={() => setShowAllHistory((v) => !v)}>
-                {showAllHistory ? "Show latest 3" : `Show all ${allHistory.length} interactions`}
-              </button>
-            )}
-          </div>
-
-          {latestThreeHistory.length > 0 ? (
-            <div className="cw-stack-6">
-              {latestThreeHistory.map((item) => {
-                const isOpen = Boolean(expandedHistoryIds[item.id]);
-                const formattedDate = item.timestamp
-                  ? new Date(item.timestamp).toLocaleString()
-                  : "Recent interaction";
-                return (
-                  <div
-                    key={item.id}
-                    className="cw-history"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedHistoryIds((prev) => ({
-                          ...prev,
-                          [item.id]: !prev[item.id],
-                        }))
-                      }
-                      className="cw-history-toggle"
-                    >
-                      <span>
-                        {formattedDate} · <strong>{item.disposition}</strong>
-                        {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""}
-                        <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} call_direction={item.call_direction} call_status={item.call_status} />
-                      </span>
-                      <span>{isOpen ? "Hide details ▲" : "View details ▼"}</span>
-                    </button>
-
-                    {isOpen && (
-                      <div
-                        className="cw-history-body"
-                      >
-                        <div>
-                          <strong>Disposition:</strong> {item.disposition || "—"}
-                        </div>
-                        {item.secondaryDisposition && (
-                          <div>
-                            <strong>Secondary Disposition:</strong> {item.secondaryDisposition}
-                          </div>
-                        )}
-                        <div>
-                          <strong>Comment / Remark:</strong> {item.comment || "—"}
-                        </div>
-                        <div>
-                          <strong>Call Duration:</strong> {item.duration || "—"}
-                        </div>
-                        {item.details && (
-                          <div>
-                            <strong>Call Info:</strong> {item.details}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div
-              className="cw-empty"
-            >
-              No previous call history for this prospect.
-            </div>
-          )}
-        </div>
-
-        <LeadChatHistory leadId={lead?.id} />
 
         <div className="cw-stack-8">
           <div
@@ -1865,6 +1779,95 @@ export default function ProspectCallWorkspace({
             />
           </label>
         </div>
+
+        <details className="cw-fold">
+          <summary className="cw-title">History ({allHistory.length})</summary>
+        <div className="cw-stack-6">
+          <div
+            className="cw-bar-plain"
+          >
+            <span className="cw-muted-sm">
+              {allHistory.length} total interaction(s) · showing{" "}
+              {showAllHistory ? "all" : `latest ${Math.min(3, allHistory.length)}`} (click to expand)
+            </span>
+            {allHistory.length > 3 && (
+              <button type="button" className="cw-history-toggle" onClick={() => setShowAllHistory((v) => !v)}>
+                {showAllHistory ? "Show latest 3" : `Show all ${allHistory.length} interactions`}
+              </button>
+            )}
+          </div>
+
+          {latestThreeHistory.length > 0 ? (
+            <div className="cw-stack-6">
+              {latestThreeHistory.map((item) => {
+                const isOpen = Boolean(expandedHistoryIds[item.id]);
+                const formattedDate = item.timestamp
+                  ? new Date(item.timestamp).toLocaleString()
+                  : "Recent interaction";
+                return (
+                  <div
+                    key={item.id}
+                    className="cw-history"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedHistoryIds((prev) => ({
+                          ...prev,
+                          [item.id]: !prev[item.id],
+                        }))
+                      }
+                      className="cw-history-toggle"
+                    >
+                      <span>
+                        {formattedDate} · <strong>{item.disposition}</strong>
+                        {item.secondaryDisposition ? ` (${item.secondaryDisposition})` : ""}
+                        <CallSourceBadge source={item.source} direction={item.direction} call_outcome={item.call_outcome} call_direction={item.call_direction} call_status={item.call_status} />
+                      </span>
+                      <span>{isOpen ? "Hide details ▲" : "View details ▼"}</span>
+                    </button>
+
+                    {isOpen && (
+                      <div
+                        className="cw-history-body"
+                      >
+                        <div>
+                          <strong>Disposition:</strong> {item.disposition || "—"}
+                        </div>
+                        {item.secondaryDisposition && (
+                          <div>
+                            <strong>Secondary Disposition:</strong> {item.secondaryDisposition}
+                          </div>
+                        )}
+                        <div>
+                          <strong>Comment / Remark:</strong> {item.comment || "—"}
+                        </div>
+                        <div>
+                          <strong>Call Duration:</strong> {item.duration || "—"}
+                        </div>
+                        {item.details && (
+                          <div>
+                            <strong>Call Info:</strong> {item.details}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div
+              className="cw-empty"
+            >
+              No previous call history for this prospect.
+            </div>
+          )}
+        </div>
+
+        </details>
+
+        <LeadChatHistory leadId={lead?.id} />
 
         {callValidationError && (
           <div

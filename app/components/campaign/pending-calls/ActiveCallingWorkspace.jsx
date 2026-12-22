@@ -434,11 +434,11 @@ export default function ActiveCallingWorkspace({
                 )}
 
                 {Object.keys(savedFormData).length > 0 && (
-                  <div className="pc-kv-sep" style={{ borderTopStyle: "dashed" }}>
-                    <div className="pc-sec-title" style={{ color: "#0f766e" }}>
+                  <details className="pc-kv-sep" style={{ borderTopStyle: "dashed" }}>
+                    <summary className="pc-sec-title" style={{ color: "#0f766e" }}>
                       Saved Form Data
                       {existingCustom.form_name ? ` (${existingCustom.form_name})` : ""}
-                    </div>
+                    </summary>
                     {Object.entries(savedFormData).map(([fk, fv]) => (
                       <div className="pc-kv" key={fk}>
                         <strong>{fk}</strong>
@@ -449,7 +449,7 @@ export default function ActiveCallingWorkspace({
                         </span>
                       </div>
                     ))}
-                  </div>
+                  </details>
                 )}
               </div>
             </div>
