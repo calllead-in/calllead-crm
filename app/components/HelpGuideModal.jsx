@@ -40,7 +40,7 @@ export default function HelpGuideModal({ open, onClose, role }) {
   const activeGuide = GUIDE_MAP[activeKey] || agentGuide;
 
   return (
-    <div
+    <div className="cl-pop-back"
       role="dialog"
       aria-modal="true"
       aria-label="Help and User Guide"
@@ -56,7 +56,7 @@ export default function HelpGuideModal({ open, onClose, role }) {
         padding: "16px",
       }}
     >
-      <div
+      <div className="cl-pop"
         onClick={(e) => e.stopPropagation()}
         style={{
           background: "#ffffff",

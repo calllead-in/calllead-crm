@@ -2428,3 +2428,25 @@ body:has(.cl-shell) {
 .cp-btn, .dl-actions .cp-btn, .pe-actions .cp-btn, .dl-start, .pb-bulk-go, .dl-choice, .pf-group-head { min-height: 34px; }
 @media (min-width: 761px) { .cp-btn, .dl-actions .cp-btn, .pe-actions .cp-btn { min-height: 32px; } }
 @media (max-width: 760px) { table th, table td { padding: 5px 6px; font-size: 12.5px; } }
+
+/* Compact layout, step 4b: fields, chips, pop-ups (16px text stays so phones do not zoom) */
+.cp-input, .cp-select, .tx-modal-input { min-height: 36px; padding-top: 5px; padding-bottom: 5px; }
+.ss-chip { padding-top: 1px; padding-bottom: 1px; }
+.rm-chip, .fux-chip, .dl-chip, .cw-chip { padding: 2px 8px; }
+.tx-modal-back { padding: 10px; }
+.tx-modal { padding: 12px; }
+@media (max-width: 760px) {
+  .tx-modal-back { padding: 0; align-items: flex-end; }
+  .tx-modal { max-width: none; max-height: 92dvh; border-radius: 12px 12px 0 0; }
+  .cl-pop-back { padding: 0 !important; }
+  .cl-pop { width: 100% !important; max-width: none !important; height: 100dvh; max-height: 100dvh !important; border-radius: 0 !important; padding: 10px !important; }
+}
+
+/* Compact layout, step 5: laptop */
+@media (min-width: 1024px) {
+  table th, table td { padding-top: 5px; padding-bottom: 5px; }
+  .cw-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1500px) {
+  .cw-form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -86,9 +86,9 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
   const fmt = (v) => (v ? new Date(v).toLocaleString() : "");
 
   return (
-    <div role="dialog" aria-modal="true" onClick={onClose}
+    <div className="cl-pop-back" role="dialog" aria-modal="true" onClick={onClose}
       style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.45)", zIndex: 1000, display: "grid", placeItems: "center", padding: 12 }}>
-      <div onClick={(e) => e.stopPropagation()}
+      <div className="cl-pop" onClick={(e) => e.stopPropagation()}
         style={{ background: "#fff", borderRadius: 12, width: "min(860px,100%)", maxHeight: "90vh", display: "flex", flexDirection: "column", padding: 16, gap: 10 }}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <h3 style={{ margin: 0, flex: 1 }}>Recycle Bin <span style={{ fontWeight: 400, fontSize: 13 }}>({total} deleted)</span></h3>
