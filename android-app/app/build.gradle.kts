@@ -93,7 +93,7 @@ gradle.taskGraph.whenReady {
     if (releaseRequested && keystorePath == null && !allowDebugSigning) {
         throw GradleException(
             "Release build needs a signing keystore. Set KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS and " +
-                "KEY_PASSWORD (see doc/ANDROID_APP_SETUP.md), or pass -PallowDebugSigning=true for a test-only build."
+                "KEY_PASSWORD (see docs/DOCUMENTATION.md), or pass -PallowDebugSigning=true for a test-only build."
         )
     }
 }
