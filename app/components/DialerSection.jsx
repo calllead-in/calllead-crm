@@ -22,7 +22,7 @@ import {
   isDialableNow,
   sanitizePageSize,
 } from "./dialer-modules/dialerHelpers";
-import LeadFilterBar, { useStatusesBy } from "@/app/components/filters/LeadFilterBar";
+import LeadFilterBar, { useCampaignFilterConfig } from "@/app/components/filters/LeadFilterBar";
 import { emptyFilters, buildOptions, resolve, matchLead } from "@/lib/leadFilters";
 import { isClosedStatusName } from "@/lib/dispositionConfig";
 import { getUploadTypeLabel } from "@/app/components/campaign/pending-calls/queueSelectors";
@@ -96,13 +96,12 @@ export default function DialerSection({
     setCurrentPage(1);
   }, [filter, pageSize]);
 
-  const statusesBy = useStatusesBy(session?.access_token, allActiveIds.map(String));
+  const filterConfig = useCampaignFilterConfig(session?.access_token, allActiveIds.map(String));
+  const { statusesBy } = filterConfig;
   const filterData = {
     queue: true,
     campaigns: (activeProjects || []).filter((p) => p?.id),
-    dispositions,
-    callFields,
-    statusesBy,
+    ...filterConfig,
   };
   const resolved = resolve(filter, buildOptions({ ...filterData, filters: filter }));
   const passes = (l) => {
@@ -302,7 +301,7 @@ export default function DialerSection({
       ...buildRoundRobinCampaignQueue(assignedToMe, orderedCampaignIds),
       ...buildRoundRobinCampaignQueue(unassignedPool, orderedCampaignIds),
     ];
-  }, [effectiveLeads, filter, nowTick, statusesBy, dispositions, callFields, isAgent, profile?.id, orderedCampaignIds]);
+  }, [effectiveLeads, filter, nowTick, filterConfig, isAgent, profile?.id, orderedCampaignIds]);
 
   const effectivePageSize = sanitizePageSize(pageSize);
   const totalQueuePages = Math.max(
