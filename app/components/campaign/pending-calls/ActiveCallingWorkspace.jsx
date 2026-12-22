@@ -149,8 +149,7 @@ export default function ActiveCallingWorkspace({
         : emailTemplateList;
 
     return (
-      <div className="pc-sec" style={{ flexBasis: "100%" }}>
-        <div className="pc-row">
+      <>
           {CHANNELS.map((b) => (
             <button
               key={b.channel}
@@ -164,9 +163,9 @@ export default function ActiveCallingWorkspace({
               {b.label}
             </button>
           ))}
-        </div>
 
         {activeForRow && (
+          <div style={{ flex: "1 0 100%", gridColumn: "1 / -1", minWidth: 0 }}>
           <QueueTemplateComposerPanel
             channel={activeForRow.channel}
             targetPhone={activeForRow.phone}
@@ -183,8 +182,9 @@ export default function ActiveCallingWorkspace({
             onClose={() => setQueueComposerState(null)}
             onNotify={onNotify}
           />
+          </div>
         )}
-      </div>
+      </>
     );
   }
 
@@ -568,6 +568,8 @@ export default function ActiveCallingWorkspace({
               <div className="pc-row">
                 {!primaryPhoneVal && <strong>No primary number</strong>}
                 {primaryPhoneVal && (
+                  <div className="dl-acts dl-acts--start">
+                {primaryPhoneVal && (
                   <button
                     type="button"
                     className="cp-btn pc-btn-go"
@@ -575,6 +577,9 @@ export default function ActiveCallingWorkspace({
                   >
                     {callLabel(primaryPhoneVal)}
                   </button>
+                )}
+                    {renderQueueTemplateButtons(primaryPhoneVal, "primary")}
+                  </div>
                 )}
                 {canEditPrimaryPhone && (
                   <button
@@ -585,7 +590,6 @@ export default function ActiveCallingWorkspace({
                     edit number
                   </button>
                 )}
-                {primaryPhoneVal && renderQueueTemplateButtons(primaryPhoneVal, "primary")}
               </div>
             )}
           </div>
@@ -598,6 +602,7 @@ export default function ActiveCallingWorkspace({
                     (Secondary)
                   </span>
                 </span>
+                <div className="dl-acts dl-acts--start">
                 <button
                   type="button"
                   className="cp-btn pc-btn-go"
@@ -606,6 +611,7 @@ export default function ActiveCallingWorkspace({
                   {callLabel(secNum)}
                 </button>
                 {renderQueueTemplateButtons(secNum, `secondary-${idx}`)}
+                </div>
               </div>
             </div>
           ))}
