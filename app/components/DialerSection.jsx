@@ -827,29 +827,10 @@ export default function DialerSection({
     }));
   }
 
-  function handleRowDirectCall(lead, rowHidePhone) {
-    const safePhone = sanitizePhoneForDial(lead?.phone);
-    if (!safePhone) {
-      onNotify?.("No phone number available for this prospect.");
-      return;
-    }
-    const via = launchTelephoneLink(safePhone, { leadId: lead?.id, projectId: lead?.project_id });
+  // Tapping a number in the list only opens the calling page. It never dials:
+  // the agent taps the number there, and the call timer starts then.
+  function handleRowDirectCall(lead) {
     startCallingFromLead(lead, paginatedQueueLeads);
-    setCallPlacedLocal(true);
-    setForm((prev) => ({
-      ...prev,
-      lead_id: lead.id || prev.lead_id,
-      phone: safePhone,
-      status: "connected",
-      callStartedAt: prev.callStartedAt || new Date().toISOString(),
-    }));
-    if (via !== "mobile") {
-      onNotify?.(
-        `Dialing ${lead.name || "prospect"} (${
-          rowHidePhone ? maskPhone(safePhone) : safePhone
-        })...`
-      );
-    }
   }
 
   function handleAddExtraPhone() {
