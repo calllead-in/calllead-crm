@@ -266,6 +266,49 @@ html {
   }
 }
 
+/* Header layout. The logo sits in the top row, the status chips (chat switch, bell, sound) wrap instead of running
+   off the card, and on phones they get their own full-width row so Help / Logout can never cover them. */
+.cl-hdr-logo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+}
+
+.cl-hdr-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.cl-hdr-meta {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+@media (max-width: 767px) {
+  .cl-hdr-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo logo actions"
+      "avatar name name"
+      "meta meta meta";
+    column-gap: 10px;
+    row-gap: 8px;
+    align-items: center;
+  }
+  .cl-hdr-logo { grid-area: logo; }
+  .cl-hdr-actions { grid-area: actions; }
+  .cl-avatar { grid-area: avatar; width: 36px; height: 36px; font-size: 13px; }
+  .cl-hdr-id { display: contents; }
+  .cl-hdr-name { grid-area: name; }
+  .cl-hdr-meta { grid-area: meta; margin-top: 0; }
+  .cl-hdr-email { display: none; }
+}
+
 /* Laptop and up: tabs wrap instead of scrolling. */
 @media (min-width: 1024px) {
   .cl-tabs {
@@ -345,9 +388,15 @@ body:has(.cl-shell) {
   }
 }
 
-@media (min-width: 1600px) {
+@media (min-width: 1280px) {
   .cl-shell {
-    max-width: 1440px;
+    max-width: 1520px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .cl-shell {
+    max-width: 1760px;
   }
 }
 

@@ -94,13 +94,13 @@ export default function PortalHeader({
   return (
     <>
       <header className="cl-hdr">
-        {logoPlaces.app && (
-          <div style={{ marginBottom: 8 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} style={{ height: 30, width: "auto", display: "block" }} />
-          </div>
-        )}
         <div className="cl-hdr-top">
+          {logoPlaces.app && (
+            <div className="cl-hdr-logo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} style={{ height: 30, width: "auto", display: "block" }} />
+            </div>
+          )}
           <span className="cl-avatar" aria-hidden="true">
             {initialsOf(profile)}
           </span>
@@ -131,7 +131,7 @@ export default function PortalHeader({
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div className="cl-hdr-actions">
             <button
               type="button"
               className="cl-logout"
