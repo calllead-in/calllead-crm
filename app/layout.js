@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./theme.css";
 import { SITE } from "@/lib/siteConfig";
 import { BRAND } from "@/lib/brand";
 
