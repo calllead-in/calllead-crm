@@ -21,15 +21,24 @@ const CHANNELS = [
   { channel: "email", label: "Email", cls: "pc-ch--email" },
 ];
 
+// The number button on every list and on the calling page.
+export function PhoneButton({ shownPhone, onClick, children }) {
+  return (
+    <button type="button" className="cp-btn dl-call cl-phonebtn" onClick={onClick} aria-label={`Call ${shownPhone || ""}`}>
+      <Icon name="call" /> {shownPhone || "Call"}
+      {children}
+    </button>
+  );
+}
+
 export default function ContactActions({ phone, shownPhone, onCall, calling = false, seconds = 0, active, onToggle, composer }) {
   return (
     <div className="cl-contact">
       <div className="cl-contact-row">
         {phone && (
-          <button type="button" className="cp-btn dl-call" onClick={onCall} aria-label={`Call ${shownPhone}`}>
-            <Icon name="call" /> {shownPhone}
+          <PhoneButton shownPhone={shownPhone} onClick={onCall}>
             {calling && <span className="cl-timer">{formatCallClock(seconds)}</span>}
-          </button>
+          </PhoneButton>
         )}
         {CHANNELS.filter((c) => phone || !c.needsPhone).map((c) => (
           <button key={c.channel} type="button" className={`pc-ch ${c.cls}`} title={c.label} aria-label={c.label} aria-pressed={active === c.channel} onClick={() => onToggle(c.channel)}>

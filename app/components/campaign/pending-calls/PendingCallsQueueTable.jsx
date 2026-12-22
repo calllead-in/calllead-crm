@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneButton } from "@/app/components/ContactActions";
 import { memo, useState } from "react";
 import {
   getSecondaryDisposition,
@@ -35,9 +36,10 @@ const QueueRow = memo(function QueueRow({
         <strong>{lead.name || "—"}</strong>
       </td>
       <td data-label="Phone">
-        <strong>
-          {hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone || "—"}
-        </strong>
+        <PhoneButton
+          shownPhone={hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone}
+          onClick={() => onStartCallingQueue(lead)}
+        />
       </td>
       <td data-label="Queue type">
         <span
@@ -70,16 +72,6 @@ const QueueRow = memo(function QueueRow({
         ) : (
           <span className="pc-muted">Unassigned</span>
         )}
-      </td>
-      <td className="pc-td-act pc-center">
-        <button
-          type="button"
-          className="cp-btn pc-btn-go pc-btn-sm"
-          onClick={() => onStartCallingQueue(lead)}
-          aria-label={`Call ${lead.name || "lead"}`}
-        >
-          📞 Call
-        </button>
       </td>
     </tr>
   );
@@ -251,7 +243,6 @@ export default function PendingCallsQueueTable({
                 <th>Follow-Up Time</th>
                 <th>Disposition</th>
                 <th>Assigned To</th>
-                <th className="pc-center">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -267,7 +258,7 @@ export default function PendingCallsQueueTable({
               ))}
               {unassignedWaiting > 0 && (
                 <tr>
-                  <td colSpan={7} className="pc-note pc-td-note">
+                  <td colSpan={6} className="pc-note pc-td-note">
                     + {unassignedWaiting} unassigned lead(s) will come up for calling
                     after your assigned leads. Each one is assigned to you when you
                     call it.

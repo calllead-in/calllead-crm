@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneButton } from "@/app/components/ContactActions";
 import { useState } from "react";
 import {
   getCustomFields,
@@ -7,7 +8,6 @@ import {
   isOverdueOrDueFollowUp,
   maskPhone,
 } from "./dialerHelpers";
-import { UnifiedChannelComposerBox } from "./DialerTemplateComposers";
 
 export default function DialerQueueTable({
   paginatedQueueLeads = [],
@@ -36,11 +36,11 @@ export default function DialerQueueTable({
       <table className="pc-table">
         <thead>
           <tr>
-            <th>Prospect</th>
+            <th>Customer</th>
+            <th>Phone</th>
             <th>Campaign</th>
             <th>Type / Follow-Up</th>
             <th>Created</th>
-            <th style={{ textAlign: "right" }}>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -106,6 +106,12 @@ export default function DialerQueueTable({
                     <span className="pc-tag pc-tag--fu dl-flag">Unassigned</span>
                   )}
                 </td>
+                <td data-label="Phone">
+                  <PhoneButton
+                    shownPhone={rowHidePhone ? maskPhone(lead.phone) : lead.phone}
+                    onClick={() => onRowDirectCall?.(lead, rowHidePhone)}
+                  />
+                </td>
                 <td data-label="Campaign">{projName}</td>
                 <td data-label="Type">
                   {isFu ? (
@@ -125,61 +131,6 @@ export default function DialerQueueTable({
                   {lead.created_at
                     ? new Date(lead.created_at).toLocaleDateString()
                     : "—"}
-                </td>
-                <td className="pc-td-act" style={{ textAlign: "right" }}>
-                  <div className="dl-acts">
-                    <button
-                      type="button"
-                      className="cp-btn dl-call"
-                      onClick={() => onRowDirectCall?.(lead, rowHidePhone)}
-                    >
-                      📞 {rowHidePhone ? maskPhone(lead.phone) : lead.phone || "Call"}
-                    </button>
-                    {lead.phone && (
-                      <button
-                        type="button"
-                        className="pc-ch pc-ch--wa"
-                        aria-pressed={pressed("whatsapp")}
-                        onClick={() => toggleComposer(rowKey, "whatsapp", payload)}
-                      >
-                        WhatsApp
-                      </button>
-                    )}
-                    {lead.phone && (
-                      <button
-                        type="button"
-                        className="pc-ch pc-ch--sms"
-                        aria-pressed={pressed("sms")}
-                        onClick={() => toggleComposer(rowKey, "sms", payload)}
-                      >
-                        SMS
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="pc-ch pc-ch--email"
-                      aria-pressed={pressed("email")}
-                      onClick={() => toggleComposer(rowKey, "email", payload)}
-                    >
-                      Email
-                    </button>
-                  </div>
-
-                  {isThisRowOpen && (
-                    <UnifiedChannelComposerBox
-                      channel={openComposer.channel}
-                      phone={openComposer.phone}
-                      email={openComposer.email}
-                      customerName={openComposer.customerName}
-                      hidePhone={openComposer.hidePhone}
-                      waTemplates={openComposer.waTemplates}
-                      smsTemplates={smsTemplates}
-                      emailTemplates={emailTemplates}
-                      mergeTokens={openComposer.mergeTokens}
-                      onClose={() => setOpenComposer(null)}
-                      onNotify={onNotify}
-                    />
-                  )}
                 </td>
               </tr>
             );

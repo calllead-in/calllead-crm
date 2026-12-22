@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneButton } from "@/app/components/ContactActions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import ProspectCallWorkspace from "./ProspectCallWorkspace";
@@ -1252,9 +1253,10 @@ export default function ProspectBrowseSection({
                   </td>
                   <td data-label="Phone">
                     {canCall && lead.phone ? (
-                      <button type="button" className="cp-btn dl-call ss-btn-sm" onClick={() => handleOpenCallWorkspace(lead)}>
-                        📞 {hidePhone ? maskPhone(lead.phone) : lead.phone}
-                      </button>
+                      <PhoneButton
+                        shownPhone={hidePhone ? maskPhone(lead.phone) : lead.phone}
+                        onClick={() => handleOpenCallWorkspace(lead)}
+                      />
                     ) : (
                       <strong className="pb-strong">{hidePhone ? maskPhone(lead.phone) : lead.phone || "—"}</strong>
                     )}

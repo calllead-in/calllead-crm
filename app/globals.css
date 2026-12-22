@@ -2502,3 +2502,4 @@ span.cl-ib { cursor: default; }
 .cl-timer { padding-left: 6px; border-left: 1px solid currentColor; font-variant-numeric: tabular-nums; }
 .dl-composer { margin: 6px 0 0; }
 @media (max-width: 640px) { .cl-ch-label { display: none; } }
+.cl-phonebtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; white-space: nowrap; }
