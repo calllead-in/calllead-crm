@@ -1,4 +1,5 @@
 "use client";
+import Turnstile from "@/lib/Turnstile";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -23,6 +24,8 @@ function extractWaitSeconds(message = "") {
 }
 
 export default function SignupPage() {
+  const [captcha, setCaptcha] = useState("");
+  const [captchaRound, setCaptchaRound] = useState(0);
   const [companyName, setCompanyName] = useState("");
   const [adminName, setAdminName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
@@ -68,6 +71,7 @@ export default function SignupPage() {
           login_url: loginUrl,
         }),
       });
+      setCaptchaRound((n) => n + 1);
 
       if (!res.ok || !res.data?.verified) {
         if (!silent) {
@@ -186,9 +190,11 @@ export default function SignupPage() {
           admin_name: cleanName,
           admin_email: cleanEmail,
           admin_password: adminPassword,
+          captcha_token: captcha,
           email_redirect_to: redirectTo,
         }),
       });
+      setCaptchaRound((n) => n + 1);
 
       if (!res.ok) {
         setErrorMsg(res.data?.error || "Could not send verification email.");
@@ -254,9 +260,12 @@ export default function SignupPage() {
           company_name: pendingSignup.company_name,
           admin_name: pendingSignup.admin_name,
           admin_password: pendingSignup.admin_password,
+          captcha_token: captcha,
           email_redirect_to: redirectTo,
         }),
       });
+      setCaptchaRound((n) => n + 1);
+      setCaptchaRound((n) => n + 1);
 
       if (!res.ok) {
         const msg = res.data?.error || "Could not resend verification email.";
@@ -391,15 +400,16 @@ export default function SignupPage() {
                   <input
                     type="password"
                     className="au-input"
-                    placeholder="Minimum 6 characters"
+                    placeholder="Minimum 8 characters"
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
-                    minLength={6}
+                    minLength={8}
                     required
                     disabled={submitting}
                   />
                 </label>
 
+                <Turnstile key={captchaRound} onToken={setCaptcha} />
                 <button
                   type="submit"
                   disabled={submitting}
@@ -433,6 +443,7 @@ export default function SignupPage() {
                       : "I Have Verified My Email"}
                   </button>
 
+                  <Turnstile key={captchaRound} onToken={setCaptcha} />
                   <button
                     type="button"
                     disabled={resending || resendCooldown > 0}

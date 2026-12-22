@@ -320,8 +320,8 @@ export async function POST(req) {
     }
     const idFormatErr = validateUserIdFormat(humanUserId);
     if (idFormatErr) return NextResponse.json({ error: idFormatErr }, { status: 400 });
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
+    if (password.length < 8) {
+      return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
     }
     if (
       password.length > 72 ||
@@ -523,8 +523,8 @@ export async function PATCH(req) {
         : "";
 
     if (nextPassword) {
-      if (nextPassword.length < 6) {
-        return NextResponse.json({ error: "New password must be at least 6 characters" }, { status: 400 });
+      if (nextPassword.length < 8) {
+        return NextResponse.json({ error: "New password must be at least 8 characters" }, { status: 400 });
       }
       const { error: pwErr } = await supabase.auth.admin.updateUserById(profileRowId, {
         password: nextPassword,

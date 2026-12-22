@@ -372,7 +372,7 @@ export default function GlobalStaffAccessTab({
                       password: e.target.value,
                     }))
                   }
-                  minLength={6}
+                  minLength={8}
                   required={!selectedStaffId}
                   className="s8-control-6"
                 />

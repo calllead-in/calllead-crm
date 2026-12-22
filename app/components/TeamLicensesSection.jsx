@@ -330,8 +330,8 @@ export default function TeamLicensesSection({
   async function handleResetPassword(u) {
     if (!session?.access_token) return;
     const nextPassword = String(newPasswordByUser[u.id] || "");
-    if (nextPassword.length < 6) {
-      onNotify?.("Type a new password (at least 6 characters) first before clicking Reset PW.");
+    if (nextPassword.length < 8) {
+      onNotify?.("Type a new password (at least 8 characters) first before clicking Reset PW.");
       return;
     }
     setResettingUserId(u.id);
@@ -514,7 +514,7 @@ export default function TeamLicensesSection({
                 placeholder="Min 6 chars"
                 value={newUserForm.password}
                 onChange={(e) => setNewUserForm((f) => ({ ...f, password: e.target.value }))}
-                minLength={6}
+                minLength={8}
                 required
                 className="s8-control-6"
               />

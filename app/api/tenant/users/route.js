@@ -341,9 +341,9 @@ export async function POST(req) {
       return NextResponse.json({ error: idFormatErr }, { status: 400 });
     }
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       return NextResponse.json(
-        { error: "Password must be at least 6 characters" },
+        { error: "Password must be at least 8 characters" },
         { status: 400 }
       );
     }
@@ -613,9 +613,9 @@ export async function PATCH(req) {
       (typeof body.password === "string" && body.password)
     ) {
       const nextPassword = String(body.password || "");
-      if (nextPassword.length < 6) {
+      if (nextPassword.length < 8) {
         return NextResponse.json(
-          { error: "New password must be at least 6 characters" },
+          { error: "New password must be at least 8 characters" },
           { status: 400 }
         );
       }

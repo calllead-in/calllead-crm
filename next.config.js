@@ -21,13 +21,13 @@ function buildCsp({ frameAncestors }) {
   const supabaseWs = "wss://*.supabase.co";
   const directives = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", ...(isProd ? [] : ["'unsafe-eval'", "https://unpkg.com"])],
+    "script-src": ["'self'", "'unsafe-inline'", "https://challenges.cloudflare.com", ...(isProd ? [] : ["'unsafe-eval'", "https://unpkg.com"])],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", supabase],
     "font-src": ["'self'", "data:"],
     "media-src": ["'self'", "blob:", "data:", supabase],
     "connect-src": ["'self'", supabase, supabaseWs, ...(isProd ? [] : ["ws:", "http://localhost:*"])],
-    "frame-src": ["'self'", "blob:", supabase],
+    "frame-src": ["'self'", "blob:", supabase, "https://challenges.cloudflare.com"],
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],

@@ -1,4 +1,5 @@
 "use client";
+import Turnstile from "@/lib/Turnstile";
 import { analyzeExpiry } from "@/lib/licenseRenewal";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
@@ -419,6 +420,8 @@ async function getBearerToken(explicitToken, fallbackSessionToken = "") {
 }
 
 export default function HomePage() {
+  const [captcha, setCaptcha] = useState("");
+  const [captchaRound, setCaptchaRound] = useState(0);
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1910,8 +1913,10 @@ export default function HomePage() {
       return;
     }
     const { error } = await supabase.auth.resetPasswordForEmail(addr, {
+      captchaToken: captcha,
       redirectTo: `${window.location.origin}/reset-password`,
     });
+    setCaptchaRound((n) => n + 1);
     if (error) {
       setAuthError(error.message);
       return;
@@ -1931,7 +1936,9 @@ export default function HomePage() {
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
+        options: { captchaToken: captcha },
       });
+      setCaptchaRound((n) => n + 1);
       if (error) {
         setAuthError(error.message);
         return;
@@ -2014,6 +2021,7 @@ export default function HomePage() {
               border: "1px solid #cbd5e1",
             }}
           />
+          <Turnstile key={captchaRound} onToken={setCaptcha} />
           <button
             type="submit"
             disabled={submittingLogin}

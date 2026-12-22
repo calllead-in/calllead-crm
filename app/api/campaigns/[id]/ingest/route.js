@@ -117,6 +117,8 @@ export async function POST(req, context) {
         timingSafeEqualsString(providedIngestKey, campaignKey)) ||
       (sharedKeyOk && allowShared);
 
+    if (sharedKeyOk && allowShared) console.warn("[ingest] SHARED key used for campaign", projectId);
+
     const hasLoggedInCaller = !caller.error && Boolean(caller.profile);
     if (!hasLoggedInCaller && !hasValidIngestSecret) {
       // Say clearly what is wrong, so API users are not told about a "bearer token"

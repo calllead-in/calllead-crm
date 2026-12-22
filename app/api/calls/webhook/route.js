@@ -1,3 +1,4 @@
+import { callInputError } from "@/lib/validate";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
@@ -46,6 +47,8 @@ export async function POST(req) {
     }
 
     const body = await req.json().catch(() => ({}));
+    const invalid = callInputError(body);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
     const tenantId = String(body.tenant_id || "").trim();
     const phone = String(body.phone || body.customer_number || "").trim();
 

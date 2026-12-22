@@ -86,8 +86,8 @@ export default function ProfileSection({
       return;
     }
 
-    if (password && password.length < 6) {
-      setErrorMsg("New password must be at least 6 characters.");
+    if (password && password.length < 8) {
+      setErrorMsg("New password must be at least 8 characters.");
       return;
     }
 
@@ -268,7 +268,7 @@ export default function ProfileSection({
             placeholder="Enter new password (min 6 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            minLength={6}
+            minLength={8}
             className="prof-control"
           />
         </label>

@@ -32,7 +32,7 @@ declare
     'campaign_rules','campaign_sms_templates','campaign_statuses','communication_templates',
     'license_periods','tenant_kyc','transactions','user_session_logs'
   ];
-  rls_helpers text[] := array['current_user_role','current_user_tenant_id','crm_auth_tenant_id'];
+  rls_helpers text[] := array['current_user_role','current_user_tenant_id','crm_auth_tenant_id','can_see_lead'];
   t text;
 begin
   -- 4. rate limiter table (used by signup, coupons, uploads and the public chat)

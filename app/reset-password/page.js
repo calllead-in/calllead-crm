@@ -32,7 +32,7 @@ export default function ResetPasswordPage() {
   async function submit(e) {
     e.preventDefault();
     setErr("");
-    if (pw.length < 6) return setErr("Password must be at least 6 characters.");
+    if (pw.length < 8) return setErr("Password must be at least 8 characters.");
     if (pw !== pw2) return setErr("Passwords do not match.");
     setBusy(true);
     try {

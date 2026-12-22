@@ -170,6 +170,7 @@ export async function POST(req) {
           type: "signup",
           email: targetEmail,
           options: {
+            captchaToken: String(body.captcha_token || ""),
             ...(emailRedirectTo ? { emailRedirectTo } : {}),
             data: {
               company_name: companyName,
@@ -279,9 +280,9 @@ export async function POST(req) {
       );
     }
 
-    if (adminPassword.length < 6) {
+    if (adminPassword.length < 8) {
       return NextResponse.json(
-        { error: "Password must be at least 6 characters." },
+        { error: "Password must be at least 8 characters." },
         { status: 400 }
       );
     }
@@ -320,6 +321,7 @@ export async function POST(req) {
         email: adminEmail,
         password: adminPassword,
         options: {
+          captchaToken: String(body.captcha_token || ""),
           ...(emailRedirectTo ? { emailRedirectTo } : {}),
           data: userMeta,
         },
@@ -332,6 +334,7 @@ export async function POST(req) {
           type: "signup",
           email: adminEmail,
           options: {
+            captchaToken: String(body.captcha_token || ""),
             ...(emailRedirectTo ? { emailRedirectTo } : {}),
             data: userMeta,
           },

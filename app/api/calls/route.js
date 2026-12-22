@@ -1,3 +1,4 @@
+import { callInputError } from "@/lib/validate";
 import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
@@ -131,6 +132,8 @@ export async function POST(req) {
     const isGlobalStaff = GLOBAL_STAFF_ROLES.has(role);
 
     const body = await req.json().catch(() => ({}));
+    const invalid = callInputError(body);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
     let tenantId = resolveTenantScope(profile, body?.tenant_id);
     const projectId = body?.project_id || null;
     const leadId = body?.lead_id || null;
