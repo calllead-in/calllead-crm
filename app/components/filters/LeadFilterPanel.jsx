@@ -23,13 +23,16 @@ export default function LeadFilterPanel({ draft, setDraft, data, users, isAgent,
   const ids = campaigns.map((c) => String(c.id));
   const picked = draft.campaignIds.length ? draft.campaignIds : ids;
 
-  function toggle(id) {
-    let list = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+  function pick(list) {
     if (list.length === ids.length) list = [];
     const changed = { ...draft, campaignIds: list };
-    const { next, dropped } = prune(changed, buildOptions({ ...data, filters: changed }));
+    const { next, dropped } = data.loading ? { next: changed, dropped: [] } : prune(changed, buildOptions({ ...data, filters: changed }));
     setDraft(next);
     setNote(dropped.length ? `Cleared ${dropped.join(", ")}: not in the selected campaigns.` : "");
+  }
+  function toggle(id) {
+    const list = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+    if (list.length) pick(list);
   }
 
   const input = (label, key, type = "text") => (
@@ -51,17 +54,24 @@ export default function LeadFilterPanel({ draft, setDraft, data, users, isAgent,
     <form className="lf-panel" aria-label="Filters" onSubmit={(e) => { e.preventDefault(); onApply(); }} onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <div className="lf-head"><strong>Filters</strong><button type="button" className="cp-btn" onClick={onClose}>Close</button></div>
       <div className="lf-scroll">
+        {campaigns.length > 1 && (
+          <fieldset className="lf-campaigns">
+            <legend>Campaigns ({picked.length} of {ids.length})</legend>
+            <label className="lf-camp">
+              <input type="checkbox" checked={!draft.campaignIds.length} onChange={() => pick([])} /> All campaigns
+            </label>
+            {campaigns.map((c) => (
+              <span className="lf-camp" key={c.id}>
+                <label><input type="checkbox" checked={picked.includes(String(c.id))} onChange={() => toggle(String(c.id))} /> {c.name}</label>
+                <button type="button" aria-label={`Only ${c.name}`} onClick={() => pick([String(c.id)])}>Only</button>
+              </span>
+            ))}
+          </fieldset>
+        )}
+        {data.loading && <p role="status">Loading options…</p>}
         <div className="lf-grid">
           {input("Name or serial", "search")}
           {input("Phone or email", "contact")}
-          {campaigns.length > 1 && (
-            <details className="lf-campaigns">
-              <summary>Campaigns: {draft.campaignIds.length ? `${picked.length} of ${ids.length}` : "all"}</summary>
-              {campaigns.map((c) => (
-                <label key={c.id}><input type="checkbox" checked={picked.includes(String(c.id))} onChange={() => toggle(String(c.id))} /> {c.name}</label>
-              ))}
-            </details>
-          )}
           {select("Lead type", "leadType", [["all", "All"], ["fresh", "Fresh"], ["followup", "Follow-up"], ["overdue", "Overdue"], ...(data.queue ? [["fresh_followup", "Fresh + follow-up"]] : [])], [])}
           {select("Disposition", "disposition", [["all", "All"], ["__none__", "No disposition"]], [...opts.disp.values()])}
           {select("Secondary disposition", "secondary", [["all", "All"], ["__none__", "None"]], subs, ["all", "__none__"].includes(draft.disposition))}

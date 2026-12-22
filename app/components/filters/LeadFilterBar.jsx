@@ -6,22 +6,37 @@ import { emptyFilters, buildOptions, chipsFor } from "@/lib/leadFilters";
 import { DEFAULT_STATUSES } from "@/lib/dispositionConfig";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 
-// Configured statuses of several campaigns: { campaignId: [status] }.
-export function useStatusesBy(token, ids) {
-  const [by, setBy] = useState({});
+// Loads each campaign's own dispositions, fields and statuses, so the filter
+// does not depend on which campaign the portal happens to have open.
+export function useCampaignFilterConfig(token, ids) {
+  const [config, setConfig] = useState({ dispositions: [], callFields: [], statusesBy: {}, loading: true });
   const key = ids.join(",");
   useEffect(() => {
     if (!token || !key) return undefined;
     let off = false;
+    const get = (url) => safeJsonFetch(url, { cache: "no-store", headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
     Promise.all(key.split(",").map(async (id) => {
-      const res = await safeJsonFetch(`/api/campaign-statuses?project_id=${encodeURIComponent(id)}`, {
-        cache: "no-store", headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => null);
-      return [id, res?.data?.statuses?.length ? res.data.statuses : DEFAULT_STATUSES];
-    })).then((rows) => { if (!off) setBy(Object.fromEntries(rows)); });
+      const q = `project_id=${encodeURIComponent(id)}`;
+      const [cfg, st] = await Promise.all([get(`/api/call-config?${q}`), get(`/api/campaign-statuses?${q}`)]);
+      const tag = (rows) => (rows || []).map((r) => ({ ...r, project_id: id }));
+      return {
+        id,
+        dispositions: tag(cfg?.data?.dispositions),
+        callFields: tag(cfg?.data?.call_fields).filter((f) => f.is_displayed !== false),
+        statuses: st?.data?.statuses?.length ? st.data.statuses : DEFAULT_STATUSES,
+      };
+    })).then((rows) => {
+      if (off) return;
+      setConfig({
+        dispositions: rows.flatMap((r) => r.dispositions),
+        callFields: rows.flatMap((r) => r.callFields),
+        statusesBy: Object.fromEntries(rows.map((r) => [r.id, r.statuses])),
+        loading: false,
+      });
+    });
     return () => { off = true; };
   }, [key, token]);
-  return by;
+  return config;
 }
 
 // Filter button, panel and chips for the calling queues.
