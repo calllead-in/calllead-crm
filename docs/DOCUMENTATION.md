@@ -234,7 +234,6 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `campaign/CampaignSettingsTab.jsx` | Campaign settings |
 | `campaign/pending-calls/ActiveCallingWorkspace.jsx` | Calling screen |
 | `campaign/pending-calls/PendingCallsQueueTable.jsx` | Queue table |
-| `campaign/pending-calls/QueueTemplateComposerPanel.jsx` | Message composer in queue |
 | `campaign/pending-calls/queueSelectors.js` | Queue filtering and sorting |
 | `campaign/pending-calls/templateMerge.js` | Fills template variables, places calls |
 | `campaign/settings/CampaignFieldsSection.jsx` | Custom fields |
@@ -252,7 +251,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `prospects/ProspectBrowseSection.jsx` | Prospect list and transfer |
 | `prospects/ProspectCallWorkspace.jsx` | Single prospect calling screen |
 | `prospects/ProspectEditForm.jsx` | Edit prospect |
-| `prospects/ProspectFilterDrawer.jsx` | Filters |
+| `filters/LeadFilterPanel.jsx`, `filters/LeadFilterBar.jsx` | Shared lead filter panel and chips (rules in `lib/leadFilters.js`) |
 | `reports/AgentTrackingTab.jsx` | Agent login/activity tracking |
 | `reports/ChannelSendsReport.jsx` | Message counts |
 | `reports/ReportChartsPanel.jsx` | Charts |
@@ -415,7 +414,7 @@ Missing from `schema.sql`, so it cannot rebuild the database on its own: `curren
 | Public | Home, Features, Pricing, Contact, Download, Privacy, Terms, Signup, Reset password |
 | Portal tabs | Campaigns, Dialer, Follow-ups, Reports, Profile, Team & Licenses, Tenants, Payments (Transactions), Account Setup, Platform Setup |
 | Campaign detail | Prospects, Pending Calls, Members, Settings, WhatsApp Templates |
-| Overlays | Incoming call banner, mobile action inbox, channel handoff chooser, help guide, filter drawer, recycle bin, edit forms |
+| Overlays | Incoming call banner, mobile action inbox, channel handoff chooser, help guide, filter panel, recycle bin, edit forms |
 | Embed | `/embed/chat` widget page |
 | Admin | `/system-check` |
 
@@ -1055,7 +1054,7 @@ Each component has one look. If a screen needs a variant, add a modifier class, 
 | **Table** | Sticky header optional, muted header text, row hover, selected row = `--cl-brand-soft`. On ≤767 px tables scroll inside their own container; for long lists with many columns use **cards** instead. |
 | **Tabs** | Horizontal, scrollable on phone, active tab has brand color + underline. |
 | **Modal** | Centered with backdrop on desktop; **full-screen or bottom sheet on phone**. Title, content, sticky footer actions. Esc and backdrop close unless unsaved changes exist. |
-| **Drawer** | Side panel on desktop (filters); full-screen on phone. |
+| **Filter panel** | Opens above the list on desktop; full-screen on phone; applied filters show as chips. |
 | **Banner** | Full-width strip for follow-up alerts, update available, incoming call. Dismissible unless it needs action. |
 | **Toast** | Short success/error confirmation, auto-hide, never the only place an error appears. |
 | **Empty state** | Icon or simple graphic, one sentence, one action button. |
@@ -1126,7 +1125,7 @@ Each component has one look. If a screen needs a variant, add a modifier class, 
 |---|---|
 | **Login / Signup / Reset** | Single centered card, one primary button, clear error line. |
 | **Campaigns** | Card grid (1/2/3 cols) with name, counts, status badge, actions menu. |
-| **Campaign → Prospects** | Toolbar (search, filter drawer, upload, add) + table; cards on phone. Bulk actions bar appears on selection. |
+| **Campaign → Prospects** | Toolbar (search, filter panel, upload, add) + table; cards on phone. Bulk actions bar appears on selection. |
 | **Pending Calls / Dialer** | Left: queue list. Right: active call card (desktop). Phone: queue → tap → full-screen call card. |
 | **Active call card** | Header with lead identity and timer; action row (call, SMS, WhatsApp, email); form fields; disposition; follow-up picker; Save & Next. |
 | **Follow-ups** | Grouped by Overdue / Today / Upcoming, each row has quick call action. |
@@ -2254,3 +2253,33 @@ Do not assume something works because code exists; verify where possible. Do not
 
 OUTPUT:
 Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings by severity, required fixes, tests performed and anything to verify manually before launch.
+
+## Setup facts and changes (December 2026)
+
+### Android and push
+- Android package: `com.calllead.crm`. Firebase project: `calllead-9d306`.
+- Server variables: `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_BASE64`.
+- GitHub Actions `android-apk.yml` builds and publishes the APK.
+- Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`calllead`), `ANDROID_KEY_PASSWORD`.
+- App address: repository or organisation **variable** (not a secret) `CRM_BASE_URL=https://www.calllead.in`, or the `base_url` run input.
+
+### Backups
+- `db-backup.yml`, `db-restore.yml`, `db-keepalive.yml`. Their secrets must be Repository secrets, each on a single line.
+
+### Website, SEO and contact form
+- `NEXT_PUBLIC_APP_URL=https://www.calllead.in`, `CONTACT_FORM_TO`, `NEXT_PUBLIC_SOCIAL_LINKS`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.
+
+### Website chat
+- The visitor form no longer has a hidden trap field (autofill could stop a visitor reaching an agent).
+- `20261225_01_chat_pick_agent_any_session.sql` lets agents on the Android app receive chats and gives phone agents a 30 minute check-in grace.
+- `supabase/check_chat_agents.sql` is a read-only check. The Vercel log line `chat start: no agent picked` gives the reason.
+
+### Security
+- Migration `20261224_01_security_lockdown.sql`; check with `supabase/check_lockdown.sql`.
+
+### Screen changes
+- Tapping a number in a list opens the calling page; only the number there dials. "Start Calling" opens the first lead and dials it.
+- Prospects, Pending Calls and Dialer share one lead filter; Reports uses the same panel layout.
+- One shared calling page (`calling/CallingPage.jsx`) and contact actions (`ContactActions.jsx`).
+- Compact chat, no Skip button, slim bottom bar, square header icons; the reminder panel closes after Open.
+- `GET /api/leads` also accepts repeated `st`, `disp`, `disp2`, `cf`, plus `due_from`, `due_to` and `overdue`.

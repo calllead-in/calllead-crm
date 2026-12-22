@@ -1,0 +1,1314 @@
+"use client";
+
+import { historyForSave } from "@/lib/mergeHistory";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { safeJsonFetch } from "@/lib/crmHelpers";
+import { resolveLinkedStatus } from "@/lib/dispositionConfig";
+import {
+  MAX_PAGE_SIZE,
+  PAGE_SIZE_OPTIONS,
+  buildRoundRobinCampaignQueue,
+  dispositionRequiresFollowUp,
+  extractSecondaryOptions,
+  formatLocalInput,
+  getCustomFields,
+  getDispositionProjectId,
+  getFutureMinLocalInput,
+  getLeadEmail,
+  getLeadFieldValue,
+  getLeadHistory,
+  launchTelephoneLink,
+  maskPhone,
+  isDialableNow,
+  sanitizePageSize,
+} from "./dialer-modules/dialerHelpers";
+import LeadFilterBar, { useCampaignFilterConfig } from "@/app/components/filters/LeadFilterBar";
+import { emptyFilters, buildOptions, resolve, matchLead } from "@/lib/leadFilters";
+import { isClosedStatusName } from "@/lib/dispositionConfig";
+import { getUploadTypeLabel } from "@/app/components/campaign/pending-calls/queueSelectors";
+import DialerActiveCallCard from "./dialer-modules/DialerActiveCallCard";
+import DialerQueueTable from "./dialer-modules/DialerQueueTable";
+
+const ADMIN_PHONE_EDIT_ROLES = new Set([
+  "admin",
+  "super_admin",
+  "tenant_admin",
+  "manager",
+]);
+
+const CONNECTED_CALL_STATUSES = new Set([
+  "connected",
+  "completed",
+  "converted",
+]);
+
+function sanitizePhoneForDial(rawPhone) {
+  const cleaned = String(rawPhone || "")
+    .replace(/[^\d+\s()-]/g, "")
+    .trim();
+  return cleaned;
+}
+
+export default function DialerSection({
+  session,
+  profile,
+  selectedTenantScope,
+  activeProjects = [],
+  selectedProjectId,
+  teamUsers = [],
+  leads = [],
+  callFields = [],
+  dispositions = [],
+  forms = [],
+  callLogs = [],
+  initialDialLead,
+  onClearInitialDialLead,
+  onReload,
+  onNotify,
+}) {
+  const normalizedRole = String(profile?.role || "").trim().toLowerCase();
+  const isAgent = normalizedRole === "agent";
+  const canEditPrimaryPhoneBase =
+    !isAgent && ADMIN_PHONE_EDIT_ROLES.has(normalizedRole);
+
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const [localLeadPatches, setLocalLeadPatches] = useState({});
+  const [fetchedConfigByProject, setFetchedConfigByProject] = useState({});
+  const [loadingConfig, setLoadingConfig] = useState(false);
+
+  const [prospectDetailsOpen, setProspectDetailsOpen] = useState(false);
+  const [whatsappTemplates, setWhatsappTemplates] = useState([]);
+  const [smsTemplates, setSmsTemplates] = useState([]);
+  const [emailTemplates, setEmailTemplates] = useState([]);
+  const [activeSmsTarget, setActiveSmsTarget] = useState(null);
+  const [activeEmailTarget, setActiveEmailTarget] = useState(null);
+
+  const allActiveIds = useMemo(
+    () => (activeProjects || []).map((p) => p.id).filter(Boolean),
+    [activeProjects]
+  );
+
+  const [filter, setFilter] = useState(emptyFilters);
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter, pageSize]);
+
+  const filterConfig = useCampaignFilterConfig(session?.access_token, allActiveIds.map(String));
+  const { statusesBy } = filterConfig;
+  const filterData = {
+    queue: true,
+    campaigns: (activeProjects || []).filter((p) => p?.id),
+    ...filterConfig,
+  };
+  const resolved = resolve(filter, buildOptions({ ...filterData, filters: filter }));
+  const passes = (l) => {
+    if (!isDialableNow(l, nowTick) || isClosedStatusName(l.status, statusesBy[String(l.project_id)])) return false;
+    if (filter.uploadType !== "all" && getUploadTypeLabel(l) !== filter.uploadType) return false;
+    if (filter.leadType !== "fresh_followup") return matchLead(l, filter, resolved);
+    return ["fresh", "followup"].some((leadType) => matchLead(l, { ...filter, leadType }, resolved));
+  };
+
+  const [queueActive, setQueueActive] = useState(false);
+  const [queueLeadIds, setQueueLeadIds] = useState([]);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [liveSeconds, setLiveSeconds] = useState(0);
+
+  const [leadNameVal, setLeadNameVal] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [primaryPhoneVal, setPrimaryPhoneVal] = useState("");
+  const [extraNumbers, setExtraNumbers] = useState([]);
+  const [addingPhone, setAddingPhone] = useState(false);
+  const [newExtraPhoneVal, setNewExtraPhoneVal] = useState("");
+  const [editingPrimaryPhone, setEditingPrimaryPhone] = useState(false);
+  const [callPlacedLocal, setCallPlacedLocal] = useState(false);
+  const [customFieldEdits, setCustomFieldEdits] = useState({});
+  const [editingFieldKeys, setEditingFieldKeys] = useState({});
+  const [expandedHistoryIds, setExpandedHistoryIds] = useState({});
+  const [selectedSecondaryDisposition, setSelectedSecondaryDisposition] =
+    useState("");
+  const [dynamicFormValues, setDynamicFormValues] = useState({});
+  const [validationError, setValidationError] = useState("");
+  const [savingCall, setSavingCall] = useState(false);
+
+  const hydratedLeadSessionRef = useRef("");
+  const inFlightConfigProjectsRef = useRef(new Set());
+
+  const [form, setForm] = useState({
+    lead_id: "",
+    phone: "",
+    status: "connected",
+    disposition: "",
+    notes: "",
+    duration_seconds: 0,
+    follow_up_at: "",
+    custom_fields: {},
+    callStartedAt: null,
+  });
+
+  const effectiveLeads = useMemo(() => {
+    return (leads || [])
+      .filter((l) => l && !l.is_deleted)
+      .map((l) => ({
+        ...l,
+        ...(localLeadPatches[l.id] || {}),
+      }));
+  }, [leads, localLeadPatches]);
+
+  const projectById = useMemo(() => {
+    const map = {};
+    for (const p of activeProjects || []) {
+      map[p.id] = p;
+    }
+    return map;
+  }, [activeProjects]);
+
+  useEffect(() => {
+    if (!queueActive) return;
+    const timer = setInterval(() => {
+      setNowTick(Date.now());
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [queueActive]);
+
+  useEffect(() => {
+    if (!form.callStartedAt) {
+      setLiveSeconds(0);
+      return;
+    }
+    const startedMs = new Date(form.callStartedAt).getTime();
+    if (Number.isNaN(startedMs)) {
+      setLiveSeconds(0);
+      return;
+    }
+    const tick = () => {
+      setLiveSeconds(Math.max(0, Math.round((Date.now() - startedMs) / 1000)));
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [form.callStartedAt]);
+
+  const hydrateWorkspaceFromLead = useCallback(
+    (lead, force = false) => {
+      if (!lead) return;
+      const sessionKey = `${lead.id || ""}:${
+        lead.project_id || lead.campaign_id || ""
+      }`;
+      if (!force && sessionKey && hydratedLeadSessionRef.current === sessionKey) {
+        return;
+      }
+      hydratedLeadSessionRef.current = sessionKey;
+
+      const cf = getCustomFields(lead);
+      const nextEdits = {};
+      for (const item of callFields || []) {
+        if (item?.field_key) {
+          nextEdits[item.field_key] = getLeadFieldValue(lead, item.field_key);
+        }
+      }
+      const altNumbers = Array.isArray(cf?.secondary_phones)
+        ? cf.secondary_phones.filter(Boolean)
+        : cf?.secondary_phone
+        ? [cf.secondary_phone]
+        : [];
+
+      setProspectDetailsOpen(false);
+      setActiveSmsTarget(null);
+      setActiveEmailTarget(null);
+      setLeadNameVal(lead.name || "");
+      setEditingName(false);
+      setPrimaryPhoneVal(lead.phone || "");
+      setExtraNumbers(altNumbers);
+      setAddingPhone(false);
+      setNewExtraPhoneVal("");
+      setEditingPrimaryPhone(false);
+      setCallPlacedLocal(false);
+      setCustomFieldEdits(nextEdits);
+      setEditingFieldKeys({});
+      setExpandedHistoryIds({});
+      setSelectedSecondaryDisposition(
+        String(lead.secondary_disposition || lead.sub_disposition || "")
+      );
+      setDynamicFormValues(
+        cf.call_form_data && typeof cf.call_form_data === "object"
+          ? { ...cf.call_form_data }
+          : {}
+      );
+      setValidationError("");
+
+      setForm({
+        lead_id: lead.id || "",
+        phone: lead.phone || "",
+        status: "connected",
+        disposition: "",
+        notes: "",
+        duration_seconds: 0,
+        follow_up_at: "",
+        custom_fields: { ...cf },
+        callStartedAt: null,
+      });
+    },
+    [callFields]
+  );
+
+  useEffect(() => {
+    if (!initialDialLead) return;
+    const leadHidePhone = Boolean(
+      projectById[initialDialLead.project_id || initialDialLead.campaign_id]
+        ?.hide_phone_numbers
+    );
+    setQueueActive(false);
+    setQueueLeadIds([]);
+    setQueueIndex(0);
+    hydrateWorkspaceFromLead(initialDialLead, true);
+    onNotify?.(
+      `Opened ${initialDialLead.name || "prospect"} (${
+        leadHidePhone ? maskPhone(initialDialLead.phone) : initialDialLead.phone
+      }).`
+    );
+    onClearInitialDialLead?.();
+  }, [
+    initialDialLead,
+    onClearInitialDialLead,
+    onNotify,
+    projectById,
+    hydrateWorkspaceFromLead,
+  ]);
+
+  const orderedCampaignIds = useMemo(() => {
+    if (Array.isArray(filter.campaignIds) && filter.campaignIds.length > 0) {
+      return filter.campaignIds;
+    }
+    return allActiveIds;
+  }, [filter.campaignIds, allActiveIds]);
+
+  const computedQueueLeads = useMemo(() => {
+    const filtered = effectiveLeads.filter((l) =>
+      passes(l)
+    );
+
+    if (!isAgent || !profile?.id) {
+      return buildRoundRobinCampaignQueue(filtered, orderedCampaignIds);
+    }
+
+    const assignedToMe = filtered.filter((l) => l.assigned_to === profile.id);
+    const unassignedPool = filtered.filter((l) => !l.assigned_to);
+
+    return [
+      ...buildRoundRobinCampaignQueue(assignedToMe, orderedCampaignIds),
+      ...buildRoundRobinCampaignQueue(unassignedPool, orderedCampaignIds),
+    ];
+  }, [effectiveLeads, filter, nowTick, filterConfig, isAgent, profile?.id, orderedCampaignIds]);
+
+  const effectivePageSize = sanitizePageSize(pageSize);
+  const totalQueuePages = Math.max(
+    1,
+    Math.ceil(computedQueueLeads.length / effectivePageSize)
+  );
+  const safeQueuePage = Math.min(currentPage, totalQueuePages);
+
+  const paginatedQueueLeads = useMemo(() => {
+    const start = (safeQueuePage - 1) * effectivePageSize;
+    return computedQueueLeads.slice(start, start + effectivePageSize);
+  }, [computedQueueLeads, safeQueuePage, effectivePageSize]);
+
+  const queueLeads = useMemo(() => {
+    if (!queueActive) return paginatedQueueLeads;
+    const byId = new Map(effectiveLeads.map((l) => [l.id, l]));
+    const activeIdsSet = new Set(queueLeadIds);
+    const preserved = queueLeadIds
+      .map((id) => byId.get(id))
+      .filter((l) => l && passes(l));
+
+    const extras = computedQueueLeads.filter((l) => !activeIdsSet.has(l.id));
+    return [...preserved, ...extras];
+  }, [
+    queueActive,
+    queueLeadIds,
+    paginatedQueueLeads,
+    computedQueueLeads,
+    effectiveLeads,
+    filter,
+    nowTick,
+  ]);
+
+  const currentLead = useMemo(() => {
+    if (queueActive && queueLeads.length > 0) {
+      return queueLeads[Math.min(queueIndex, queueLeads.length - 1)] || null;
+    }
+    if (form.lead_id) {
+      return effectiveLeads.find((l) => l.id === form.lead_id) || null;
+    }
+    return null;
+  }, [queueActive, queueLeads, queueIndex, form.lead_id, effectiveLeads]);
+
+  const activeCampaignId =
+    currentLead?.project_id ||
+    currentLead?.campaign_id ||
+    (orderedCampaignIds.length === 1 ? orderedCampaignIds[0] : "") ||
+    selectedProjectId ||
+    "";
+  const activeCampaign = projectById[activeCampaignId] || null;
+  const hidePhone = Boolean(activeCampaign?.hide_phone_numbers);
+  const canEditPrimaryPhone = canEditPrimaryPhoneBase && !hidePhone;
+
+  const targetConfigProjectId =
+    currentLead?.project_id || currentLead?.campaign_id || "";
+  const hasCachedProjectConfig = targetConfigProjectId
+    ? String(targetConfigProjectId) in fetchedConfigByProject
+    : true;
+
+  useEffect(() => {
+    if (!targetConfigProjectId || !session?.access_token) return;
+    const projKey = String(targetConfigProjectId);
+    if (hasCachedProjectConfig || inFlightConfigProjectsRef.current.has(projKey)) {
+      return;
+    }
+
+    inFlightConfigProjectsRef.current.add(projKey);
+    let cancelled = false;
+    setLoadingConfig(true);
+
+    (async () => {
+      try {
+        const params = new URLSearchParams({ project_id: projKey });
+        if (normalizedRole === "super_admin" && selectedTenantScope) {
+          params.set("tenant_id", selectedTenantScope);
+        }
+        const res = await safeJsonFetch(
+          `/api/call-config?${params.toString()}`,
+          {
+            cache: "no-store",
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }
+        );
+        if (!cancelled && res.ok) {
+          setFetchedConfigByProject((prev) => ({
+            ...prev,
+            [projKey]: {
+              dispositions: Array.isArray(res.data?.dispositions)
+                ? res.data.dispositions
+                : [],
+              forms: Array.isArray(res.data?.forms) ? res.data.forms : [],
+            },
+          }));
+        }
+      } finally {
+        inFlightConfigProjectsRef.current.delete(projKey);
+        if (!cancelled) setLoadingConfig(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    targetConfigProjectId,
+    hasCachedProjectConfig,
+    session?.access_token,
+    normalizedRole,
+    selectedTenantScope,
+  ]);
+
+  const templateProjId =
+    currentLead?.project_id || currentLead?.campaign_id || activeCampaignId || "";
+  const templateTenantId =
+    selectedTenantScope || activeCampaign?.tenant_id || profile?.tenant_id || "";
+  const authToken = session?.access_token || "";
+
+  useEffect(() => {
+    if (!templateProjId && !templateTenantId) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const params = new URLSearchParams();
+        if (templateProjId) {
+          params.set("project_id", String(templateProjId));
+          params.set("campaign_id", String(templateProjId));
+        }
+        if (templateTenantId) {
+          params.set("tenant_id", String(templateTenantId));
+        }
+        const headers = authToken
+          ? { Authorization: `Bearer ${authToken}` }
+          : {};
+        const qs = params.toString();
+
+        const [waRes, smsRes, emailRes] = await Promise.all([
+          safeJsonFetch(`/api/whatsapp-templates?${qs}`, {
+            cache: "no-store",
+            headers,
+          }).catch(() => null),
+          safeJsonFetch(`/api/sms-templates?${qs}`, {
+            cache: "no-store",
+            headers,
+          }).catch(() => null),
+          safeJsonFetch(`/api/email-templates?${qs}`, {
+            cache: "no-store",
+            headers,
+          }).catch(() => null),
+        ]);
+        if (cancelled) return;
+
+        const pickList = (res, key) => {
+          const list =
+            res?.data?.[key] || res?.data?.templates || res?.data?.data || [];
+          return Array.isArray(list) ? list : [];
+        };
+        const isActiveTpl = (t) =>
+          t?.is_active !== false &&
+          String(t?.status || "active").toLowerCase() !== "inactive";
+
+        if (waRes?.ok) {
+          setWhatsappTemplates(
+            pickList(waRes, "whatsapp_templates").filter(isActiveTpl)
+          );
+        }
+        if (smsRes?.ok) {
+          setSmsTemplates(pickList(smsRes, "sms_templates").filter(isActiveTpl));
+        }
+        if (emailRes?.ok) {
+          setEmailTemplates(
+            pickList(emailRes, "email_templates").filter(isActiveTpl)
+          );
+        }
+      } catch {
+        // non-blocking
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [templateProjId, templateTenantId, authToken]);
+
+  const campaignDispositions = useMemo(() => {
+    const targetProjectId = currentLead?.project_id || currentLead?.campaign_id;
+    if (!targetProjectId) return [];
+    const projKey = String(targetProjectId);
+
+    const mergedMap = new Map();
+    for (const d of dispositions || []) {
+      if (String(getDispositionProjectId(d)) === projKey) {
+        const key = d?.id || d?.name;
+        if (key) mergedMap.set(String(key), d);
+      }
+    }
+    for (const d of fetchedConfigByProject[projKey]?.dispositions || []) {
+      const key = d?.id || d?.name;
+      if (key) mergedMap.set(String(key), d);
+    }
+
+    return Array.from(mergedMap.values());
+  }, [
+    dispositions,
+    fetchedConfigByProject,
+    currentLead?.project_id,
+    currentLead?.campaign_id,
+  ]);
+
+  const selectedDispositionObj = useMemo(
+    () =>
+      campaignDispositions.find(
+        (d) =>
+          String(d.name || "").toLowerCase() ===
+          String(form.disposition || "").toLowerCase()
+      ) || null,
+    [campaignDispositions, form.disposition]
+  );
+
+  const secondaryDispositionOptions = useMemo(
+    () => extractSecondaryOptions(selectedDispositionObj),
+    [selectedDispositionObj]
+  );
+
+  const showFollowUpInput = useMemo(() => {
+    if (!form.disposition) return false;
+    return dispositionRequiresFollowUp(
+      selectedDispositionObj,
+      form.disposition,
+      selectedSecondaryDisposition
+    );
+  }, [form.disposition, selectedDispositionObj, selectedSecondaryDisposition]);
+
+  const matchedForms = useMemo(() => {
+    if (!form.disposition) return [];
+    const targetLower = String(form.disposition).trim().toLowerCase();
+    const projKey =
+      currentLead?.project_id || currentLead?.campaign_id
+        ? String(currentLead.project_id || currentLead.campaign_id)
+        : "";
+    const allForms = [
+      ...(forms || []),
+      ...(projKey ? fetchedConfigByProject[projKey]?.forms || [] : []),
+    ];
+
+    const deduped = new Map();
+    for (const fm of allForms) {
+      if (!fm) continue;
+      if (projKey && fm.project_id && String(fm.project_id) !== projKey) {
+        continue;
+      }
+      const linked = Array.isArray(fm.linked_dispositions)
+        ? fm.linked_dispositions
+        : [];
+      if (
+        linked.some(
+          (item) => String(item || "").trim().toLowerCase() === targetLower
+        )
+      ) {
+        deduped.set(String(fm.id || fm.name), fm);
+      }
+    }
+    return Array.from(deduped.values());
+  }, [
+    forms,
+    fetchedConfigByProject,
+    form.disposition,
+    currentLead?.project_id,
+    currentLead?.campaign_id,
+  ]);
+
+  const displayedCustomFields = useMemo(() => {
+    const list = callFields || [];
+    const leadProjId = currentLead?.project_id || currentLead?.campaign_id;
+    if (!leadProjId) {
+      return list.filter((cf) => cf?.is_displayed !== false);
+    }
+    const scoped = list.filter(
+      (cf) => !cf.project_id || String(cf.project_id) === String(leadProjId)
+    );
+    return (scoped.length > 0 ? scoped : list).filter(
+      (cf) => cf?.is_displayed !== false
+    );
+  }, [callFields, currentLead?.project_id, currentLead?.campaign_id]);
+
+  const minFollowUpInput = useMemo(() => getFutureMinLocalInput(), [nowTick]);
+
+  const leadHistory = useMemo(() => {
+    if (!currentLead) return [];
+    const logsForLead = (callLogs || []).filter(
+      (c) =>
+        (currentLead.id && c.lead_id === currentLead.id) ||
+        (currentLead.phone &&
+          c.phone &&
+          String(c.phone) === String(currentLead.phone))
+    );
+    return getLeadHistory(currentLead, logsForLead);
+  }, [currentLead, callLogs]);
+
+  const todayStats = useMemo(() => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const todayMs = startOfToday.getTime();
+    let callsToday = 0;
+    let connectedToday = 0;
+
+    for (const c of callLogs || []) {
+      const t = c.created_at ? new Date(c.created_at).getTime() : 0;
+      if (!Number.isNaN(t) && t >= todayMs) {
+        callsToday += 1;
+        if (CONNECTED_CALL_STATUSES.has(String(c.status || "").toLowerCase())) {
+          connectedToday += 1;
+        }
+      }
+    }
+
+    return {
+      callsToday,
+      connectedToday,
+      queueRemaining: queueActive
+        ? Math.max(0, queueLeads.length - queueIndex)
+        : computedQueueLeads.length,
+    };
+  }, [callLogs, queueActive, queueLeads.length, queueIndex, computedQueueLeads.length]);
+
+  const enrichedCurrentLeadForWhatsApp = useMemo(() => {
+    if (!currentLead) return null;
+    const existingCustom = getCustomFields(currentLead);
+    const cleanedFormData = Object.fromEntries(
+      Object.entries(dynamicFormValues || {}).filter(
+        ([k, v]) =>
+          Boolean(k) &&
+          v !== undefined &&
+          v !== null &&
+          String(v).trim() !== ""
+      )
+    );
+    return {
+      ...currentLead,
+      name: leadNameVal || currentLead.name || "",
+      phone: primaryPhoneVal || currentLead.phone || "",
+      custom_fields: {
+        ...existingCustom,
+        ...customFieldEdits,
+        ...cleanedFormData,
+        call_form_data: {
+          ...(existingCustom?.call_form_data || {}),
+          ...cleanedFormData,
+        },
+      },
+    };
+  }, [
+    currentLead,
+    leadNameVal,
+    primaryPhoneVal,
+    customFieldEdits,
+    dynamicFormValues,
+  ]);
+
+  const agentDisplayName =
+    profile?.full_name || profile?.name || session?.user?.email || "";
+
+  const activeMergeTokens = useMemo(() => {
+    const campaignName =
+      projectById[currentLead?.project_id || currentLead?.campaign_id]?.name ||
+      activeCampaign?.name ||
+      "Campaign";
+    const custName = leadNameVal || currentLead?.name || "Customer";
+    const custPhone = primaryPhoneVal || currentLead?.phone || "";
+    const custEmail = getLeadEmail(
+      enrichedCurrentLeadForWhatsApp || currentLead
+    );
+    const existingCf = getCustomFields(currentLead);
+
+    return {
+      customer_name: custName,
+      customer: custName,
+      name: custName,
+      lead_name: custName,
+      phone: custPhone,
+      mobile: custPhone,
+      phone_number: custPhone,
+      email: custEmail,
+      customer_email: custEmail,
+      campaign_name: campaignName,
+      campaign: campaignName,
+      agent_name: agentDisplayName || "Agent",
+      agent: agentDisplayName || "Agent",
+      disposition: form.disposition || currentLead?.disposition || "",
+      secondary_disposition: selectedSecondaryDisposition || "",
+      follow_up_at: form.follow_up_at || currentLead?.follow_up_at || "",
+      remark: form.notes || currentLead?.notes || "",
+      ...existingCf,
+      ...customFieldEdits,
+    };
+  }, [
+    projectById,
+    currentLead,
+    enrichedCurrentLeadForWhatsApp,
+    activeCampaign?.name,
+    leadNameVal,
+    primaryPhoneVal,
+    agentDisplayName,
+    form.disposition,
+    selectedSecondaryDisposition,
+    form.follow_up_at,
+    form.notes,
+    customFieldEdits,
+  ]);
+
+  function startCallingFromLead(startLead, batchQueueList = paginatedQueueLeads) {
+    const sourceList =
+      batchQueueList.length > 0 ? batchQueueList : computedQueueLeads;
+    const orderedIds = sourceList.map((l) => l.id);
+    const foundIdx = startLead ? orderedIds.indexOf(startLead.id) : 0;
+    const safeIdx = foundIdx >= 0 ? foundIdx : 0;
+    const targetLead = sourceList[safeIdx] || startLead;
+    if (!targetLead) return;
+
+    setQueueActive(true);
+    setQueueLeadIds(orderedIds);
+    setQueueIndex(safeIdx);
+    hydrateWorkspaceFromLead(targetLead, true);
+  }
+
+  function handleStartQueue(e) {
+    e?.preventDefault?.();
+    if (paginatedQueueLeads.length === 0) {
+      setQueueActive(false);
+      setQueueLeadIds([]);
+      setQueueIndex(0);
+      onNotify?.("No pending leads match the selected campaigns and filter.");
+      return;
+    }
+    startCallingFromLead(paginatedQueueLeads[0], paginatedQueueLeads);
+    const first = paginatedQueueLeads[0];
+    const phone = sanitizePhoneForDial(first.phone);
+    if (phone) {
+      launchTelephoneLink(phone, { leadId: first.id });
+      setCallPlacedLocal(true);
+      setForm((prev) => ({ ...prev, phone, status: "connected", callStartedAt: new Date().toISOString() }));
+    }
+    onNotify?.(
+      `Started calling batch of ${paginatedQueueLeads.length} lead(s) (1 of ${paginatedQueueLeads.length}).`
+    );
+  }
+
+  function handleCancelWorkspace() {
+    hydratedLeadSessionRef.current = "";
+    setQueueActive(false);
+    setQueueLeadIds([]);
+    setQueueIndex(0);
+    setCallPlacedLocal(false);
+    setActiveSmsTarget(null);
+    setActiveEmailTarget(null);
+    setSelectedSecondaryDisposition("");
+    setValidationError("");
+    setForm((prev) => ({
+      ...prev,
+      lead_id: "",
+      phone: "",
+      disposition: "",
+      notes: "",
+      follow_up_at: "",
+      callStartedAt: null,
+    }));
+  }
+
+  function handleLocalCallClick(targetPhone, e) {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    const phoneNum = sanitizePhoneForDial(
+      targetPhone || primaryPhoneVal || form.phone
+    );
+    if (!phoneNum) {
+      onNotify?.("No phone number available to call.");
+      return;
+    }
+    launchTelephoneLink(phoneNum, { leadId: form.lead_id });
+    setCallPlacedLocal(true);
+    setForm((prev) => ({
+      ...prev,
+      phone: phoneNum,
+      status: "connected",
+      callStartedAt: prev.callStartedAt || new Date().toISOString(),
+    }));
+  }
+
+  // Tapping a number in the list only opens the calling page. It never dials:
+  // the agent taps the number there, and the call timer starts then.
+  function handleRowDirectCall(lead) {
+    startCallingFromLead(lead, paginatedQueueLeads);
+  }
+
+  function handleAddExtraPhone() {
+    const trimmed = sanitizePhoneForDial(newExtraPhoneVal);
+    if (!trimmed) return;
+    setExtraNumbers((prev) =>
+      prev.includes(trimmed) ? prev : [...prev, trimmed]
+    );
+    setNewExtraPhoneVal("");
+    setAddingPhone(false);
+  }
+
+  function applyQuickFollowUpOffset(hoursToAdd) {
+    const targetMs = Date.now() + hoursToAdd * 60 * 60 * 1000;
+    setForm((prev) => ({
+      ...prev,
+      follow_up_at: formatLocalInput(targetMs),
+    }));
+    setValidationError("");
+  }
+
+  function handleDispositionChange(nextDispositionName) {
+    const dispObj =
+      campaignDispositions.find(
+        (d) =>
+          String(d.name || "").toLowerCase() ===
+          String(nextDispositionName || "").toLowerCase()
+      ) || null;
+    const nextSecOptions = extractSecondaryOptions(dispObj);
+    setSelectedSecondaryDisposition(nextSecOptions[0] || "");
+
+    const needsFu = dispositionRequiresFollowUp(
+      dispObj,
+      nextDispositionName,
+      nextSecOptions[0] || ""
+    );
+    const earliestFuture = getFutureMinLocalInput();
+    setForm((prev) => {
+      const nextFollowUp = needsFu
+        ? prev.follow_up_at && prev.follow_up_at >= earliestFuture
+          ? prev.follow_up_at
+          : formatLocalInput(Date.now() + 24 * 60 * 60 * 1000)
+        : "";
+      return {
+        ...prev,
+        disposition: nextDispositionName,
+        follow_up_at: nextFollowUp,
+      };
+    });
+    setValidationError("");
+  }
+
+  // Follow-up can differ per secondary disposition, so re-check on every change.
+  function handleSecondaryDispositionChange(nextSec) {
+    setSelectedSecondaryDisposition(nextSec);
+    const needsFu = dispositionRequiresFollowUp(
+      selectedDispositionObj,
+      form.disposition,
+      nextSec
+    );
+    const earliestFuture = getFutureMinLocalInput();
+    setForm((prev) => ({
+      ...prev,
+      follow_up_at: needsFu
+        ? prev.follow_up_at && prev.follow_up_at >= earliestFuture
+          ? prev.follow_up_at
+          : formatLocalInput(Date.now() + 24 * 60 * 60 * 1000)
+        : "",
+    }));
+    setValidationError("");
+  }
+
+  async function saveCall({ moveToNext }) {
+    if (!session?.access_token || savingCall) return;
+    const phoneToSave = sanitizePhoneForDial(
+      primaryPhoneVal || form.phone || ""
+    );
+    if (!phoneToSave) {
+      onNotify?.("Phone number is required to save call.");
+      return;
+    }
+
+    const earliestFuture = getFutureMinLocalInput();
+
+    if (showFollowUpInput && !form.follow_up_at) {
+      setValidationError(
+        `Disposition "${form.disposition}" requires a future follow-up date and time.`
+      );
+      return;
+    }
+
+    if (showFollowUpInput && form.follow_up_at) {
+      const pickedMs = new Date(form.follow_up_at).getTime();
+      if (Number.isNaN(pickedMs) || pickedMs <= Date.now()) {
+        setForm((prev) => ({ ...prev, follow_up_at: earliestFuture }));
+        setValidationError(
+          "Past or current follow-up times are not allowed. Select a future date and time."
+        );
+        return;
+      }
+    }
+
+    setValidationError("");
+    setSavingCall(true);
+
+    try {
+      const startedMs = form.callStartedAt
+        ? new Date(form.callStartedAt).getTime()
+        : NaN;
+      const duration =
+        form.callStartedAt && !Number.isNaN(startedMs)
+          ? Math.max(1, Math.round((Date.now() - startedMs) / 1000))
+          : Number(form.duration_seconds || 0);
+
+      const effectiveFollowUpIso =
+        showFollowUpInput && form.follow_up_at
+          ? new Date(form.follow_up_at).toISOString()
+          : null;
+
+      const isCloseDisp =
+        String(form.disposition || "").trim().toLowerCase() === "close";
+      const isFollowUpDisp =
+        Boolean(effectiveFollowUpIso) ||
+        dispositionRequiresFollowUp(
+          selectedDispositionObj,
+          form.disposition,
+          selectedSecondaryDisposition
+        );
+
+      // A status linked to the disposition / secondary wins over the old rules.
+      const linkedStatus = resolveLinkedStatus(
+        selectedDispositionObj,
+        selectedSecondaryDisposition
+      );
+
+      const nextLeadStatus = linkedStatus
+        ? linkedStatus
+        : isCloseDisp
+        ? "closed"
+        : isFollowUpDisp
+        ? "follow_up"
+        : form.disposition
+        ? "contacted"
+        : currentLead?.status || "contacted";
+
+      const shouldAllocateToMe =
+        Boolean(currentLead?.id) &&
+        isAgent &&
+        profile?.id &&
+        !currentLead?.assigned_to;
+      const nextAssignedTo = shouldAllocateToMe
+        ? profile.id
+        : currentLead?.assigned_to || null;
+
+      const existingCf = { ...getCustomFields(currentLead) };
+      delete existingCf.secondary_disposition;
+      delete existingCf.sub_disposition;
+
+      const existingHistory = historyForSave(currentLead, getLeadHistory(currentLead));
+      const newHistoryEntry = {
+        id: `call-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        disposition: form.disposition || currentLead?.disposition || "—",
+        secondary_disposition: selectedSecondaryDisposition || "",
+        comment: form.notes.trim() || "—",
+        duration: `${duration}s`,
+      };
+
+      const cleanedFormResponses = Object.fromEntries(
+        Object.entries(dynamicFormValues || {}).filter(
+          ([k, v]) =>
+            Boolean(k) &&
+            v !== undefined &&
+            v !== null &&
+            String(v).trim() !== ""
+        )
+      );
+      const activeFormNames = matchedForms.map((f) => f.name).filter(Boolean);
+
+      const mergedFormData = {
+        ...(existingCf.call_form_data &&
+        typeof existingCf.call_form_data === "object"
+          ? existingCf.call_form_data
+          : {}),
+        ...cleanedFormResponses,
+      };
+
+      const mergedCustomFields = {
+        ...existingCf,
+        ...form.custom_fields,
+        ...customFieldEdits,
+        ...(extraNumbers.length > 0 ? { secondary_phones: extraNumbers } : {}),
+        ...(form.notes.trim() ? { remark: form.notes.trim() } : {}),
+        ...(Object.keys(mergedFormData).length > 0
+          ? {
+              call_form_data: mergedFormData,
+              form_responses: mergedFormData,
+              ...(activeFormNames.length > 0
+                ? { form_name: activeFormNames.join(", ") }
+                : {}),
+            }
+          : {}),
+        call_history: [newHistoryEntry, ...existingHistory],
+      };
+      delete mergedCustomFields.secondary_disposition;
+      delete mergedCustomFields.sub_disposition;
+
+      const activeLeadId = form.lead_id || currentLead?.id;
+      const callLogBody = {
+        project_id: currentLead?.project_id || activeCampaignId || null,
+        phone: phoneToSave,
+        status: form.status,
+        disposition: form.disposition || null,
+        notes: form.notes || null,
+        duration_seconds: duration,
+        custom_fields: mergedCustomFields,
+      };
+      const authHeaders = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      };
+
+      if (activeLeadId) {
+        const leadPatch = {
+          name: leadNameVal.trim() || currentLead?.name,
+          phone: canEditPrimaryPhone ? phoneToSave : currentLead?.phone,
+          status: nextLeadStatus,
+          disposition: form.disposition || currentLead?.disposition || null,
+          secondary_disposition: selectedSecondaryDisposition || null,
+          sub_disposition: selectedSecondaryDisposition || null,
+          follow_up_at: effectiveFollowUpIso,
+          last_called_at: new Date().toISOString(),
+          notes: form.notes || currentLead?.notes || null,
+          ...(nextAssignedTo ? { assigned_to: nextAssignedTo } : {}),
+          custom_fields: mergedCustomFields,
+        };
+
+        // ONE request: saves the lead and records the call log together.
+        const res = await safeJsonFetch("/api/leads", {
+          method: "PATCH",
+          headers: authHeaders,
+          body: JSON.stringify({
+            id: activeLeadId,
+            lead_ids: [activeLeadId],
+            ...leadPatch,
+            call_log: callLogBody,
+            ...(normalizedRole === "super_admin" && selectedTenantScope
+              ? { tenant_id: selectedTenantScope }
+              : {}),
+          }),
+        });
+        if (!res.ok) {
+          onNotify?.(res.data?.error || "Failed to save call.");
+          return;
+        }
+
+        setLocalLeadPatches((prev) => ({
+          ...prev,
+          [activeLeadId]: { ...(prev[activeLeadId] || {}), ...leadPatch },
+        }));
+      } else {
+        // No lead attached (ad-hoc call): only the call log is saved.
+        const res = await safeJsonFetch("/api/calls", {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({
+            tenant_id:
+              normalizedRole === "super_admin"
+                ? selectedTenantScope || undefined
+                : undefined,
+            ...callLogBody,
+            follow_up_at: effectiveFollowUpIso,
+          }),
+        });
+        if (!res.ok) {
+          onNotify?.(res.data?.error || "Failed to save call.");
+          return;
+        }
+      }
+
+      if (shouldAllocateToMe) {
+        onNotify?.(
+          `Allocated unassigned lead "${leadNameVal || phoneToSave}" to you.`
+        );
+      }
+
+      // PERF: refresh in the background; local patches already reflect this save.
+      Promise.resolve(onReload?.()).catch(() => {});
+
+      const remainingAfterSave = queueLeads.filter((l) => l.id !== activeLeadId);
+      if (moveToNext && queueActive && remainingAfterSave.length > 0) {
+        const nextLead = remainingAfterSave[0];
+        setQueueLeadIds(remainingAfterSave.map((l) => l.id));
+        setQueueIndex(0);
+        hydrateWorkspaceFromLead(nextLead, true);
+        onNotify?.(
+          `Saved. Next lead (1 of ${remainingAfterSave.length}): ${
+            nextLead.name || nextLead.phone
+          }.`
+        );
+      } else if (moveToNext && queueActive) {
+        setQueueActive(false);
+        setQueueLeadIds([]);
+        setQueueIndex(0);
+        handleCancelWorkspace();
+        onNotify?.("Saved. All calls in the active calling batch are finished.");
+      } else {
+        handleCancelWorkspace();
+        onNotify?.("Saved call.");
+      }
+    } finally {
+      setSavingCall(false);
+    }
+  }
+
+  if (queueActive && currentLead) {
+    const campaignNameForLead =
+      projectById[currentLead?.project_id || currentLead?.campaign_id]?.name ||
+      activeCampaign?.name ||
+      "";
+    const campaignObjForLead =
+      projectById[currentLead?.project_id || currentLead?.campaign_id] ||
+      activeCampaign ||
+      null;
+
+    return (
+      <DialerActiveCallCard
+        currentLead={currentLead}
+        queueLeads={queueLeads}
+        queueIndex={queueIndex}
+        campaignNameForLead={campaignNameForLead}
+        campaignObjForLead={campaignObjForLead}
+        isAgent={isAgent}
+        canEditPrimaryPhone={canEditPrimaryPhone}
+        hidePhone={hidePhone}
+        loadingConfig={loadingConfig}
+        liveSeconds={liveSeconds}
+        prospectDetailsOpen={prospectDetailsOpen}
+        onToggleProspectDetails={() => setProspectDetailsOpen((prev) => !prev)}
+        leadNameVal={leadNameVal}
+        editingName={editingName}
+        onLeadNameChange={setLeadNameVal}
+        onSetEditingName={setEditingName}
+        primaryPhoneVal={primaryPhoneVal}
+        editingPrimaryPhone={editingPrimaryPhone}
+        onPrimaryPhoneChange={(val) => {
+          setPrimaryPhoneVal(val);
+          setForm((prev) => ({ ...prev, phone: val }));
+        }}
+        onSetEditingPrimaryPhone={setEditingPrimaryPhone}
+        extraNumbers={extraNumbers}
+        addingPhone={addingPhone}
+        newExtraPhoneVal={newExtraPhoneVal}
+        onToggleAddingPhone={() => setAddingPhone((v) => !v)}
+        onNewExtraPhoneChange={setNewExtraPhoneVal}
+        onAddExtraPhone={handleAddExtraPhone}
+        callPlacedLocal={callPlacedLocal}
+        customFieldEdits={customFieldEdits}
+        editingFieldKeys={editingFieldKeys}
+        displayedCustomFields={displayedCustomFields}
+        onCustomFieldChange={(key, val) =>
+          setCustomFieldEdits((prev) => ({ ...prev, [key]: val }))
+        }
+        onToggleEditingField={(key, open) =>
+          setEditingFieldKeys((prev) => ({ ...prev, [key]: open }))
+        }
+        leadHistory={leadHistory}
+        expandedHistoryIds={expandedHistoryIds}
+        onToggleHistoryItem={(id) =>
+          setExpandedHistoryIds((prev) => ({ ...prev, [id]: !prev[id] }))
+        }
+        enrichedCurrentLeadForWhatsApp={enrichedCurrentLeadForWhatsApp}
+        agentDisplayName={agentDisplayName}
+        activeMergeTokens={activeMergeTokens}
+        whatsappTemplates={whatsappTemplates}
+        smsTemplates={smsTemplates}
+        emailTemplates={emailTemplates}
+        callFields={callFields}
+        forms={forms}
+        activeSmsTarget={activeSmsTarget}
+        activeEmailTarget={activeEmailTarget}
+        onSetActiveSmsTarget={setActiveSmsTarget}
+        onSetActiveEmailTarget={setActiveEmailTarget}
+        onLocalCallClick={handleLocalCallClick}
+        campaignDispositions={campaignDispositions}
+        secondaryDispositionOptions={secondaryDispositionOptions}
+        selectedSecondaryDisposition={selectedSecondaryDisposition}
+        onSecondaryDispositionChange={handleSecondaryDispositionChange}
+        showFollowUpInput={showFollowUpInput}
+        minFollowUpInput={minFollowUpInput}
+        onQuickFollowUpOffset={applyQuickFollowUpOffset}
+        matchedForms={matchedForms}
+        dynamicFormValues={dynamicFormValues}
+        onDynamicFormValueChange={(fieldKey, val) =>
+          setDynamicFormValues((prev) => ({ ...prev, [fieldKey]: val }))
+        }
+        form={form}
+        onDispositionChange={handleDispositionChange}
+        onFollowUpChange={(picked) => {
+          const earliest = getFutureMinLocalInput();
+          if (picked && picked < earliest) {
+            setForm((prev) => ({ ...prev, follow_up_at: earliest }));
+            setValidationError(
+              "Past or current follow-up times are blocked. Only future dates/times are allowed."
+            );
+            return;
+          }
+          setValidationError("");
+          setForm((prev) => ({ ...prev, follow_up_at: picked }));
+        }}
+        onNotesChange={(notes) => setForm((prev) => ({ ...prev, notes }))}
+        validationError={validationError}
+        savingCall={savingCall}
+        onSaveCall={saveCall}
+        onCancelWorkspace={handleCancelWorkspace}
+        onNotify={onNotify}
+      />
+    );
+  }
+
+
+  return (
+    <section className="dl-console">
+      <div className="dl-head">
+        <h3 className="dl-title">
+          📞 {isAgent ? "My Calling Desk" : "CallLead Dialer Console"} ({computedQueueLeads.length}{" "}
+          pending)
+        </h3>
+        <div className="dl-stats">
+          <span className="dl-stat dl-stat--calls">📊 Calls Today: {todayStats.callsToday}</span>
+          <span className="dl-stat dl-stat--conn">✅ Connected: {todayStats.connectedToday}</span>
+          <span className="dl-stat dl-stat--queue">📋 Queue Ready: {todayStats.queueRemaining}</span>
+        </div>
+      </div>
+
+      <LeadFilterBar applied={filter} setApplied={setFilter} data={filterData} users={teamUsers} isAgent={isAgent} />
+      <form className="dl-filters" onSubmit={handleStartQueue}>
+        <strong className="dl-sec-title">{computedQueueLeads.length} pending calls</strong>
+
+        <div className="dl-filter-grid">
+          <label className="dl-label">
+            <span>Per page:</span>
+            <select
+              className="cp-select"
+              value={effectivePageSize}
+              onChange={(e) => setPageSize(sanitizePageSize(e.target.value))}
+            >
+              {PAGE_SIZE_OPTIONS.map((sz) => (
+                <option key={sz} value={sz}>
+                  {sz} records
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="dl-filter-actions">
+            <button
+              type="submit"
+              className="cp-btn dl-start"
+            >
+              ▶ Start Calling ({paginatedQueueLeads.length})
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <DialerQueueTable
+        paginatedQueueLeads={paginatedQueueLeads}
+        projectById={projectById}
+        nowTick={nowTick}
+        isAgent={isAgent}
+        agentDisplayName={agentDisplayName}
+        whatsappTemplates={whatsappTemplates}
+        smsTemplates={smsTemplates}
+        emailTemplates={emailTemplates}
+        callFields={callFields}
+        forms={forms}
+        activeSmsTarget={activeSmsTarget}
+        activeEmailTarget={activeEmailTarget}
+        onSetActiveSmsTarget={setActiveSmsTarget}
+        onSetActiveEmailTarget={setActiveEmailTarget}
+        onRowDirectCall={handleRowDirectCall}
+        onNotify={onNotify}
+      />
+
+      {computedQueueLeads.length > 0 && (
+        <div className="dl-pager">
+          <span>
+            Showing {(safeQueuePage - 1) * effectivePageSize + 1}–
+            {Math.min(safeQueuePage * effectivePageSize, computedQueueLeads.length)} of{" "}
+            {computedQueueLeads.length} (max {MAX_PAGE_SIZE} per page)
+          </span>
+          <div className="dl-pager-nav">
+            <button
+              type="button"
+              className="cp-btn"
+              disabled={safeQueuePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            >
+              ← Prev
+            </button>
+            <span>
+              Page <strong>{safeQueuePage}</strong> of <strong>{totalQueuePages}</strong>
+            </span>
+            <button
+              type="button"
+              className="cp-btn"
+              disabled={safeQueuePage >= totalQueuePages}
+              onClick={() => setCurrentPage((p) => Math.min(totalQueuePages, p + 1))}
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
