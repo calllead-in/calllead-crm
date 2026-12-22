@@ -1,3 +1,4 @@
+import { denyForeignCampaign } from "@/lib/projectGuard";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -133,6 +134,8 @@ export async function POST(req) {
       { status: 400 }
     );
   }
+  const denied = await denyForeignCampaign(supabase, caller.profile, projectId);
+  if (denied) return denied;
 
   let tenantId =
     role === "super_admin"
@@ -227,6 +230,8 @@ export async function DELETE(req) {
       { status: 400 }
     );
   }
+  const denied = await denyForeignCampaign(supabase, caller.profile, projectId);
+  if (denied) return denied;
 
   if (!HIERARCHY_ADMIN_ROLES.has(role)) {
     const tenantId =

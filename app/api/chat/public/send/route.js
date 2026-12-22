@@ -53,7 +53,7 @@ export async function POST(req) {
       }
       if (res.error) {
         console.error("chat reopen failed:", res.error.message);
-        return reply(req, { error: "Could not send. Please try again.", detail: String(res.error.message || "").slice(0, 160) }, 500);
+        return reply(req, { error: "Could not send. Please try again." }, 500);
       }
       target = res.data;
       reopened = true;
@@ -65,7 +65,7 @@ export async function POST(req) {
   const { error } = await insertChatMessage(supabase, { tenant_id: tenantId, conversation_id: convoId, sender_type: "visitor", body: text });
   if (error) {
     console.error("chat visitor send failed:", error.message);
-    return reply(req, { error: "Could not send. Please try again.", detail: String(error.message || "").slice(0, 160) }, 500);
+    return reply(req, { error: "Could not send. Please try again." }, 500);
   }
   const now = new Date().toISOString();
   await updateTolerant(supabase, "chat_conversations", convoId, { last_visitor_message_at: now, updated_at: now }, { updated_at: now });

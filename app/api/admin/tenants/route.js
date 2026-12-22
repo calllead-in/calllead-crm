@@ -195,7 +195,7 @@ export async function POST(req) {
     if (caller.error) {
       return NextResponse.json({ error: caller.error }, { status: 401 });
     }
-    if (!hasPermission(caller.profile, "create_tenant")) {
+    if (!["super_admin", "provisioning"].includes(caller.profile.role) || !hasPermission(caller.profile, "create_tenant")) {
       return NextResponse.json(
         { error: "Only super_admin or authorized provisioning users can create tenants" },
         { status: 403 }

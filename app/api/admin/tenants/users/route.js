@@ -436,7 +436,7 @@ export async function POST(req) {
       ...(isSuperAdmin ? { created_by_super_admin: true } : {}),
       ...(Array.isArray(body.visible_tabs) ? { visible_tabs: cleanTabList(body.visible_tabs) } : {}),
       ...(Array.isArray(body.hidden_tabs) ? { hidden_tabs: cleanTabList(body.hidden_tabs) } : {}),
-      ...(body.permissions && typeof body.permissions === "object" ? { permissions: body.permissions } : {}),
+      ...(isSuperAdmin && body.permissions && typeof body.permissions === "object" ? { permissions: body.permissions } : {}),
     };
 
     const { data: created, error: insErr } = await supabase
@@ -628,7 +628,7 @@ export async function PATCH(req) {
 
     if (Array.isArray(body.visible_tabs)) updates.visible_tabs = cleanTabList(body.visible_tabs);
     if (Array.isArray(body.hidden_tabs)) updates.hidden_tabs = cleanTabList(body.hidden_tabs);
-    if (body.permissions && typeof body.permissions === "object") {
+    if (isSuperAdmin && body.permissions && typeof body.permissions === "object") {
       updates.permissions = {
         ...(target.permissions && typeof target.permissions === "object" ? target.permissions : {}),
         ...body.permissions,

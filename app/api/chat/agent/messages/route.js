@@ -17,7 +17,7 @@ export async function GET(req) {
   const { data, error } = await fetchChatMessages(supabase, convo.id, { after: u.searchParams.get("after") });
   if (error) {
     console.error("chat messages load failed:", error.message);
-    return NextResponse.json({ error: "Could not load messages.", detail: String(error.message || "").slice(0, 200) }, { status: 500 });
+    return NextResponse.json({ error: "Could not load messages." }, { status: 500 });
   }
   const ended = Boolean(convo.ended_at) || ["ended", "closed"].includes(convo.status);
   return NextResponse.json({ ok: true, status: ended ? "ended" : convo.status, ended, messages: data });

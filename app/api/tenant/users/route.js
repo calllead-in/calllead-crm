@@ -507,7 +507,7 @@ export async function POST(req) {
       ...(Array.isArray(body.hidden_tabs)
         ? { hidden_tabs: cleanTabList(body.hidden_tabs) }
         : {}),
-      ...(body.permissions && typeof body.permissions === "object"
+      ...(isSuperAdmin && body.permissions && typeof body.permissions === "object"
         ? { permissions: body.permissions }
         : {}),
     };
@@ -785,7 +785,7 @@ export async function PATCH(req) {
     if (Array.isArray(body.hidden_tabs)) {
       updates.hidden_tabs = cleanTabList(body.hidden_tabs);
     }
-    if (body.permissions && typeof body.permissions === "object") {
+    if (isSuperAdmin && body.permissions && typeof body.permissions === "object") {
       updates.permissions = {
         ...(target.permissions && typeof target.permissions === "object"
           ? target.permissions

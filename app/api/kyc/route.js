@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -46,6 +47,14 @@ function isGlobalApprover(caller) {
       caller.profile.role === "billing_admin") &&
       !caller.profile.tenant_id)
   );
+}
+
+function sniffMime(buf) {
+  if (buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) return "application/pdf"; // %PDF
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (buf.length >= 12 && buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") return "image/webp";
+  return "";
 }
 
 function resolveTargetTenantId(caller, requestedTenantId) {
@@ -346,10 +355,14 @@ export async function POST(req) {
         );
       }
 
+      if (sniffMime(buffer) !== mimeType) {
+        return NextResponse.json({ error: "This file is not a valid JPG, PNG, WEBP or PDF." }, { status: 400 });
+      }
+
       const safeName = String(file.name || "pan-kyc")
         .replace(/[^a-zA-Z0-9._-]/g, "_")
         .slice(0, 80);
-      documentPath = `kyc/${tenantId}/${Date.now()}_${safeName}`;
+      documentPath = `kyc/${tenantId}/${crypto.randomUUID()}.${mimeType === "application/pdf" ? "pdf" : mimeType.split("/")[1]}`;
       documentName = file.name || safeName;
       documentType = mimeType;
 

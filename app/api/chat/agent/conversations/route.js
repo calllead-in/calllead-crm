@@ -28,7 +28,7 @@ export async function GET(req) {
   };
   let res = await build().order("created_at", { ascending: false });
   if (res.error) res = await build();
-  if (res.error) return NextResponse.json({ error: "Could not load chats.", detail: String(res.error.message || "").slice(0, 160) }, { status: 500 });
+  if (res.error) return NextResponse.json({ error: "Could not load chats." }, { status: 500 });
 
   const cfg = await chatTimeoutSeconds(supabase, profile.tenant_id);
   const now = Date.now();
@@ -82,7 +82,5 @@ export async function GET(req) {
     ? { data: [] }
     : await supabase.from("chat_faqs").select("id, question, answer").eq("tenant_id", profile.tenant_id).eq("is_active", true).order("sort_order", { ascending: true }).limit(40);
 
-  const open = (res.data || []).filter((c) => !c.ended_at && !["ended", "closed"].includes(c.status)).length;
-  const debug = { user: profile.id, tenant: profile.tenant_id, rows_found: (res.data || []).length, open_found: open, shown: list.length };
-  return NextResponse.json({ ok: true, debug, supervisor: isChatSupervisor(profile), timeout_seconds: cfg.seconds, conversations: list, faqs: faqs || [] });
+  return NextResponse.json({ ok: true, supervisor: isChatSupervisor(profile), timeout_seconds: cfg.seconds, conversations: list, faqs: faqs || [] });
 }

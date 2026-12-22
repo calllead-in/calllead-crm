@@ -1,3 +1,4 @@
+import { denyForeignCampaign } from "@/lib/projectGuard";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -64,6 +65,8 @@ export async function GET(req, context) {
 
   const params = await context.params;
   const campaignId = params?.id;
+  const denied = await denyForeignCampaign(supabase, caller.profile, campaignId);
+  if (denied) return denied;
   if (!campaignId) {
     return NextResponse.json({ error: "Missing campaign id" }, { status: 400 });
   }
@@ -113,6 +116,8 @@ export async function POST(req, context) {
 
   const params = await context.params;
   const campaignId = params?.id;
+  const denied = await denyForeignCampaign(supabase, caller.profile, campaignId);
+  if (denied) return denied;
   if (!campaignId) {
     return NextResponse.json({ error: "Missing campaign id" }, { status: 400 });
   }
@@ -193,6 +198,8 @@ export async function PATCH(req, context) {
 
   const params = await context.params;
   const campaignId = params?.id;
+  const denied = await denyForeignCampaign(supabase, caller.profile, campaignId);
+  if (denied) return denied;
   const body = await req.json().catch(() => ({}));
   const logId = body.log_id || body.id;
   if (!campaignId || !logId) {
@@ -265,6 +272,8 @@ export async function DELETE(req, context) {
 
   const params = await context.params;
   const campaignId = params?.id;
+  const denied = await denyForeignCampaign(supabase, caller.profile, campaignId);
+  if (denied) return denied;
   const { searchParams } = new URL(req.url);
   const body = await req.json().catch(() => ({}));
   const logId =

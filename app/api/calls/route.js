@@ -1,3 +1,4 @@
+import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -156,6 +157,12 @@ export async function POST(req) {
         String(existingLead.tenant_id) !== String(profile.tenant_id)
       ) {
         return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      }
+
+      if (!isSuperAdmin && !isGlobalStaff) {
+        const scope = await resolveLeadScope(supabase, profile.id, profile.role, profile.tenant_id);
+        const { data: visible } = await applyLeadScope(supabase.from("leads").select("id").eq("id", leadId), scope).maybeSingle();
+        if (!visible) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
       }
 
       if (!tenantId && existingLead.tenant_id) {

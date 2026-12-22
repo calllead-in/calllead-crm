@@ -24,7 +24,7 @@ export async function POST(req) {
   });
   if (error) {
     console.error("chat send failed:", error.message);
-    return NextResponse.json({ error: "Could not send. Please try again.", detail: String(error.message || "").slice(0, 200) }, { status: 500 });
+    return NextResponse.json({ error: "Could not send. Please try again." }, { status: 500 });
   }
 
   const now = new Date().toISOString();

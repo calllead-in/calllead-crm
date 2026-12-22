@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -90,7 +91,7 @@ export async function POST(req) {
     const safeName = String(file.name || "payment-proof")
       .replace(/[^a-zA-Z0-9._-]/g, "_")
       .slice(0, 80);
-    const storagePath = `${tenantFolder}/${Date.now()}_${safeName}`;
+    const storagePath = `${tenantFolder}/${crypto.randomUUID()}.${mimeType === "application/pdf" ? "pdf" : mimeType.split("/")[1]}`;
 
     const { error: uploadErr } = await supabase.storage
       .from("payment-proofs")

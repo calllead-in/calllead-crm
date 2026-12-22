@@ -1,3 +1,4 @@
+import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { fetchChatMessages } from "@/lib/chatMessages.server";
@@ -24,8 +25,13 @@ export async function GET(req) {
 
   if (convoId) {
     if (!UUID_RE.test(convoId)) return NextResponse.json({ error: "Chat not found." }, { status: 404 });
-    const { data: c } = await supabase.from("chat_conversations").select("id, tenant_id").eq("id", convoId).maybeSingle();
+    const { data: c } = await supabase.from("chat_conversations").select("id, tenant_id, lead_id").eq("id", convoId).maybeSingle();
     if (!c || c.tenant_id !== profile.tenant_id) return NextResponse.json({ error: "Chat not found." }, { status: 404 });
+    if (c.lead_id) {
+      const scope = await resolveLeadScope(supabase, profile.id, profile.role, profile.tenant_id);
+      const { data: visible } = await applyLeadScope(supabase.from("leads").select("id").eq("id", c.lead_id), scope).maybeSingle();
+      if (!visible) return NextResponse.json({ error: "Chat not found." }, { status: 404 });
+    }
     const { data, error } = await fetchChatMessages(supabase, convoId, { limit: 500 });
     if (error) return NextResponse.json({ error: "Could not load the transcript." }, { status: 500 });
     return NextResponse.json({ ok: true, messages: data });
@@ -35,6 +41,10 @@ export async function GET(req) {
   if (!UUID_RE.test(String(leadId || ""))) return NextResponse.json({ ok: true, chats: [] });
   const { data: lead } = await supabase.from("leads").select("id, tenant_id").eq("id", leadId).maybeSingle();
   if (!lead || lead.tenant_id !== profile.tenant_id) return NextResponse.json({ ok: true, chats: [] });
+
+  const scope = await resolveLeadScope(supabase, profile.id, profile.role, profile.tenant_id);
+  const { data: visible } = await applyLeadScope(supabase.from("leads").select("id").eq("id", leadId), scope).maybeSingle();
+  if (!visible) return NextResponse.json({ ok: true, chats: [] });
 
   const { data: convos, error } = await supabase
     .from("chat_conversations").select("*").eq("lead_id", leadId).eq("tenant_id", profile.tenant_id)

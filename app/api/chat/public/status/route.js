@@ -42,5 +42,5 @@ export async function GET(req) {
   // Marked "no response" by the agent: the visitor's window stays usable. Their next message starts a new chat.
   if (fresh?.ended_at && fresh.end_reason === "no_response") status = "quiet";
 
-  return reply(req, { ok: true, status, messages, ...(msgErr ? { detail: String(msgErr.message || "").slice(0, 160) } : {}) });
+  return reply(req, { ok: true, status, messages });
 }
