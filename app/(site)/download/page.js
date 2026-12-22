@@ -1,12 +1,13 @@
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SITE, APP } from "@/lib/siteConfig";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Download the Android app - call log sync & laptop-to-mobile actions",
   description:
     "Download the CallLead Android app to sync call logs to your CRM and finish calls, SMS, WhatsApp and email you start on your laptop. iPhone users can install the web app to the home screen.",
-  alternates: { canonical: "/download" },
-};
+  path: "/download",
+});
 
 const jsonLd = {
   "@context": "https://schema.org",

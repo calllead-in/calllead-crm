@@ -1,11 +1,12 @@
+import { pageMetadata } from "@/lib/seo";
 import { SITE_FAQ } from "@/lib/siteContent";
 import OpenChatButton from "../OpenChatButton";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "FAQ - trial, pricing, Android app, website chat",
   description: "Answers about the CallLead free trial, per-user pricing, payments, Android app, call logs, website chat and security.",
-  alternates: { canonical: "/faq" },
-};
+  path: "/faq",
+});
 
 export default function Faq() {
   const jsonLd = {

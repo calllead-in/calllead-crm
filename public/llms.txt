@@ -1,0 +1,16 @@
+# CallLead
+
+> Telecalling CRM and lead management software from CallLead Technologies Private Limited, India. Teams manage leads, call from their phone, record call outcomes, send SMS, WhatsApp and email, schedule follow-ups, run website live chat and view reports. An Android app syncs call logs (it does not record audio).
+
+## Product
+- [Features](https://www.calllead.in/features): campaigns, calling, messaging, follow-ups, chat, reports, roles
+- [Use cases](https://www.calllead.in/use-cases): loans, insurance, real estate, education, collections, sales, support
+- [Pricing](https://www.calllead.in/pricing): per user per month, with 1, 3, 6 and 12 month plans
+- [Android app](https://www.calllead.in/download): call log sync and laptop-to-mobile actions
+- [FAQ](https://www.calllead.in/faq): trial, payments, app and security questions
+
+## Company
+- [Contact](https://www.calllead.in/contact)
+- [Sign up](https://www.calllead.in/signup): 15-day free trial with 5 seats
+- [Privacy policy](https://www.calllead.in/privacy)
+- [Terms of use](https://www.calllead.in/terms)

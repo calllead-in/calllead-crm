@@ -1,12 +1,13 @@
+import { pageMetadata } from "@/lib/seo";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 import OpenChatButton from "../OpenChatButton";
 import ContactForm from "../ContactForm";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Contact us",
   description: "Talk to the CallLead team about demos, pricing, onboarding and the Android app.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export const revalidate = 300;
 

@@ -80,6 +80,11 @@ const nextConfig = {
           { key: "Content-Security-Policy", value: buildCsp({ frameAncestors: ["*"] }) },
         ],
       },
+      // Sign-in pages stay out of search results (crawlable, so search engines can read this header).
+      ...["/portal", "/reset-password"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
       {
         // API answers can contain personal data: never let a browser or proxy cache them.
         source: "/api/:path*",

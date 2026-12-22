@@ -1,13 +1,14 @@
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import PricingCalculator from "./PricingCalculator";
 import { PRICING_SLABS, DURATION_OPTIONS, PLAN_INCLUDES, formatINR } from "@/lib/pricing";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Pricing",
   description:
     "Simple per-user pricing for CallLead. Pay monthly or save with 3, 6 and 12 month plans. Pay by UPI or QR after you sign in.",
-  alternates: { canonical: "/pricing" },
-};
+  path: "/pricing",
+});
 
 const FAQ = [
   ["How is the price worked out?", "You pay per user (seat) per month. The more users you add and the longer the plan, the lower the monthly rate per user."],

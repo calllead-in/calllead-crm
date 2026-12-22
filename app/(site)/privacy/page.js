@@ -1,11 +1,12 @@
+import { pageMetadata } from "@/lib/seo";
 import { SITE } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Privacy policy",
   description: "How CallLead and its Android app collect, use and protect call logs and lead data.",
-  alternates: { canonical: "/privacy" },
-};
+  path: "/privacy",
+});
 
 // NOTE: starter policy for review by your lawyer before going live / Play Store submission.
 export default async function Privacy() {

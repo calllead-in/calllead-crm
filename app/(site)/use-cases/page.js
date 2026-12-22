@@ -1,12 +1,13 @@
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { USE_CASES } from "@/lib/siteContent";
 import OpenChatButton from "../OpenChatButton";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Use cases - loans, insurance, real estate, education, collections",
   description: "See how loan, insurance, real estate, education, collections, sales and service teams use CallLead to call leads, follow up and chat with website visitors.",
-  alternates: { canonical: "/use-cases" },
-};
+  path: "/use-cases",
+});
 
 export default function UseCases() {
   return (

@@ -1,11 +1,12 @@
+import { pageMetadata } from "@/lib/seo";
 import { SITE } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Terms of use",
   description: "Terms of use for CallLead and its mobile app.",
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 // NOTE: starter terms; have a lawyer review before going live.
 export default async function Terms() {

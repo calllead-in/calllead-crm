@@ -1,13 +1,14 @@
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { FEATURE_TABS } from "@/lib/siteContent";
 import OpenChatButton from "../OpenChatButton";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Features - leads, calling, website chat, reports",
   description:
     "Explore CallLead: campaigns, lead import, one-tap calling, dispositions, SMS/WhatsApp/email templates, follow-ups, website live chat, Android call log sync, team roles and reports.",
-  alternates: { canonical: "/features" },
-};
+  path: "/features",
+});
 
 export default function Features() {
   return (

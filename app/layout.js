@@ -58,7 +58,6 @@ export const metadata = {
     "WhatsApp SMS email CRM",
     "telecaller app",
   ],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: SITE.name,

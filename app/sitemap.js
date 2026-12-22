@@ -1,7 +1,6 @@
 import { SITE } from "@/lib/siteConfig";
 
 export default function sitemap() {
-  const now = new Date();
   const pages = [
     ["", 1.0, "weekly"],
     ["/features", 0.9, "monthly"],
@@ -16,7 +15,6 @@ export default function sitemap() {
   ];
   return pages.map(([path, priority, changeFrequency]) => ({
     url: `${SITE.url}${path}`,
-    lastModified: now,
     changeFrequency,
     priority,
   }));
