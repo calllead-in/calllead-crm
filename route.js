@@ -60,7 +60,8 @@ export async function POST(req) {
   const { supabase, settings, tenantId } = ctx;
 
   // Hidden field only bots fill in: pretend it worked, do nothing.
-  if (String(body.website || "").trim()) return reply(req, { ok: true, conversation_id: "00000000-0000-0000-0000-000000000000", token: "x", message: "Thank you." });
+  // (Only the new "cl_hp" field counts. The old "website" name was filled in by browser autofill for real visitors, who then saw "Thank you." and were never connected.)
+  if (String(body.cl_hp || "").trim()) return reply(req, { ok: true, conversation_id: "00000000-0000-0000-0000-000000000000", token: "x", message: "Thank you." });
 
   const name = String(body.name || "").trim().replace(/\s+/g, " ").slice(0, 80);
   const emailRaw = String(body.email || "").trim().toLowerCase().slice(0, 120);
