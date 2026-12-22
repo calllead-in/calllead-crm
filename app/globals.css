@@ -2533,3 +2533,6 @@ span.cl-ib { cursor: default; }
   .lf-grid { grid-template-columns: 1fr; }
   .lf-panel .cp-input, .lf-panel .cp-select { font-size: 16px; }
 }
+.lf-report .rpt-control { width: 100%; min-height: 34px; }
+.lf-toggle { min-height: 34px; }
+@media (max-width: 767px) { .lf-report .rpt-control { font-size: 16px; } }

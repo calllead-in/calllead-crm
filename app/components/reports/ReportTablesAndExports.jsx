@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
 import { providerLabel } from "@/lib/brand";
 import CallSourceBadge, { DirectionPill, StatusPill } from "@/app/components/CallSourceBadge";
@@ -52,6 +53,7 @@ export default function ReportTablesAndExports({
   savingStatusRowId = "",
   statusEditError = "",
 }) {
+  const [logLimit, setLogLimit] = useState(100);
   if (activeReportTab === "hourly_report") {
     const totalHourlyCalls = hourlyReportRows.reduce(
       (sum, r) => sum + Number(r.calls_made || 0),
@@ -915,7 +917,7 @@ export default function ReportTablesAndExports({
             </tr>
           </thead>
           <tbody>
-            {filteredCallLogsForTab.slice(0, 100).map((c) => {
+            {filteredCallLogsForTab.slice(0, logLimit).map((c) => {
               const u = c.user_id ? userById[c.user_id] : null;
               return (
                 <tr key={c.id}>
@@ -961,6 +963,11 @@ export default function ReportTablesAndExports({
             )}
           </tbody>
         </table>
+          {filteredCallLogsForTab.length > logLimit && (
+            <button type="button" className="cp-btn" onClick={() => setLogLimit((n) => n + 100)}>
+              Show more ({filteredCallLogsForTab.length - logLimit} left)
+            </button>
+          )}
         </div>
       </div>
     );

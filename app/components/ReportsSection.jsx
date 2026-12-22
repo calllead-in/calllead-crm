@@ -2,6 +2,8 @@
 
 import { LEAD_ORIGINS, getLeadOrigin, getLeadSourceLabel } from "@/lib/leadOrigin";
 import { useEffect, useMemo, useState } from "react";
+import { FilterChips } from "@/app/components/filters/LeadFilterPanel";
+import { norm } from "@/lib/leadFilters";
 import { isTenantAdminRole } from "@/lib/hierarchy";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { DEFAULT_STATUSES } from "@/lib/dispositionConfig";
@@ -366,7 +368,9 @@ export default function ReportsSection({
     for (const k of Object.keys(reportData?.dispositions || {})) {
       if (k && k !== "-") set.add(String(k));
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+    const merged = new Map();
+    for (const d of set) if (!merged.has(norm(d))) merged.set(norm(d), d);
+    return Array.from(merged.values()).sort((a, b) => a.localeCompare(b));
   }, [callLogs, leads, reportData?.dispositions]);
 
   const statusOptions = useMemo(() => {
@@ -509,8 +513,8 @@ export default function ReportsSection({
       }
       if (
         selectedDisposition !== "all" &&
-        String(l.disposition || "").trim().toLowerCase() !==
-          selectedDisposition.toLowerCase()
+        norm(l.disposition) !==
+          norm(selectedDisposition)
       ) {
         return false;
       }
@@ -623,8 +627,8 @@ export default function ReportsSection({
           }
           if (
             selectedDisposition !== "all" &&
-            String(c.disposition || "").trim().toLowerCase() !==
-              selectedDisposition.toLowerCase()
+            norm(c.disposition) !==
+              norm(selectedDisposition)
           ) {
             return false;
           }
@@ -1914,6 +1918,18 @@ export default function ReportsSection({
     setHourlyReportDate(currentToday);
   }
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterChips = [
+    selectedSource !== "all" && [`Source: ${selectedSource}`, () => setSelectedSource("all")],
+    !isAgentRole && selectedUserId !== "all" && [`User: ${visibleUsers.find((u) => String(u.id) === String(selectedUserId))?.full_name || "Unassigned"}`, () => setSelectedUserId("all")],
+    selectedProjectId !== "all" && [`Campaign: ${activeProjects.find((x) => String(x.id) === String(selectedProjectId))?.name || "selected"}`, () => setSelectedProjectId("all")],
+    selectedDisposition !== "all" && [selectedDisposition, () => setSelectedDisposition("all")],
+    selectedCallConnectivity !== "all" && [selectedCallConnectivity === "connected" ? "Connected only" : "Not connected only", () => setSelectedCallConnectivity("all")],
+    selectedStatus !== "all" && [`Status: ${selectedStatus}`, () => setSelectedStatus("all")],
+    minDurationFilter !== "0" && [`Talk time: ${minDurationFilter}s+`, () => setMinDurationFilter("0")],
+    onlyScheduledFollowups && ["Scheduled follow-up only", () => setOnlyScheduledFollowups(false)],
+  ].filter(Boolean).map(([label, remove]) => ({ label, patch: remove }));
+
   function handleAddSchedule(e) {
     e.preventDefault();
     const trimmedName =
@@ -2152,6 +2168,14 @@ export default function ReportsSection({
               : "Max window: 1 month · No future dates"}
           </span>
 
+          <button type="button" className="cp-btn lf-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
+            Filter{filterChips.length ? ` (${filterChips.length})` : ""}
+          </button>
+        </div>
+        {filtersOpen && (
+        <div className="lf-panel lf-report" aria-label="Filters" onKeyDown={(e) => e.key === "Escape" && setFiltersOpen(false)}>
+          <div className="lf-head"><strong>Filters</strong><button type="button" className="cp-btn" onClick={() => setFiltersOpen(false)}>Close</button></div>
+          <div className="lf-scroll"><div className="lf-grid">
           <select
             value={selectedSource}
             onChange={(e) => setSelectedSource(e.target.value)}
@@ -2257,14 +2281,14 @@ export default function ReportsSection({
             Scheduled Follow-Up Only
           </label>
 
-          <button
-            type="button"
-            onClick={handleResetAllFilters}
-            className="rpt-btn-white"
-          >
-            Reset Filters
-          </button>
+          </div></div>
+          <div className="lf-foot">
+            <button type="button" className="cp-btn" onClick={() => setFiltersOpen(false)}>Show results</button>
+            <button type="button" className="cp-btn" onClick={handleResetAllFilters}>Reset filters</button>
+          </div>
         </div>
+        )}
+        <FilterChips chips={filterChips} onRemove={(remove) => remove()} onClear={handleResetAllFilters} />
       </div>
 
       <div className="rpt-row-3">
