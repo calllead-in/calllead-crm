@@ -2522,7 +2522,13 @@ span.cl-ib { cursor: default; }
 .lf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0; align-items: start; }
 @media (min-width: 1200px) { .lf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .lf-grid .cp-input, .lf-grid .cp-select { width: 100%; min-height: 34px; }
-.lf-campaigns label { display: flex; gap: 6px; min-height: 34px; align-items: center; }
+.lf-campaigns { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 10px 0 2px; }
+.lf-campaigns legend { font-weight: 600; margin-bottom: 6px; }
+.lf-camp { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 4px 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+label.lf-camp { padding-right: 10px; }
+.lf-camp label { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
+.lf-camp:has(input:checked) { border-color: #0f766e; background: rgba(15, 118, 110, .09); }
+.lf-camp button { min-height: 34px; min-width: 44px; border: 0; border-left: 1px solid #cbd5e1; background: none; color: inherit; cursor: pointer; }
 .lf-panel summary { min-height: 34px; cursor: pointer; align-content: center; }
 .lf-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .lf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
