@@ -2450,3 +2450,20 @@ body:has(.cl-shell) {
 @media (min-width: 1500px) {
   .cw-form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Calling screens: slim bottom button bar (Save & Next, Save & Stop, Cancel) */
+.pc-actions, .dl-actions { flex-wrap: nowrap; gap: 6px; }
+.pc-actions .cp-btn, .dl-actions .cp-btn, .dl-actions .cp-btn--primary { flex: 1 1 0; width: auto; min-width: 0; min-height: 34px; padding: 4px; font-size: 13px; line-height: 1.2; }
+@media (max-width: 767px) {
+  /* The page already leaves room for the phone's bottom bar, so take the larger of the two gaps instead of adding both. */
+  .pc-actions, .dl-actions, .cw-actions { bottom: 0; padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); }
+  .pc-actions { margin: 0 -10px -10px; padding-left: 10px; padding-right: 10px; }
+  /* Keep the floating reminder bell above the bar so it never covers Cancel. */
+  body:has(.pc-actions, .dl-actions, .cw-actions) .fux-float { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Compact layout, step 5b: wide-screen follow-up forms */
+@media (min-width: 1200px) {
+  .fux-grid-box { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fux-form-card, .fux-filters { padding: 10px; gap: 8px; }
+}
