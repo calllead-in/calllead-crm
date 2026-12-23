@@ -20,18 +20,18 @@ const ROLE_META = {
 };
 
 const TAB_ICONS = {
-  "Platform Setup": "🌐",
-  "Account Setup": "🧩",
-  "Tenants & Licenses": "🏢",
-  "Team & Licenses": "👥",
-  Reports: "📈",
-  Campaigns: "📋",
-  Prospects: "🔎",
-  "Follow-Ups": "⏰",
-  Chat: "💬",
-  "Settings / Rules": "🎛️",
-  Dialer: "📞",
-  Profile: "👤",
+  "Platform Setup": "globe",
+  "Account Setup": "settings",
+  "Tenants & Licenses": "building",
+  "Team & Licenses": "team",
+  "Reports": "reports",
+  "Campaigns": "campaigns",
+  "Prospects": "search",
+  "Follow-Ups": "clock",
+  "Chat": "chat",
+  "Settings / Rules": "settings",
+  "Dialer": "call",
+  "Profile": "user",
 };
 
 const PHONE_ORDER = ["Dialer", "Prospects", "Follow-Ups", "Chat", "Campaigns", "Reports"];
@@ -122,7 +122,7 @@ export default function PortalHeader({
           onSelectTab?.(tab);
         }}
       >
-        <span aria-hidden="true">{isLocked ? "🔒" : TAB_ICONS[tab] || "•"}</span>
+        <HeaderIcon name={isLocked ? "lock" : TAB_ICONS[tab] || "more"} />
         <span>{tab}</span>
       </button>
     );
@@ -185,7 +185,6 @@ export default function PortalHeader({
           {(tabs || []).map((tab) => {
             const isActive = activeTab === tab;
             const isLocked = disabledSet.has(tab);
-            const icon = TAB_ICONS[tab] || "•";
             return (
               <button
                 key={tab}
@@ -195,7 +194,7 @@ export default function PortalHeader({
                 aria-disabled={isLocked}
                 onClick={() => onSelectTab?.(tab)}
               >
-                <span aria-hidden="true">{isLocked ? "🔒" : icon}</span>
+                <HeaderIcon name={isLocked ? "lock" : TAB_ICONS[tab] || "more"} />
                 <span>{tab}</span>
               </button>
             );
@@ -214,7 +213,7 @@ export default function PortalHeader({
             aria-current={moreTabs.includes(activeTab) ? "page" : undefined}
             onClick={() => setMoreOpen((v) => !v)}
           >
-            <span aria-hidden="true">⋯</span>
+            <HeaderIcon name="more" />
             <span>More</span>
           </button>
         )}

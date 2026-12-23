@@ -2587,13 +2587,25 @@ button, input, select, textarea, summary { font-family: inherit; }
 /* ---------- Phone bottom navigation ---------- */
 .cl-bnav { display: none; }
 @media (max-width: 767px) {
+  :root { --cl-bnav-h: calc(51px + env(safe-area-inset-bottom, 0px)); }
   .cl-hdr .cl-tabs { display: none; }
-  .cl-shell { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-  .cl-bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1300; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--cl-surface); border-top: 1px solid var(--cl-line); }
-  .cl-bnav-btn { flex: 1; min-width: 0; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 2px; border: 0; background: transparent; color: var(--cl-muted); font-size: 11px; font-weight: 600; cursor: pointer; }
-  .cl-bnav-btn span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The bar is the only bottom gap: no extra inset on body, and the page ends just above the bar. */
+  body:has(.cl-bnav) { padding-bottom: 0; }
+  .cl-shell { padding-bottom: calc(var(--cl-bnav-h) + 6px); }
+  html { scroll-padding-bottom: var(--cl-bnav-h); }
+  /* z-index: above sticky page content, below every popup and drawer. */
+  .cl-bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; padding: 2px 4px env(safe-area-inset-bottom, 0px); background: var(--cl-surface); border-top: 1px solid var(--cl-line); }
+  .cl-bnav-btn { flex: 1; min-width: 0; min-height: 48px; display: grid; justify-items: center; align-content: end; gap: 3px; padding: 4px 2px 3px; border: 0; background: transparent; color: var(--cl-muted); font-size: 12px; line-height: 1.2; font-weight: 600; cursor: pointer; }
+  .cl-bnav-btn svg { width: 22px; height: 22px; }
+  .cl-bnav-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cl-bnav-btn[aria-current="page"] { color: var(--cl-brand); background: var(--cl-brand-soft); }
   .cl-bnav-btn[aria-disabled="true"] { opacity: 0.55; }
   .cl-bnav-sheet { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 8px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; background: var(--cl-surface); border: 1px solid var(--cl-line); border-radius: var(--cl-radius); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.2); }
-  .fux-float, .fux-panel, .cl-handoff-toast, .cl-act-stack { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  /* Save / Cancel bars on calling and edit screens must sit above the bottom bar, not behind it. */
+  body:has(.cl-bnav) :is(.pc-actions, .dl-actions, .cw-actions, .pe-actions, .pf-actions, .pb-bulk) { bottom: var(--cl-bnav-h); padding-bottom: 6px; }
+  body:has(.cl-bnav) .pc-actions { margin-bottom: 0; }
+  body:has(.cl-bnav) :is(.fux-float, .fux-panel, .cl-handoff-toast, .cl-act-stack) { bottom: calc(var(--cl-bnav-h) + 8px); }
+  /* Inside popups and drawers the bottom bar is covered, so no offset there. */
+  body:has(.cl-bnav) :is(.cl-pop, .tx-modal-back, .pb-drawer) :is(.pc-actions, .dl-actions, .cw-actions, .pe-actions, .pf-actions, .pb-bulk) { bottom: 0; }
+  html body:has(.cl-bnav):has(.pc-actions, .dl-actions, .cw-actions) .fux-float { bottom: calc(var(--cl-bnav-h) + 54px); }
 }
