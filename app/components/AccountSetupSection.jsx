@@ -129,6 +129,7 @@ export default function AccountSetupSection({
               { id: "license_history", label: "License History" },
               { id: "payment", label: "Payment" },
               { id: "kyc", label: "KYC" },
+              { id: "chat", label: "Chat" },
             ]
           : []),
       ];
@@ -1088,6 +1089,12 @@ export default function AccountSetupSection({
 
       {activeSubTab === "chat" && ["tenant_admin", "admin"].includes(normalizedRole) && (
         <ChatSettingsTab session={session} onNotify={onNotify} />
+      )}
+
+      {activeSubTab === "chat" && isSuperAdmin && mode === "tenant" && (
+        scopedTenantId
+          ? <ChatSettingsTab key={scopedTenantId} tenantId={scopedTenantId} session={session} onNotify={onNotify} />
+          : <p>Pick a tenant in the top bar to manage its chat.</p>
       )}
 
       {activeSubTab === "coupons" && isSuperAdmin && (

@@ -32,6 +32,8 @@ export default function ContactForm() {
       </div>
       <label>How can we help?<textarea name="message" required minLength={10} maxLength={2000} placeholder="For example: I want a demo for a team of 10 telecallers." /></label>
       <div className="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+      <label className="check"><input type="checkbox" name="consent_service" required /><span>I agree that CallLead may call and email me about my enquiry and its service. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></span></label>
+      <label className="check"><input type="checkbox" name="consent_offers" /><span>I also agree to receive offers by call and email. (Optional)</span></label>
       <button className="btn p" type="submit" disabled={state.busy}>{state.busy ? "Sending..." : "Send message"}</button>
       <p className="note">Please give a phone number or an email so we can reply.</p>
       {state.ok && <p className="note ok" role="status">Thank you. We have received your message and will get back to you.</p>}

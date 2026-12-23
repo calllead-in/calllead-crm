@@ -1,8 +1,10 @@
 // Public "Contact us" form. Sends the enquiry by email (Brevo) to CONTACT_FORM_TO, or to the company email saved
-// by the Super Admin. Nothing is stored. Basic spam guards: hidden field, length limits, per-address rate limit.
+// by the Super Admin. Only the consent proof is stored (consent_records). Basic spam guards: hidden field, length limits, per-address rate limit.
 import { NextResponse } from "next/server";
 import { getBrevoConfig } from "@/lib/signupHelpers";
 import { getPublicCompany } from "@/lib/companyPublic.server";
+import { getServiceSupabase } from "@/lib/supabaseServer";
+import { POLICY_VERSION } from "@/lib/accountSecurity.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,12 +43,33 @@ export async function POST(req) {
   const okPhone = phone.replace(/\D/g, "").length >= 10;
   if (!okEmail && !okPhone) return say("Please give a valid email or a 10-digit phone number so we can reply.", 400);
 
+  if (b?.consent_service !== "on") return say("Please tick the box to agree that we may call and email you.", 400);
+  const offers = b?.consent_offers === "on";
+
   const co = await getPublicCompany();
   const to = clip(process.env.CONTACT_FORM_TO, 120) || co.email;
   const { apiKey, senderName, senderEmail } = getBrevoConfig();
   if (!to || !apiKey || !senderEmail) return say("The form is not set up yet. Please use the chat button.", 503);
 
-  const lines = [`Name: ${name}`, `Phone: ${phone || "-"}`, `Email: ${email || "-"}`, `Company: ${company || "-"}`, "", message];
+  const lines = [`Name: ${name}`, `Phone: ${phone || "-"}`, `Email: ${email || "-"}`, `Company: ${company || "-"}`, `Consent - Service: Yes, Offers: ${offers ? "Yes" : "No"}`, "", message];
+  // Proof of consent is saved first: an enquiry is not accepted without it.
+  const record = {
+    email: okEmail ? email : null,
+    phone: phone || null,
+    policy_version: POLICY_VERSION,
+    page: clip(req.headers.get("referer"), 300) || "/contact",
+    ip: ip.slice(0, 64),
+    user_agent: clip(req.headers.get("user-agent"), 300),
+  };
+  const sources = offers ? ["contact_form", "contact_form_offers"] : ["contact_form"];
+  const { error: consentError } = await getServiceSupabase()
+    .from("consent_records")
+    .insert(sources.map((source) => ({ ...record, source })));
+  if (consentError) {
+    console.error("[contact] consent save failed", consentError.message);
+    return say("We could not send your message. Please use the chat button.", 500);
+  }
+
   try {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",

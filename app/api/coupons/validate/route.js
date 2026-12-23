@@ -8,6 +8,28 @@ export const dynamic = "force-dynamic";
 
 const REQUEST_ROLES = new Set(["super_admin", "tenant_admin", "admin", "billing", "billing_admin"]);
 
+// The coupon advertised inside the portal. Change this code for the next campaign.
+const BANNER_CODE = "NEWYEAR2027";
+
+// Offer for the portal banner: company admins only, and only while they can still use the coupon.
+export async function GET(req) {
+  const supabase = getServiceSupabase();
+  const caller = await getCallerProfile(req, supabase);
+  if (caller?.error || !caller?.profile) {
+    return NextResponse.json({ error: caller?.error || "Unauthorized" }, { status: caller?.status || 401 });
+  }
+  const role = String(caller.profile.role || "").trim().toLowerCase();
+  const tenantId = caller.profile.tenant_id;
+  if (!["tenant_admin", "admin"].includes(role) || !tenantId) return NextResponse.json({ offer: null });
+
+  const res = await checkCoupon(supabase, { code: BANNER_CODE, tenantId, quote: {} });
+  if (res.error) return NextResponse.json({ offer: null });
+  const c = res.coupon;
+  return NextResponse.json({
+    offer: { code: c.code, label: couponLabel(c), max_uses: c.max_uses, valid_till: c.valid_till },
+  });
+}
+
 // Preview only: tells the payment form what a coupon would do. Nothing is saved or used here.
 export async function POST(req) {
   const supabase = getServiceSupabase();

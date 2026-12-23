@@ -24,6 +24,7 @@ import {
 import PortalHeader from "@/app/components/PortalHeader";
 import { chatApi, fetchChatAccess } from "@/lib/chatClient";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
+import CouponOfferBanner from "@/app/components/CouponOfferBanner";
 import AppUpdateBanner from "@/app/components/AppUpdateBanner";
 import { isChunkLoadError, reloadOnceForChunkError, installChunkErrorListener } from "@/lib/chunkReload";
 import IncomingCallBanner from "@/app/components/IncomingCallBanner";
@@ -2449,6 +2450,17 @@ export default function HomePage() {
             onOpenFollowUpLead={handleOpenFollowUpLead}
           />
         )}
+
+      {isTenantAdmin && (
+        <CouponOfferBanner
+          session={session}
+          onPay={() => {
+            setAccountSetupSubTabRequest("");
+            setActiveTab("Account Setup");
+            setTimeout(() => setAccountSetupSubTabRequest("payment"), 0);
+          }}
+        />
+      )}
 
       {showTenantBar && (
         <TenantScopeBar

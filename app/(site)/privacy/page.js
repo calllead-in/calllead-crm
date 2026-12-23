@@ -51,6 +51,9 @@ export default async function Privacy() {
             <li>Billing records are kept as long as the law requires.</li>
             <li>We use service providers for hosting, database, email and bot protection.</li>
           </ul>
+          <h2>Calls and emails from us</h2>
+          <p>If you send the Contact us form, you agree that we may call and email you about your enquiry and our service. We send offers by call and email only if you also tick the optional box. We record your email, phone number, the time, policy version, page, IP address and browser type as proof. To withdraw either consent, {email ? <>write to <a href={`mailto:${email}`}>{email}</a></> : "use the Contact page"}.</p>
+
           <h2>Grievances</h2>
           <p>Write to our Grievance Officer at <a href="mailto:support@calllead.in">support@calllead.in</a>. If it is not resolved, you may complain to the Data Protection Board of India.</p>
 
