@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ReportGraph from "@/app/components/reports/ReportGraph";
 import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
 import { providerLabel } from "@/lib/brand";
@@ -55,6 +55,14 @@ export default function ReportTablesAndExports({
   statusEditError = "",
 }) {
   const [logLimit, setLogLimit] = useState(100);
+
+  // Phones show each table row as a card, so every cell needs its column name.
+  useEffect(() => {
+    document.querySelectorAll("table.rpt-table").forEach((table) => {
+      const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      table.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => (td.dataset.label = heads[i] || "")));
+    });
+  });
   if (activeReportTab === "hourly_report") {
     const totalHourlyCalls = hourlyReportRows.reduce(
       (sum, r) => sum + Number(r.calls_made || 0),

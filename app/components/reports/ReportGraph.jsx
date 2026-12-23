@@ -31,16 +31,24 @@ export default function ReportGraph({ rows = [], label, measures, initialView = 
 
   return (
     <section className="rg" aria-label={`${title} chart`}>
+      <div className="rg-tiles" role="group" aria-label="Value to show">
+        {measures.map(([k, t]) => {
+          const values = rows.map((r) => num(r[k]));
+          const peak = k === "logged_in_agents"; // adding agents across hours would count the same person again
+          return (
+            <button type="button" key={k} className="rg-tile" aria-pressed={key === k} onClick={() => setKey(k)}>
+              <strong>{(peak ? Math.max(...values) : values.reduce((x, y) => x + y, 0)).toLocaleString("en-IN")}</strong>
+              <span>{peak ? `Peak ${t.toLowerCase()}` : t}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="rg-head">
-        <div>
-          <span className="rg-total">{total.toLocaleString("en-IN")}</span> <span className="rg-sub">{title}</span>
-        </div>
-        <div className="rg-tools">
-          <select aria-label="Value to show" value={key} onChange={(e) => setKey(e.target.value)}>
-            {measures.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-          </select>
+        <h5>{title}</h5>
+        <div className="rg-seg" role="group" aria-label="Chart type">
           {["bar", "column", "donut"].map((v) => (
-            <button type="button" key={v} className="rg-view" aria-pressed={view === v} onClick={() => setView(v)}>
+            <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>
               {v[0].toUpperCase() + v.slice(1)}
             </button>
           ))}
@@ -53,9 +61,9 @@ export default function ReportGraph({ rows = [], label, measures, initialView = 
         <ul className="rg-bars">
           {data.map((d, i) => (
             <li key={i}>
-              <span className="rg-name" title={d.name}>{d.name}</span>
+              <span className="rg-name">{d.name}</span>
+              <span className="rg-val"><strong>{d.value.toLocaleString("en-IN")}</strong> {pct(d.value)}%</span>
               <span className="rg-track"><span style={{ width: `${(d.value / max) * 100}%` }} /></span>
-              <strong>{d.value}</strong>
             </li>
           ))}
           {all.length > 10 && <li className="rg-sub">Top 10 of {all.length}. The table shows all.</li>}
@@ -72,7 +80,10 @@ export default function ReportGraph({ rows = [], label, measures, initialView = 
         </div>
       ) : (
         <div className="rg-donut-wrap">
-          <div className="rg-donut" style={{ background: `conic-gradient(${stops.join(",")})` }} aria-hidden="true" />
+          <div className="rg-ring">
+            <div className="rg-donut" style={{ background: `conic-gradient(${stops.join(",")})` }} aria-hidden="true" />
+            <strong>{total.toLocaleString("en-IN")}</strong>
+          </div>
           <ul className="rg-legend">
             {data.map((d, i) => (
               <li key={i}>
