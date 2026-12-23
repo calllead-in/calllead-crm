@@ -30,6 +30,8 @@ export default function SignupPage() {
   const [adminName, setAdminName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
+  const [phone, setPhone] = useState("");
+  const [consent, setConsent] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -190,6 +192,8 @@ export default function SignupPage() {
           admin_name: cleanName,
           admin_email: cleanEmail,
           admin_password: adminPassword,
+          phone,
+          consent,
           captcha_token: captcha,
           email_redirect_to: redirectTo,
         }),
@@ -407,6 +411,18 @@ export default function SignupPage() {
                     required
                     disabled={submitting}
                   />
+                </label>
+
+                <label className="au-label">
+                  Mobile number
+                  <input type="tel" inputMode="numeric" className="au-input" placeholder="10-digit mobile number" value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number" required disabled={submitting} />
+                </label>
+
+                <label>
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required disabled={submitting} />{" "}
+                  I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and to the processing of my data as described in the <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.
                 </label>
 
                 <Turnstile key={captchaRound} onToken={setCaptcha} />

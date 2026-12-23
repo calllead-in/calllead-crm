@@ -1,4 +1,5 @@
 import { safeMsg } from "@/lib/apiError";
+import { setPasswordAndUnblock, touchUser } from "@/lib/accountSecurity.server";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import {
@@ -450,6 +451,8 @@ export async function POST(req) {
       return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
     }
 
+    if (body.must_change === true) await touchUser(supabase, created.id, { must_change_password: true });
+
     return NextResponse.json({ user: created }, { status: 201 });
   } catch (err) {
     return serverError(err);
@@ -526,9 +529,7 @@ export async function PATCH(req) {
       if (nextPassword.length < 8) {
         return NextResponse.json({ error: "New password must be at least 8 characters" }, { status: 400 });
       }
-      const { error: pwErr } = await supabase.auth.admin.updateUserById(profileRowId, {
-        password: nextPassword,
-      });
+      const { error: pwErr } = await setPasswordAndUnblock(supabase, profileRowId, nextPassword);
       if (pwErr) return NextResponse.json({ error: safeMsg(pwErr) }, { status: 400 });
     }
 

@@ -2,6 +2,7 @@ import "./globals.css";
 import "./theme.css";
 import { SITE } from "@/lib/siteConfig";
 import { BRAND } from "@/lib/brand";
+import CookieNotice from "@/app/components/CookieNotice";
 
 // Facts Google reads to learn the site name and the company behind it. Social page links come from the
 // Vercel variable NEXT_PUBLIC_SOCIAL_LINKS (comma separated, https only).
@@ -95,6 +96,7 @@ export default function RootLayout({ children }) {
           <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(d).replace(/</g, "\\u003c") }} />
         ))}
         {children}
+        <CookieNotice />
       </body>
     </html>
   );

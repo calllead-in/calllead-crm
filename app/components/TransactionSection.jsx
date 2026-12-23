@@ -7,7 +7,7 @@ import { analyzeExpiry } from "@/lib/licenseRenewal";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
 import {
-  DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptPdf, viewReceipt,
+  DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptPdf, viewReceipt, fullAddress,
 } from "@/lib/billingRecords";
 
 const APPROVER_ROLES = new Set(["super_admin", "billing", "billing_admin"]);
@@ -76,6 +76,7 @@ export default function TransactionSection({
   onReloadWorkspace,
   onNotify,
 }) {
+  const showAddress = tenants.some((t) => fullAddress(t));
   const [usersCount, setUsersCount] = useState("1");
   const [durationMonths, setDurationMonths] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
@@ -1017,6 +1018,7 @@ export default function TransactionSection({
                   </th>
                 )}
                 <th className="s8-cell-7">Tenant</th>
+                {showAddress && <th className="s8-cell-7">Billing Address</th>}
                 <th className="s8-cell-7">Transaction Date</th>
                 <th className="s8-cell-7">Tracking / Receipt ID</th>
                 <th className="s8-cell-7">Users / Duration</th>
@@ -1031,7 +1033,7 @@ export default function TransactionSection({
             <tbody>
               {filteredTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="s8-cell-8">
+                  <td colSpan={12} className="s8-cell-8">
                     No matching license transactions found.
                   </td>
                 </tr>
@@ -1063,6 +1065,9 @@ export default function TransactionSection({
                       <td className="s8-cell-10">
                         {getTenantLabel(tx, tenants)}
                       </td>
+                      {showAddress && (
+                        <td className="s8-cell-7">{fullAddress(tenants.find((t) => String(t.id) === String(tx.tenant_id)))}</td>
+                      )}
                       <td className="s8-cell-11">{fmtTxDate(getTxDate(tx))}</td>
                       <td className="s8-cell-9">
                         {trackingId}

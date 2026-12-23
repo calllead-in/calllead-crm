@@ -425,7 +425,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
 }
 
 const CSS = `
-.ci-wrap{padding:12px;max-width:1200px;margin:0 auto}
+.ci-wrap{width:100%;padding:0}
 .ci-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:10px}
 .ci-title{margin:0;font-size:20px;color:#0f172a}
 .ci-sub{font-size:13px;color:#64748b}
@@ -478,8 +478,8 @@ const CSS = `
 .ci-noresp:disabled{opacity:.5}
 .ci-err{color:#b91c1c;font-size:13px}
 .ci-ended{margin:0;padding:12px;text-align:center;color:#64748b;font-size:14px;border-top:1px solid #e2e8f0}
-.ci-wrap{padding:6px 12px}.ci-top{align-items:center;gap:6px 10px;margin-bottom:6px}.ci-title{font-size:17px}
-.ci-grid{height:calc(100dvh - var(--ci-y,160px) - 12px)}
+.ci-wrap{padding:0}.ci-top{align-items:center;gap:6px 10px;margin-bottom:6px}.ci-title{font-size:17px}
+.ci-grid{height:calc(100dvh - var(--ci-y,160px) - 28px)}
 .ci-refresh,.ci-scope button{padding:4px 10px}
 .ci-tabs{flex-wrap:nowrap;overflow-x:auto;margin-bottom:6px}.ci-tabs button{white-space:nowrap;padding:3px 11px;flex:none}
 .ci-head{align-items:center;gap:8px;padding:5px 10px}.ci-who{gap:0}.ci-who>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

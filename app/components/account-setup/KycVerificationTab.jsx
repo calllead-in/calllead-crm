@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { resolveTenantNameFromRecord } from "@/app/components/account-setup/LicenseHistoryTab";
+import BillingDetailsForm from "@/app/components/billing/BillingDetailsForm";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import { DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, downloadRecords } from "@/lib/billingRecords";
 
@@ -414,6 +415,9 @@ export default function KycVerificationTab({
             </button>
           </div>
         </form>
+      )}
+      {(kycTenantId || selectedTenantScope || profile?.tenant_id) && (
+        <BillingDetailsForm session={session} tenantId={kycTenantId || selectedTenantScope || profile?.tenant_id} />
       )}
       {kycError && <div className="s8-card-25">{kycError}</div>}
     </div>

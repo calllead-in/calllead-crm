@@ -3,7 +3,7 @@
 import { cleanApproverDisplay, formatApprover } from "@/lib/approverLabel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
-import { DEFAULT_DATE_FILTER, matchesDateFilter, downloadRecords } from "@/lib/billingRecords";
+import { DEFAULT_DATE_FILTER, matchesDateFilter, downloadRecords, fullAddress } from "@/lib/billingRecords";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -105,6 +105,7 @@ export default function LicenseHistoryTab({
   const [busyId, setBusyId] = useState("");
   const [emailOverride, setEmailOverride] = useState({});
   const token = session?.access_token || "";
+  const showAddress = tenants.some((t) => fullAddress(t));
 
   // Platform staff: load licences of ALL tenants (not just the tenant picked in the header) + reminder state.
   const loadAll = useCallback(async () => {
@@ -336,6 +337,7 @@ export default function LicenseHistoryTab({
           <thead>
             <tr className="s8-thead-2">
               <th className="s8-cell-7">Tenant</th>
+              {showAddress && <th className="s8-cell-7">Billing Address</th>}
               <th className="s8-cell-7">Seats</th>
               <th className="s8-cell-7">Validity Status</th>
               <th className="s8-cell-7">Transaction Date</th>
@@ -349,7 +351,7 @@ export default function LicenseHistoryTab({
           <tbody>
             {filteredHistory.length === 0 ? (
               <tr>
-                <td colSpan={9} className="s8-cell-8">No license history entries match your filter.</td>
+                <td colSpan={10} className="s8-cell-8">No license history entries match your filter.</td>
               </tr>
             ) : (
               filteredHistory.map((item, idx) => {
@@ -360,6 +362,7 @@ export default function LicenseHistoryTab({
                 return (
                   <tr key={item.id || idx} className="s8-thead-5">
                     <td className="s8-cell-15">{tenantName}</td>
+                    {showAddress && <td className="s8-cell-7">{fullAddress(tenants.find((t) => String(t.id) === String(item.tenant_id)))}</td>}
                     <td className="s8-cell-15">{seats >= 0 ? `+${seats}` : seats} seats</td>
                     <td className="s8-cell-7">
                       <span

@@ -3,6 +3,7 @@ import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { assignConversation, explainNoAgent } from "@/lib/chatRouting.server";
 import { pushToAgent } from "@/lib/chatNotify.server";
 import { insertChatMessage } from "@/lib/chatMessages.server";
+import { POLICY_VERSION } from "@/lib/accountSecurity.server";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,7 @@ export async function POST(req) {
   if (name.length < 2) return reply(req, { error: "Please enter your name." }, 400);
   if (!phoneCheck.valid) return reply(req, { error: "Please enter a valid 10-digit mobile number." }, 400);
   if (emailRaw && !EMAIL_RE.test(emailRaw)) return reply(req, { error: "That email address does not look right." }, 400);
+  if (body.consent !== true) return reply(req, { error: "Please tick the consent box." }, 400);
   if (!settings.project_id) return reply(req, { error: "Chat is not ready yet. Please try again later." }, 503);
 
   const phone = phoneCheck.normalized;
@@ -77,6 +79,12 @@ export async function POST(req) {
   if (!(await rateLimit(supabase, `start-phone:${tenantId}:${phone}`, 3, 3600))) {
     return reply(req, { error: "We already have your request. An agent will contact you." }, 429);
   }
+
+  // DPDP proof of consent. A failure is logged but does not stop the visitor from reaching an agent.
+  const { error: consentErr } = await supabase.from("consent_records").insert({
+    tenant_id: tenantId, phone, email: emailRaw || null, policy_version: POLICY_VERSION, source: "website_chat",
+  });
+  if (consentErr) console.error("chat start: consent not saved:", consentErr.message);
 
   // Reuse the lead when this phone is already in the chat campaign.
   let leadId = null;

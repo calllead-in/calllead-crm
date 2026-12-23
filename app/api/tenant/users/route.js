@@ -1,4 +1,5 @@
 import { safeMsg } from "@/lib/apiError";
+import { setPasswordAndUnblock } from "@/lib/accountSecurity.server";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import {
@@ -620,12 +621,7 @@ export async function PATCH(req) {
         );
       }
 
-      const { error: pwErr } = await supabase.auth.admin.updateUserById(
-        profileRowId,
-        {
-          password: nextPassword,
-        }
-      );
+      const { error: pwErr } = await setPasswordAndUnblock(supabase, profileRowId, nextPassword);
       if (pwErr) {
         return NextResponse.json({ error: safeMsg(pwErr) }, { status: 400 });
       }

@@ -97,6 +97,8 @@ export default async function SiteLayout({ children }) {
               <h4>Legal</h4>
               <Link href="/privacy">Privacy policy</Link>
               <Link href="/terms">Terms of use</Link>
+              <Link href="/cookies">Cookie policy</Link>
+              <Link href="/refunds">Refund policy</Link>
             </div>
           </div>
           <div className="copy">

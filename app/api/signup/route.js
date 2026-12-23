@@ -12,6 +12,7 @@ import {
   provisionVerifiedTenantAdmin,
 } from "@/lib/signupHelpers";
 import { rateLimit, clientIp } from "@/lib/rateLimit";
+import { POLICY_VERSION } from "@/lib/accountSecurity.server";
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +98,6 @@ export async function GET(req) {
       email,
       verified,
       tenant_created: Boolean(profile?.tenant_id),
-      tenant_id: profile?.tenant_id || null,
     });
   } catch (err) {
     return NextResponse.json(
@@ -241,7 +241,6 @@ export async function POST(req) {
         verified: true,
         tenant_created: true,
         already_provisioned: provisioned.alreadyProvisioned,
-        tenant_id: provisioned.tenantId,
         login_url: loginUrl,
         username: provisioned.email,
         credentials_email_sent: Boolean(provisioned.emailResult?.sent),
@@ -257,6 +256,14 @@ export async function POST(req) {
     const adminPassword = String(body.admin_password || body.password || "");
     const emailRedirectTo =
       sameOriginUrl(body.email_redirect_to, reqOrigin);
+
+    const phone = String(body.phone || "").trim();
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      return NextResponse.json({ error: "Enter a valid 10-digit mobile number." }, { status: 400 });
+    }
+    if (body.consent !== true) {
+      return NextResponse.json({ error: "Please accept the Terms and Privacy policy." }, { status: 400 });
+    }
 
     if (!companyName || !adminName || !adminEmail || !adminPassword) {
       return NextResponse.json(
@@ -314,6 +321,8 @@ export async function POST(req) {
       full_name: adminName,
       role: "tenant_admin",
       pending_tenant_provisioning: true,
+      phone,
+      consent_version: POLICY_VERSION,
     };
 
     if (anonSupabase) {
@@ -350,6 +359,7 @@ export async function POST(req) {
           companyName,
           adminName,
           emailRedirectTo,
+          userMeta,
         });
         usedAdminFallback = true;
         verificationMailRes = fallback.mailRes;
@@ -363,6 +373,7 @@ export async function POST(req) {
         companyName,
         adminName,
         emailRedirectTo,
+        userMeta,
       });
       usedAdminFallback = true;
       verificationMailRes = fallback.mailRes;

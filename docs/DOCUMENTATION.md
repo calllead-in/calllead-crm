@@ -151,6 +151,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `.gitignore`, `android-app/.gitignore` | Files never committed |
 | `.github/workflows/android-apk.yml` | Builds the APK on GitHub |
 | `supabase/schema.sql` | Database tables, keys, indexes, security policies |
+| `supabase/schema_full.sql` | `schema.sql` plus the later additions; use this for an empty database |
 | `supabase/config.toml` | Local Supabase CLI settings |
 | `doc/ANDROID_APP_SETUP.md` | Android setup steps |
 | `doc/TESTING_AND_PLAY_STORE.md` | Testing and Play Store checklist |
@@ -164,7 +165,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `signup/page.js` | New company trial signup |
 | `reset-password/page.js` | Set a new password from the email link |
 | `(site)/page.js` | Website home page |
-| `(site)/features`, `pricing`, `contact`, `download`, `privacy`, `terms` (`page.js` in each) | Website pages |
+| `(site)/features`, `pricing`, `contact`, `download`, `privacy`, `terms`, `cookies`, `refunds` (`page.js` in each) | Website pages |
 | `(site)/layout.js`, `(site)/site.css` | Website header, footer and styles |
 | `manifest.js`, `robots.js`, `sitemap.js` | Install-to-home-screen and search engine files |
 | `icon.jsx`, `icon-192/route.js`, `icon-512/route.js`, `opengraph-image.jsx` | App icons and link preview image |
@@ -173,6 +174,10 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | Route | Purpose |
 |---|---|
 | `auth/session` | Login sessions: one web + one mobile per calling user |
+| `auth/login` | Sign in; counts wrong passwords and blocks after 3 |
+| `auth/password` | Forced password change and privacy consent |
+| `auth/unlock` | Blocked and inactive users; inactivity days |
+| `billing/profile` | Customer billing address and contact |
 | `auth/check-seat` | License seat check |
 | `auth/verify-admin` | Old email verification check (not called) |
 | `signup` | Trial signup and verification email |
@@ -219,6 +224,11 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `TeamLicensesSection.jsx` | Users and license seats |
 | `TenantsSection.jsx` | Company management |
 | `TransactionSection.jsx` | Payments |
+| `AccountGate.jsx` | Password change and consent screen after sign in |
+| `UserAccessPanel.jsx` | Reactivate blocked and inactive users |
+| `billing/BillingDetailsForm.jsx` | Billing details, inside the KYC tab |
+| `CookieNotice.jsx` | Cookie notice |
+| `SiteChatLoader.jsx` | Chat widget on website pages only |
 | `AccountSetupSection.jsx` | Account setup and settings |
 | `IncomingCallBanner.jsx` | Incoming call card on laptop |
 | `MobileActionInbox.jsx` | Action cards inside the Android app |
@@ -262,6 +272,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 |---|---|
 | `supabaseClient.js`, `supabaseServer.js`, `supabaseConfig.js` | Browser connection, server connection and caller check, config |
 | `mobileAuth.js` | Android app login by device token |
+| `accountSecurity.server.js` | Login block, inactivity, forced password change, consent version |
 | `accessControl.js`, `hierarchy.js`, `leadScope.js`, `templateAccess.js` | Roles, permissions, who sees what |
 | `channelCore.js`, `commChannelHelper.js`, `openChannel.js`, `logChannelSend.js` | Call, SMS, WhatsApp, email and templates |
 | `deviceHandoff.js`, `fcmPush.js` | Laptop-to-phone alerts and Firebase push |
@@ -1221,7 +1232,7 @@ Words used here: "Supabase" = the database/login service, "Vercel" = where the w
 | 0.4 | Run `supabase/migrations/20261222_03_chat_no_response.sql` once if you have not (chat "No response" bucket). Safe to repeat. | Supabase > SQL Editor | [ ] |
 | 0.5 | Super Admin > Account Setup > Company Details: set Company name to `CallLead Technologies Private Limited`, tick the logo places, **Save**. Fill GSTIN and PAN if you have them. | CRM | [ ] |
 | 0.6 | Run `supabase/migrations/20261223_01_rebrand_stored_text.sql` as it is (preview). Read the Messages tab. If it lists the rows you expect, change `do_apply` to `true` and run again. This replaces S2C / Simple To Call / "CallLead Solutions" in saved chat answers, templates and company text. | Supabase > SQL Editor | [ ] |
-| 0.7 | Chat answers still saying S2C come from the FAQ rows saved in the database, not from the code. After 0.6, also re-upload `doc/website-chat-faqs.csv` in Account Setup > Chat > FAQ with **"replace all"** (the file is already clean). | CRM | [ ] |
+| 0.7 | Chat answers still saying S2C come from the FAQ rows saved in the database, not from the code. After 0.6, also re-upload `docs/website-chat-faqs.csv` in Account Setup > Chat > FAQ with **"replace all"** (the file is already clean). | CRM | [ ] |
 | 0.8 | GitHub > Actions > "Build Android APK" > run. Install the new APK on a test phone. App name, icon and setup screen should say CallLead. | GitHub + phone | [ ] |
 | 0.9 | Run the full test (`doc/SYSTEM_TEST_GUIDE.md`) on the current Vercel address. Write down what fails; we fix those before moving anything. | all | [ ] |
 
@@ -1676,7 +1687,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
 | 9 | Chats in lead history ("Chat communication" with transcript) | Built (`chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
 | 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
-| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `doc/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`chat-step10.zip`); no SQL; waiting for owner setup and test |
+| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `docs/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`chat-step10.zip`); no SQL; waiting for owner setup and test |
 | 10A | Website content: new home page (feature explorer, chat section, calculator, FAQ), features with Chat, use-cases, FAQ page; contact details read from Super Admin company details (no env vars); chat key env `NEXT_PUBLIC_SITE_CHAT_KEY` | Built (`chat-step10a.zip`); waiting for owner test. Screenshots still to add |
 | 10B | SEO and structured data | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
@@ -1738,7 +1749,7 @@ In-portal bell + sound on new assigned chat and new visitor message (`app/compon
 Tests: chat assigned -> sound and badge; background tab -> desktop notification; app closed -> Android push opens the chat.
 
 ### STEP 8 as built
-Message fix: `chat_messages` may have an older layout, so saving and reading messages now goes through `lib/chatMessages.server.js` (drops missing columns, tries `message`/`content`/`text` for the body, reads any layout, returns the real database error as `detail`). `supabase/chat_messages_repair.sql` makes the table match (run once).
+Message fix: `chat_messages` may have an older layout, so saving and reading messages now goes through `lib/chatMessages.server.js` (drops missing columns, tries `message`/`content`/`text` for the body, reads any layout, returns the real database error as `detail`). `supabase/tools/chat_messages_repair.sql` makes the table match (run once).
 Timeout: `lib/chatSweep.server.js`. An `assigned` chat with no agent reply after `reply_timeout_seconds` is claimed atomically, moved to the next free agent (excluding the agent who missed it and `transferred_from`; max 3 moves via `transfer_count`), with a system note and an Android push. If nobody else is free it stays with the same agent, a "Reply overdue" note is added once, and the bell turns red. Also assigns `waiting` chats (under 30 min old) as soon as an agent becomes available. No cron and no SQL: runs from the agent bell check (`agent/alerts`, every ~5 s) and the visitor status poll (`public/status`). pg_cron is optional later.
 Supervisors (roles tenant_admin, admin, manager, supervisor, team_leader, team_lead): Chat tab shows a "My chats | All chats" switch; all-chats is read only (`agent/conversations?scope=all`, `agent/messages` allows reading any company chat). Company-wide, not limited by hierarchy.
 Reports: `app/api/chat/reports/route.js` + `app/components/reports/ChatReport.jsx` (at the bottom of the Reports tab): chats, answered, not answered, moved, avg first reply, avg chat time, by agent and by day (India time), CSV download.
@@ -1793,7 +1804,7 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
 - No SQL. `app/components/SiteChatWidget.jsx` renders the normal script tag (`/calllead-chat.js`, `data-key`) on the marketing pages only (`app/(site)/layout.js`, one import and one line). The portal and signup pages do not get it.
 - The key comes from the Vercel env var `NEXT_PUBLIC_SITE_CHAT_KEY` (the tenant's `cl_...` public key). Empty = nothing loads. Redeploy after setting it, because `NEXT_PUBLIC_` values are fixed at build time.
 - The site's own host is always an allowed website. When the custom domain is bought, add it under Allowed websites in the Chat tab.
-- FAQ file: `doc/website-chat-faqs.csv`, 164 questions about the product, price, trial, payments, security, campaigns, calling, messaging, Android app, reports and chat. Answers use only facts from the repo (pricing from `lib/pricing.js`). Re-check them whenever prices or features change.
+- FAQ file: `docs/website-chat-faqs.csv`, 164 questions about the product, price, trial, payments, security, campaigns, calling, messaging, Android app, reports and chat. Answers use only facts from the repo (pricing from `lib/pricing.js`). Re-check them whenever prices or features change.
 - Full steps: `doc/WEBSITE_CHAT_SETUP.md`.
 
 ---
@@ -2272,10 +2283,10 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
 ### Website chat
 - The visitor form no longer has a hidden trap field (autofill could stop a visitor reaching an agent).
 - `20261225_01_chat_pick_agent_any_session.sql` lets agents on the Android app receive chats and gives phone agents a 30 minute check-in grace.
-- `supabase/check_chat_agents.sql` is a read-only check. The Vercel log line `chat start: no agent picked` gives the reason.
+- `supabase/tools/check_chat_agents.sql` is a read-only check. The Vercel log line `chat start: no agent picked` gives the reason.
 
 ### Security
-- Migration `20261224_01_security_lockdown.sql`; check with `supabase/check_lockdown.sql`.
+- Migration `20261224_01_security_lockdown.sql`; check with `supabase/tools/check_lockdown.sql`.
 
 ### Screen changes
 - Tapping a number in a list opens the calling page; only the number there dials. "Start Calling" opens the first lead and dials it.
@@ -2283,3 +2294,41 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
 - One shared calling page (`calling/CallingPage.jsx`) and contact actions (`ContactActions.jsx`).
 - Compact chat, no Skip button, slim bottom bar, square header icons; the reminder panel closes after Open.
 - `GET /api/leads` also accepts repeated `st`, `disp`, `disp2`, `cf`, plus `due_from`, `due_to` and `overdue`.
+
+---
+
+## Accounts, consent and billing (December 2026)
+
+- **Migration:** run `supabase/migrations/20261226_01_accounts_consent.sql` once, before deploying.
+- **Login:** `/api/auth/login` blocks an account after 3 wrong passwords. Attempts made directly against Supabase are not counted.
+- **Inactive:** agents, supervisors and team leaders not seen for `tenants.inactive_after_days` (default 30, 0 = off).
+- **Reactivate:** "User access" panel (Profile or Account Setup). Super admin, provisioning, NOC: all tenants. Tenant admin: own tenant. Only the super admin can change staff accounts.
+- **Super admin blocked and no second one:** in SQL run `update user_security set locked_at=null, failed_attempts=0 where user_id='<id>'; update auth.users set banned_until=null where id='<id>';`
+- **Unblock:** setting a new password in Team & Licenses also unblocks the user.
+- **Phone app:** a blocked or inactive user's device token is refused too.
+- **Consent:** stored in `consent_records`. Change `POLICY_VERSION` in `lib/accountSecurity.server.js` to ask everyone again.
+- **Emails:** Company Details, or env `COMPANY_EMAIL`, `COMPANY_BILLING_EMAIL`, `COMPANY_SALES_EMAIL`, `ADMIN_ALERT_EMAIL`.
+- **Billing details:** Account Setup > KYC.
+
+## CallLead SEO action plan
+
+### P0 (days 1-7)
+- Run `npm run build`, then deploy.
+- In Vercel, set NEXT_PUBLIC_APP_URL=https://www.calllead.in and redirect calllead.in to www (308).
+- Verify the site in Google Search Console (GOOGLE_SITE_VERIFICATION) and Bing (BING_SITE_VERIFICATION).
+- Submit /sitemap.xml. Run Rich Results Test and PageSpeed Insights (mobile and desktop).
+
+### P1 (days 8-30): new pages, each with its own real content
+| URL | H1 / title | Meta description | Link from |
+|---|---|---|---|
+| /telecalling-crm-india | Telecalling CRM for Indian sales teams | Manage leads, calls, follow-ups and reports for your Indian sales team with CallLead. | Home, footer |
+| /call-log-sync-crm | CRM with Android call log sync | See how CallLead adds phone calls to the right lead, and which permissions it needs. | Features, download |
+| /lead-distribution-software | Lead queue distribution software | Split leads into campaigns and assign them to telecallers from one screen. | Features |
+| /whatsapp-sms-crm | CRM to send WhatsApp and SMS from your phone | Send templated WhatsApp, SMS and email from the agent's phone without a paid gateway. | Home, features |
+| /follow-up-reminder-software | Follow-up reminder software for sales | Set callback dates, get alerts and keep every lead's history in one place. | Use cases |
+
+### P2 (days 31-90)
+- List on G2, Capterra and SoftwareSuggest; add IndiaMART or Justdial only if buyers there fit.
+- Create a Google Business Profile only if you meet Google's in-person contact rules.
+- Publish a call log sync guide and a telecalling ROI calculator. Share them on LinkedIn, Product Hunt and relevant communities.
+- Ask real customers for reviews. Do not buy links or reviews.

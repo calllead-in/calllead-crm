@@ -12,7 +12,10 @@ const FIELDS = [
   { key: "address", label: "Address", env: "COMPANY_ADDRESS", wide: true },
   { key: "gstin", label: "GSTIN", env: "COMPANY_GSTIN" },
   { key: "pan", label: "PAN", env: "COMPANY_PAN" },
-  { key: "email", label: "Email", env: "COMPANY_EMAIL" },
+  { key: "email", label: "Support email", env: "COMPANY_EMAIL" },
+  { key: "billing_email", label: "Billing email", env: "COMPANY_BILLING_EMAIL" },
+  { key: "sales_email", label: "Payments email", env: "COMPANY_SALES_EMAIL" },
+  { key: "admin_alert_email", label: "New sign-up alerts to", env: "ADMIN_ALERT_EMAIL" },
   { key: "phone", label: "Phone", env: "COMPANY_PHONE" },
   { key: "website", label: "Website", env: "COMPANY_WEBSITE" },
 ];

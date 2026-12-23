@@ -7,6 +7,7 @@
   if (!key) return;
   window.__callleadChatLoaded = true;
   var embedded = script.getAttribute("data-embedded") === "1";
+  var siteSkin = script.getAttribute("data-skin") === "site";
   var api = (script.getAttribute("data-api") || new URL(script.src, location.href).origin).replace(/\/$/, "") + "/api/chat/public";
   var LS = "calllead_chat_" + key;
   var cfg = { bot_name: "Assistant", greeting: "Hi! How can I help you today?", theme_color: "#2563eb", ask_email: true };
@@ -40,10 +41,10 @@
     host.setAttribute("data-calllead-chat", "");
     document.body.appendChild(host);
     var root = host.attachShadow({ mode: "open" });
-    var col = cfg.theme_color;
+    var col = siteSkin ? "#4f46e5" : cfg.theme_color;
     root.innerHTML =
       "<style>" +
-      ":host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}" +
+      ":host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}" +
       ".btn{position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:0;background:" + col + ";color:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:2147483646}" +
       ".panel{position:fixed;right:20px;bottom:88px;width:360px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 110px);background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;z-index:2147483647;color:#0f172a}" +
       ".panel.open{display:flex}" +
@@ -63,9 +64,11 @@
       ".again{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left;display:none}.again.on{display:block}" +
       ".agent{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left}" +
       ".form{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;align-self:stretch}" +
-      ".form input{border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px}.form .hp{position:absolute;left:-9999px;opacity:0}" +
+      ".form input:not([type=checkbox]){border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px}.form .hp{position:absolute;left:-9999px;opacity:0}" +
       ".sug{display:none;flex-direction:column;gap:4px;padding:6px 8px 0;background:#fff;border-top:1px solid #e2e8f0}.sug.on{display:flex}.sug button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}.sug button:hover{border-color:" + col + "}" +
       ".err{color:#b91c1c;font-size:12px}.form button{background:" + col + ";color:#fff;border:0;border-radius:8px;padding:9px;cursor:pointer;font-size:14px}" +
+      // Same values as app/(site)/site.css: brand gradient, ink, corner radius and text size.
+      (siteSkin ? ".panel{border-radius:16px;border:1px solid #e2e8f0}.hd{font-weight:800}.hd,.btn,.send,.form button,.m.me{background:linear-gradient(135deg,#4f46e5,#6366f1)}.form button,.send{border-radius:12px;font-weight:700}.m,.ft input,.form input:not([type=checkbox]),.send,.form button{font-size:15px}.ft input,.form input:not([type=checkbox]){border-radius:12px}@media (max-width:600px){.panel{border:0;border-radius:0}}" : "") +
       "</style>" +
       '<div class="' + (embedded ? "emb" : "") + '">' +
       (embedded ? "" : '<button class="btn" aria-label="Open chat">&#128172;</button>') +
@@ -176,13 +179,15 @@
         '<input name="name" placeholder="Your name" maxlength="80" required>' +
         '<input name="phone" placeholder="Mobile number" inputmode="tel" maxlength="16" required>' +
         (cfg.ask_email ? '<input name="email" type="email" placeholder="Email (optional)" maxlength="120">' : "") +
+        '<label style="font-size:12px"><input type="checkbox" name="consent" required> I agree that my details are used to contact me (' +
+        '<a href="' + api.replace("/api/chat/public", "") + '/privacy" target="_blank" rel="noopener">Privacy policy</a>)</label>' +
         '<div class="err"></div><button>Connect me to an agent</button>';
       f.onsubmit = function (e) {
         e.preventDefault();
         var v = function (n) { var el = f.elements[n]; return el ? el.value : ""; };
         var err = f.querySelector(".err"), sub = f.querySelector("button");
         err.textContent = ""; sub.disabled = true;
-        http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), page_url: location.href }).then(function (r) {
+        http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), consent: f.elements.consent.checked, page_url: location.href }).then(function (r) {
           if (!r.ok) { sub.disabled = false; err.textContent = (r.error || "Could not send. Please try again.") + (r.detail ? " [" + r.detail + "]" : ""); return; }
           f.remove(); add(r.message, "bot");
           saved.convo = r.conversation_id; saved.token = r.token; saved.after = null; saved.at = Date.now(); persist(); watch();
@@ -196,6 +201,7 @@
       if (poll || !saved.convo) return;
       agentBtn.style.display = "none"; againBtn.className = "again on"; input.placeholder = PH_AGENT;
       poll = setInterval(function () {
+        if (!host.isConnected) { clearInterval(poll); return; } // widget was removed (left the website pages)
         http("GET", "/status?key=" + encodeURIComponent(key) + "&id=" + saved.convo + "&token=" + saved.token + (lastAt ? "&after=" + encodeURIComponent(lastAt) : "")).then(function (r) {
           if (r.__status === 404) { resetChat(); return; }
           (r.messages || []).forEach(function (m) {

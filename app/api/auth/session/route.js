@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getMobileCaller } from "@/lib/mobileAuth";
+import { touchUser } from "@/lib/accountSecurity.server";
 
 export const dynamic = "force-dynamic";
 
@@ -103,6 +104,7 @@ export async function POST(req) {
     const role = normalizeRole(profile.role);
     const restricted = isSingleSessionRole(role);
     const nowIso = new Date().toISOString();
+    if (action !== "logout") await touchUser(supabase, userId);
 
     // 1. REGISTER (login)
     if (action === "register") {

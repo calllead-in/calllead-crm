@@ -9,7 +9,7 @@ import { COMPANY_CACHE_TAG } from "@/lib/companyPublic.server";
 
 export const dynamic = "force-dynamic";
 
-const MAX = { name: 120, proprietor: 120, address: 300, gstin: 15, pan: 10, email: 120, phone: 24, website: 160 };
+const MAX = { name: 120, proprietor: 120, address: 300, gstin: 15, pan: 10, email: 120, phone: 24, website: 160, billing_email: 120, sales_email: 120, admin_alert_email: 120 };
 
 async function requireSuperAdmin(req) {
   const supabase = getServiceSupabase();
@@ -27,7 +27,7 @@ function validate(field, value) {
   if (!value) return "";
   if (field === "gstin" && !/^[0-9A-Z]{15}$/.test(value)) return "GSTIN must be 15 letters/digits.";
   if (field === "pan" && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value)) return "PAN must look like ABCDE1234F.";
-  if (field === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email address.";
+  if (field.endsWith("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email address.";
   if (field === "phone" && !/^[0-9+()\-\s]{5,24}$/.test(value)) return "Phone may contain only digits, spaces, + - ( ).";
   if (field === "website" && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(value)) return "Website must start with http:// or https://";
   return "";

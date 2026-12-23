@@ -44,6 +44,8 @@ const CampaignsSection = dynamic(() => import("@/app/components/CampaignsSection
 const ProspectBrowseSection = dynamic(() => import("@/app/components/prospects/ProspectBrowseSection"), { loading: sectionLoading });
 const FollowUpsSection = dynamic(() => import("@/app/components/FollowUpsSection"), { loading: sectionLoading });
 const ReportsSection = dynamic(() => import("@/app/components/ReportsSection"), { loading: sectionLoading });
+import AccountGate from "@/app/components/AccountGate";
+import UserAccessPanel from "@/app/components/UserAccessPanel";
 const ChatInbox = dynamic(() => import("@/app/components/ChatInbox"), { loading: sectionLoading });
 const ProfileSection = dynamic(() => import("@/app/components/ProfileSection"), { loading: sectionLoading });
 
@@ -1933,12 +1935,20 @@ export default function HomePage() {
     setDismissedExpiryAlert(false);
     setSubmittingLogin(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-        options: { captchaToken: captcha },
+      const res = await safeJsonFetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password, captcha_token: captcha }),
       });
       setCaptchaRound((n) => n + 1);
+      if (!res.ok) {
+        setAuthError(res.data?.error || "Sign in failed.");
+        return;
+      }
+      const { error } = await supabase.auth.setSession({
+        access_token: res.data.access_token,
+        refresh_token: res.data.refresh_token,
+      });
       if (error) {
         setAuthError(error.message);
         return;
@@ -2108,6 +2118,7 @@ export default function HomePage() {
 
   return (
     <div className="cl-shell">
+      <AccountGate session={session} />
       <ChannelHandoffHost />
       {profile?.id && <MobileActionInbox userId={profile.id} />}
       {dataLoading && (
@@ -2685,6 +2696,11 @@ export default function HomePage() {
           <ChatInbox profile={profile} agent={chatAccess.agent} supervisor={chatAccess.supervisor} />
         </SectionErrorBoundary>
       )}
+
+      {["Profile", "Account Setup"].includes(effectiveActiveTab) &&
+        ["super_admin", "provisioning", "noc", "knock", "tenant_admin"].includes(profile.role) && (
+          <UserAccessPanel session={session} />
+        )}
 
       {effectiveActiveTab === "Profile" && (
         <SectionErrorBoundary>

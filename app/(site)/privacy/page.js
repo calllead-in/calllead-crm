@@ -42,6 +42,17 @@ export default async function Privacy() {
           <h2>Retention and deletion</h2>
           <p>Data is kept while your account is active. To request deletion of your data, contact us {email ? <>at <a href={`mailto:${email}`}>{email}</a></> : "through the Contact page"}.</p>
 
+          <h2>Consent and your rights (Digital Personal Data Protection Act, 2023)</h2>
+          <ul>
+            <li>We process your account data with your consent, to provide the service, secure your account and bill you.</li>
+            <li>Data we also collect: mobile number, billing and KYC details (PAN, GSTIN, address, documents), and sign-in records.</li>
+            <li>You may ask to see, correct or erase your data, nominate another person, or withdraw consent. Withdrawal may stop the service.</li>
+            <li>Billing records are kept as long as the law requires.</li>
+            <li>We use service providers for hosting, database, email and bot protection.</li>
+          </ul>
+          <h2>Grievances</h2>
+          <p>Write to our Grievance Officer at <a href="mailto:support@calllead.in">support@calllead.in</a>. If it is not resolved, you may complain to the Data Protection Board of India.</p>
+
           <h2>Contact</h2>
           {email ? <p><a href={`mailto:${email}`}>{email}</a></p> : <p>Use the Contact page on this website.</p>}
         </div>

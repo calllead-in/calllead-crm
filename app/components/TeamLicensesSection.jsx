@@ -70,6 +70,7 @@ export default function TeamLicensesSection({
     reports_to: "",
     telephony_type: "mobile",
     phone_number: "",
+    must_change: true,
   });
 
   useEffect(() => {
@@ -216,6 +217,7 @@ export default function TeamLicensesSection({
         reports_to: "",
         telephony_type: "mobile",
         phone_number: "",
+        must_change: true,
       });
       setShowCreateForm(false);
       onNotify?.(`User "${res.data?.user?.full_name || res.data?.user?.email}" created.`);
@@ -574,6 +576,16 @@ export default function TeamLicensesSection({
               />
             </label>
           </div>
+          <label className="s8-label">
+            <span>
+              <input
+                type="checkbox"
+                checked={newUserForm.must_change}
+                onChange={(e) => setNewUserForm((f) => ({ ...f, must_change: e.target.checked }))}
+              />{" "}
+              Ask to change password at first login
+            </span>
+          </label>
           <div>
             <button
               type="submit"

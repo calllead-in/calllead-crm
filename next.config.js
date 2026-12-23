@@ -112,14 +112,6 @@ const nextConfig = {
         ],
       },
       {
-        // Old address of the chat widget: a small loader that pulls in calllead-chat.js.
-        source: "/s2c-chat.js",
-        headers: [
-          { key: "Access-Control-Allow-Origin", value: "*" },
-          { key: "Cache-Control", value: "public, max-age=300, must-revalidate" },
-        ],
-      },
-      {
         source: "/downloads/version.json",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
