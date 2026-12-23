@@ -44,31 +44,31 @@ export default function SystemCheck() {
 
   const groups = data ? [...new Set(data.checks.map((c) => c.group))] : [];
   return (
-    <div style={{ maxWidth: 860, margin: "24px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
+    <div className="ix-196">
       <h1>System check</h1>
       <p>Checks settings, database tables, email and push. No secret is shown.</p>
-      <button onClick={run} disabled={busy} style={{ padding: "8px 16px" }}>{busy ? "Checking..." : "Run checks"}</button>
+      <button onClick={run} disabled={busy} className="ix-197">{busy ? "Checking..." : "Run checks"}</button>
       {msg && <p style={{ color: COLOR.fail }}>{msg}</p>}
       {data && (
         <>
           <p><strong>{data.failed ? `${data.failed} problem(s)` : "No problems"}</strong>{data.warned ? `, ${data.warned} to review` : ""} - {new Date(data.at).toLocaleString()}</p>
           {groups.map((g) => (
-            <div key={g} style={{ margin: "14px 0" }}>
-              <h3 style={{ margin: "0 0 4px" }}>{g}</h3>
+            <div key={g} className="ix-198">
+              <h3 className="ix-105">{g}</h3>
               {data.checks.filter((c) => c.group === g).map((c, i) => (
-                <div key={i} style={{ display: "flex", gap: 10, padding: "4px 0", borderBottom: "1px solid #e2e8f0", fontSize: 14 }}>
+                <div key={i} className="ix-199">
                   <span style={{ width: 56, fontWeight: 700, color: COLOR[c.status] }}>{ICON[c.status]}</span>
-                  <span style={{ flex: 1 }}>{c.name}</span>
-                  <span style={{ flex: 1, color: "#475569" }}>{c.detail}{c.ms ? ` (${c.ms} ms)` : ""}</span>
+                  <span className="ix-52">{c.name}</span>
+                  <span className="ix-200">{c.detail}{c.ms ? ` (${c.ms} ms)` : ""}</span>
                 </div>
               ))}
             </div>
           ))}
         </>
       )}
-      <h3 style={{ marginTop: 28 }}>Send a test email</h3>
-      <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="your@email.com" style={{ padding: 8, width: 260 }} />{" "}
-      <button onClick={sendMail} disabled={!to} style={{ padding: "8px 16px" }}>Send test email</button>
+      <h3 className="ix-201">Send a test email</h3>
+      <input aria-label="your@email.com" value={to} onChange={(e) => setTo(e.target.value)} placeholder="your@email.com" className="ix-202" />{" "}
+      <button onClick={sendMail} disabled={!to} className="ix-197">Send test email</button>
       {mail && <p>{mail}</p>}
     </div>
   );

@@ -12,21 +12,21 @@ export default function PricingCalculator() {
   const monthly = q.ratePerMonth * q.users;
 
   return (
-    <article className="card" style={{ maxWidth: 560, margin: "0 auto" }}>
+    <article className="card ix-7">
       <h3>Estimate your price</h3>
-      <div style={{ display: "grid", gap: 12, gridTemplateColumns: "1fr 1fr", marginTop: 8 }}>
+      <div className="ix-8">
         <label>
           Users (seats)
-          <input type="number" min={1} max={5000} value={users} onChange={(e) => setUsers(e.target.value)} style={field} />
+          <input type="number" min={1} max={5000} value={users} onChange={(e) => setUsers(e.target.value)} className="ix-9" />
         </label>
         <label>
           Plan length
-          <select value={months} onChange={(e) => setMonths(Number(e.target.value))} style={field}>
+          <select value={months} onChange={(e) => setMonths(Number(e.target.value))} className="ix-9">
             {DURATION_OPTIONS.map((d) => <option key={d.months} value={d.months}>{d.label}</option>)}
           </select>
         </label>
       </div>
-      <div className="price" style={{ marginTop: 14 }}>{formatINR(q.totalAmount)}</div>
+      <div className="price ix-10">{formatINR(q.totalAmount)}</div>
       <p className="small">
         {q.users} user(s) × {formatINR(q.ratePerMonth)} per user per month × {q.months} month(s) ({q.slabLabel}).
         About {formatINR(monthly)} per month for the team.

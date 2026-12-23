@@ -62,7 +62,7 @@ export default function Pricing() {
       <section className="sec">
         <div className="wrap">
           <h2 className="center">Every plan includes</h2>
-          <ul className="list" style={{ maxWidth: 640, margin: "16px auto 0" }}>
+          <ul className="list ix-11">
             {PLAN_INCLUDES.map((x) => <li key={x}>{x}</li>)}
           </ul>
         </div>
@@ -76,7 +76,7 @@ export default function Pricing() {
             <article className="card"><h3>2. Choose seats</h3><p>After you sign in, pick the number of users and plan length. The price is shown before you pay.</p></article>
             <article className="card"><h3>3. Pay by UPI / QR</h3><p>Scan the QR or use bank transfer, enter your UTR and upload the screenshot. Seats start once we verify it.</p></article>
           </div>
-          <div className="row mt24" style={{ justifyContent: "center" }}>
+          <div className="row mt24 ix-6">
             <Link className="btn p" href="/signup">Sign up free</Link>
             <Link className="btn" href="/portal">Sign in to pay</Link>
             <Link className="btn" href="/contact">Talk to us</Link>
@@ -85,7 +85,7 @@ export default function Pricing() {
       </section>
 
       <section className="sec">
-        <div className="wrap" style={{ maxWidth: 760 }}>
+        <div className="wrap ix-12">
           <h2 className="center">Questions</h2>
           {FAQ.map(([q, a]) => (
             <div key={q} className="mt18">

@@ -304,14 +304,7 @@ class SectionErrorBoundary extends React.Component {
     if (this.state.errorMessage) {
       return (
         <div
-          style={{
-            padding: 16,
-            borderRadius: 10,
-            border: "1px solid #fecaca",
-            background: "#fef2f2",
-            color: "#991b1b",
-            fontSize: 13,
-          }}
+          className="ix-174"
         >
           <strong>Section Render Error:</strong> {this.state.errorMessage}
         </div>
@@ -1977,16 +1970,13 @@ export default function HomePage() {
   if (loading) {
     return (
       <div
-        style={{
-          padding: 24,
-          fontFamily: "system-ui, -apple-system, sans-serif",
-        }}
+        className="ix-175"
       >
         <style>{`@keyframes clspin{to{transform:rotate(360deg)}}@keyframes clbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
-        <div style={{ display: "grid", placeItems: "center", minHeight: "70vh", gap: 14, textAlign: "center" }}>
-          <div style={{ width: 54, height: 54, borderRadius: "50%", border: "5px solid #e2e8f0", borderTopColor: "#2563eb", animation: "clspin 0.9s linear infinite" }} />
-          <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>📞 CallLead</div>
-          <div style={{ fontSize: 13, color: "#64748b" }}>Preparing your workspace…</div>
+        <div className="ix-176">
+          <div className="ix-177" />
+          <div className="ix-178">CallLead</div>
+          <div className="ix-179">Preparing your workspace…</div>
         </div>
       </div>
     );
@@ -1995,52 +1985,30 @@ export default function HomePage() {
   if (!session || !profile) {
     return (
       <div
-        style={{
-          maxWidth: 400,
-          width: "calc(100% - 32px)",
-          margin: "clamp(16px, 8vh, 64px) auto",
-          padding: 24,
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          background: "#ffffff",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-        }}
+        className="ix-180"
       >
-        <h2 style={{ marginTop: 0, marginBottom: 4 }}>📞 CallLead</h2>
+        <h2 className="ix-181">CallLead</h2>
         <p
-          style={{
-            marginTop: 0,
-            marginBottom: 16,
-            fontSize: 13,
-            color: "#64748b",
-          }}
+          className="ix-182"
         >
           Sign in to access your calling workspace.
         </p>
-        <form onSubmit={handleLogin} style={{ display: "grid", gap: 12 }}>
-          <input
+        <form onSubmit={handleLogin} className="ix-183">
+          <input aria-label="Email address"
             type="email"
             placeholder="Email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            style={{
-              padding: "8px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-            }}
+            className="ix-184"
           />
-          <input
+          <input aria-label="Password"
             type="password"
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            style={{
-              padding: "8px 10px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-            }}
+            className="ix-184"
           />
           <Turnstile key={captchaRound} onToken={setCaptcha} />
           <button
@@ -2062,21 +2030,21 @@ export default function HomePage() {
           <button
             type="button"
             onClick={handleForgotPassword}
-            style={{ background: "none", border: "none", color: "#2563eb", cursor: "pointer", fontSize: 13, textAlign: "left", padding: 0 }}
+            className="ix-185"
           >
             Forgot password? Email me a reset link
           </button>
         </form>
         {resetNotice && (
-          <p style={{ color: "#166534", marginTop: 12, fontSize: 13 }}>{resetNotice}</p>
+          <p className="ix-186">{resetNotice}</p>
         )}
         {authError && (
-          <p style={{ color: "#b91c1c", marginTop: 12, fontSize: 13 }}>
+          <p className="ix-187">
             {authError}
           </p>
         )}
         {statusMessage && (
-          <p style={{ color: "#b91c1c", marginTop: 12, fontSize: 13 }}>
+          <p className="ix-187">
             {statusMessage}
           </p>
         )}
@@ -2133,9 +2101,9 @@ export default function HomePage() {
       <ChannelHandoffHost />
       {profile?.id && <MobileActionInbox userId={profile.id} />}
       {dataLoading && (
-        <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: "#dbeafe", zIndex: 9999, overflow: "hidden" }}>
+        <div className="ix-188">
           <style>{`@keyframes clbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
-          <div style={{ width: "40%", height: "100%", background: "#2563eb", animation: "clbar 1.1s ease-in-out infinite" }} />
+          <div className="ix-189" />
         </div>
       )}
       <PortalHeader
@@ -2234,40 +2202,17 @@ export default function HomePage() {
 
       {idleWarningSecondsLeft !== null && !isWallboardKeepAliveActive && (
         <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: 16,
-            borderRadius: 10,
-            border: "1px solid #ef4444",
-            background: "#fef2f2",
-            color: "#991b1b",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            fontSize: 13,
-            fontWeight: 700,
-          }}
+          className="ix-190"
         >
           <span>
-            ⏳ Inactivity Alert: You will be logged out automatically in{" "}
+            Inactivity Alert: You will be logged out automatically in{" "}
             <strong>{idleWarningSecondsLeft}s</strong> (Idle limit:{" "}
             {effectiveInactivityMinutes} min).
           </span>
           <button
             type="button"
             onClick={recordUserActivity}
-            style={{
-              padding: "6px 14px",
-              borderRadius: 7,
-              border: "1px solid #991b1b",
-              background: "#dc2626",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="ix-191"
           >
             Stay Signed In
           </button>
@@ -2276,24 +2221,10 @@ export default function HomePage() {
 
       {hasZeroLicenseForTenantAdmin && (
         <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: 16,
-            borderRadius: 10,
-            border: "1px solid #f59e0b",
-            background: "#fffbeb",
-            color: "#92400e",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            fontSize: 13,
-            fontWeight: 600,
-          }}
+          className="ix-192"
         >
           <span>
-            🔒 You currently have <strong>0 active licenses</strong>. Only{" "}
+            You currently have <strong>0 active licenses</strong>. Only{" "}
             <strong>Account Setup</strong> (Payment) is available—other tabs are
             greyed out until your license is active.
           </span>
@@ -2303,16 +2234,7 @@ export default function HomePage() {
               setAccountSetupSubTabRequest("payment");
               setActiveTab("Account Setup");
             }}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 7,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
+            className="ix-193"
           >
             Go to Payment
           </button>
@@ -2330,24 +2252,10 @@ export default function HomePage() {
       />
       {!hasZeroLicenseForTenantAdmin && expiringLicenseAlert && (
         <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: 16,
-            borderRadius: 10,
-            border: "1px solid #f59e0b",
-            background: "#fffbeb",
-            color: "#92400e",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            fontSize: 13,
-            fontWeight: 600,
-          }}
+          className="ix-192"
         >
           <span>
-            ⚠️ License Expiring Soon: <strong>{expiringLicenseAlert.label}</strong>{" "}
+            License Expiring Soon: <strong>{expiringLicenseAlert.label}</strong>{" "}
             {expiringLicenseAlert.seatsAfter > 0 ? (
               <>
                 — your license drops from {expiringLicenseAlert.seatsBefore} to{" "}
@@ -2361,7 +2269,7 @@ export default function HomePage() {
             )}
           </span>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="ix-121">
             <button
               type="button"
               onClick={async () => {
@@ -2373,16 +2281,7 @@ export default function HomePage() {
                 );
                 await syncProfileAndTeam(token);
               }}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #1d4ed8",
-                background: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="ix-193"
             >
               Renew
             </button>
@@ -2390,16 +2289,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setDismissedExpiryAlert(true)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#334155",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+              className="ix-194"
             >
               Ignore
             </button>
@@ -2409,15 +2299,7 @@ export default function HomePage() {
 
       {statusMessage && (
         <div
-          style={{
-            padding: "10px 14px",
-            marginBottom: 16,
-            borderRadius: 8,
-            background: "#f1f5f9",
-            border: "1px solid #cbd5e1",
-            fontSize: 13,
-            fontWeight: 600,
-          }}
+          className="ix-195"
         >
           {statusMessage}
         </div>

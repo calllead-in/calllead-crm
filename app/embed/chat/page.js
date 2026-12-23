@@ -7,6 +7,6 @@ export const metadata = { title: "Chat", robots: { index: false, follow: false }
 export default async function EmbedChat({ searchParams }) {
   const sp = await searchParams;
   const key = String(sp?.key || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 80);
-  if (!key) return <p style={{ padding: 16, fontFamily: "sans-serif" }}>Chat is not available.</p>;
+  if (!key) return <p className="ix-173">Chat is not available.</p>;
   return <Script src="/calllead-chat.js" data-key={key} data-embedded="1" strategy="afterInteractive" />;
 }

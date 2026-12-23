@@ -8,7 +8,7 @@
 .cform .note{font-size:.88rem;margin:0}
 .cform .ok{color:#047857;font-weight:600}
 .cform .err{color:#b91c1c;font-weight:600}
-@media (max-width:640px){.cform .two{grid-template-columns:1fr}}
+@media (max-width: 639px){.cform .two{grid-template-columns:1fr}}
 .cform .check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
 .cform .check input{width:18px;height:18px;min-height:0;flex:none;margin-top:2px;padding:0}
 .cform .check a{text-decoration:underline}

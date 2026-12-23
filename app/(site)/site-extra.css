@@ -31,5 +31,5 @@
 .site .toc a{padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:.88rem;color:var(--mut)}
 .site .toc a:hover{color:var(--brand);border-color:var(--brand)}
 .site .ftr .co{font-size:.88rem;color:#94a3b8;margin:4px 0}
-@media(max-width:900px){.site .stats{grid-template-columns:repeat(2,1fr)}.site .xp{grid-template-columns:1fr}.site .xp-tabs{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:720px){.site .xp-tabs{grid-template-columns:1fr}}
+@media(max-width: 1023px){.site .stats{grid-template-columns:repeat(2,1fr)}.site .xp{grid-template-columns:1fr}.site .xp-tabs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width: 767px){.site .xp-tabs{grid-template-columns:1fr}}

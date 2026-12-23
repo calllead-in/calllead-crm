@@ -1,5 +1,6 @@
 import "./globals.css";
 import "./theme.css";
+import "./inline.css";
 import { SITE } from "@/lib/siteConfig";
 import { BRAND } from "@/lib/brand";
 import CookieNotice from "@/app/components/CookieNotice";

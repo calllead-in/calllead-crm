@@ -108,12 +108,12 @@ summary{font-weight:700;cursor:pointer}details p{margin:10px 0 0}
 .site a:focus-visible,.site .btn:focus-visible,.site summary:focus-visible,.site .burger:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .site .cards-empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
 
-@media(max-width:900px){
+@media(max-width: 1023px){
   .hero .wrap,.split{grid-template-columns:minmax(0,1fr)}.split>*,.hero .wrap>*{min-width:0}
   .g3,.g4{grid-template-columns:repeat(2,1fr)}
   .ftr .cols{grid-template-columns:1fr 1fr}
 }
-@media(max-width:720px){
+@media(max-width: 767px){
   .sec{padding:44px 0}.hero{padding:36px 0 28px}
   .burger{display:flex}
   .nav{display:none;position:absolute;left:0;right:0;top:64px;background:#fff;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:12px 20px 18px;gap:4px}

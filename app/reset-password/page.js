@@ -65,8 +65,8 @@ export default function ResetPasswordPage() {
           </p>
         ) : (
           <form onSubmit={submit} className="au-form au-stack" aria-busy={busy}>
-            <input type="password" className="au-input" placeholder="New password (min 6 chars)" value={pw} onChange={(e) => setPw(e.target.value)} disabled={busy} autoComplete="new-password" />
-            <input type="password" className="au-input" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} disabled={busy} autoComplete="new-password" />
+            <input aria-label="New password (min 6 chars)" type="password" className="au-input" placeholder="New password (min 6 chars)" value={pw} onChange={(e) => setPw(e.target.value)} disabled={busy} autoComplete="new-password" />
+            <input aria-label="Confirm new password" type="password" className="au-input" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} disabled={busy} autoComplete="new-password" />
             <button type="submit" disabled={busy} className={`au-btn au-btn--blue${busy ? " au-btn--busy" : ""}`}>
               {busy ? "Saving..." : "Set new password"}
             </button>

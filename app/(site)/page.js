@@ -62,7 +62,7 @@ export default async function Home() {
             </div>
           </div>
         </div>
-        <div className="wrap" style={{ display: "block" }}>
+        <div className="wrap ix-5">
           <div className="stats">
             <div className="stat"><b>15 days</b><span>free trial with 5 seats</span></div>
             <div className="stat"><b>from {formatINR(lowest)}</b><span>per user per month on large 12-month plans</span></div>
@@ -131,7 +131,7 @@ export default async function Home() {
         <div className="wrap center">
           <span className="eyebrow">Built for your business</span>
           <h2>Teams that use a telecalling CRM</h2>
-          <div className="badge-row" style={{ justifyContent: "center" }}>
+          <div className="badge-row ix-6">
             {USE_CASES.map((u) => <Link key={u.title} href="/use-cases">{u.icon} {u.title}</Link>)}
           </div>
           <p className="mt24"><Link href="/use-cases" className="btn">See use cases</Link></p>

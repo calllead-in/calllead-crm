@@ -19,7 +19,7 @@ export default function FeatureExplorer({ tabs = [] }) {
       </div>
       <div className="xp-panel card" role="tabpanel" id={`panel-${cur.id}`} aria-labelledby={`tab-${cur.id}`}>
         <h3>{cur.title}</h3>
-        <p className="lead" style={{ marginBottom: 14 }}>{cur.blurb}</p>
+        <p className="lead ix-1">{cur.blurb}</p>
         <ul className="list">
           {cur.points.map((p) => <li key={p}>{p}</li>)}
         </ul>
