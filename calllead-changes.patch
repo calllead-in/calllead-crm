@@ -113,6 +113,36 @@ index 0000000..652ba5b
 +    </>
 +  );
 +}
+diff --git a/app/api/admin/tenants/users/route.js b/app/api/admin/tenants/users/route.js
+index e809549..118a7fa 100644
+--- a/app/api/admin/tenants/users/route.js
++++ b/app/api/admin/tenants/users/route.js
+@@ -1,4 +1,5 @@
+ import { safeMsg } from "@/lib/apiError";
++import { setPasswordAndUnblock, touchUser } from "@/lib/accountSecurity.server";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import {
+@@ -450,6 +451,8 @@ export async function POST(req) {
+       return NextResponse.json({ error: safeMsg(insErr) }, { status: 400 });
+     }
+ 
++    if (body.must_change === true) await touchUser(supabase, created.id, { must_change_password: true });
++
+     return NextResponse.json({ user: created }, { status: 201 });
+   } catch (err) {
+     return serverError(err);
+@@ -526,9 +529,7 @@ export async function PATCH(req) {
+       if (nextPassword.length < 8) {
+         return NextResponse.json({ error: "New password must be at least 8 characters" }, { status: 400 });
+       }
+-      const { error: pwErr } = await supabase.auth.admin.updateUserById(profileRowId, {
+-        password: nextPassword,
+-      });
++      const { error: pwErr } = await setPasswordAndUnblock(supabase, profileRowId, nextPassword);
+       if (pwErr) return NextResponse.json({ error: safeMsg(pwErr) }, { status: 400 });
+     }
+ 
 diff --git a/app/api/auth/login/route.js b/app/api/auth/login/route.js
 new file mode 100644
 index 0000000..c3a33ab
@@ -241,16 +271,16 @@ index fc21fb3..0a427f4 100644
      if (action === "register") {
 diff --git a/app/api/auth/unlock/route.js b/app/api/auth/unlock/route.js
 new file mode 100644
-index 0000000..78b5918
+index 0000000..d752757
 --- /dev/null
 +++ b/app/api/auth/unlock/route.js
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,86 @@
 +// Blocked / inactive users. Super admin, provisioning, NOC: every tenant. Tenant admin: own tenant only.
 +import { NextResponse } from "next/server";
 +import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 +import { recordAdminActivity } from "@/lib/activityTracker";
 +import { GLOBAL_STAFF_ROLES } from "@/lib/accessControl";
-+import { isInactive, touchUser } from "@/lib/accountSecurity.server";
++import { isInactive, setPasswordAndUnblock, MUST_CHANGE_MSG } from "@/lib/accountSecurity.server";
 +
 +export const dynamic = "force-dynamic";
 +
@@ -262,6 +292,8 @@ index 0000000..78b5918
 +  const admin = getServiceSupabase();
 +  const c = await getCallerProfile(req, admin);
 +  if (c.error) return { res: fail(c.error, c.status) };
++  // This route sits under /api/auth/, which stays open during a forced password change.
++  if (c.mustChange) return { res: fail(MUST_CHANGE_MSG, 403) };
 +  const role = roleOf(c.profile);
 +  if (!ALL_TENANTS.has(role) && role !== "tenant_admin") return { res: fail("Not allowed.", 403) };
 +  if (role === "tenant_admin" && !c.profile.tenant_id) return { res: fail("No tenant assigned.", 403) };
@@ -308,9 +340,8 @@ index 0000000..78b5918
 +  const protectedRole = roleOf(target) === "super_admin" || GLOBAL_STAFF_ROLES.has(roleOf(target));
 +  if (protectedRole && a.role !== "super_admin") return fail("Only the Super Admin can change this account.", 403);
 +
-+  const { error } = await a.admin.auth.admin.updateUserById(target.id, { password, ban_duration: "none" });
++  const { error } = await setPasswordAndUnblock(a.admin, target.id, password, { must_change_password: body.must_change !== false });
 +  if (error) return fail(error.message);
-+  await touchUser(a.admin, target.id, { failed_attempts: 0, locked_at: null, must_change_password: body.must_change !== false });
 +  await recordAdminActivity({
 +    supabaseClient: a.admin, tenantId: target.tenant_id, actor: a.me, category: "settings",
 +    action: "user_reactivated", entityType: "user", entityId: target.id, entityName: target.full_name || target.email,
@@ -378,6 +409,39 @@ index 0000000..aad720e
 +  const { error } = await a.admin.from("tenants").update(row).eq("id", a.tenantId);
 +  return error ? fail(error.message) : NextResponse.json({ ok: true });
 +}
+diff --git a/app/api/chat/public/start/route.js b/app/api/chat/public/start/route.js
+index 9f692e8..e5dd1ba 100644
+--- a/app/api/chat/public/start/route.js
++++ b/app/api/chat/public/start/route.js
+@@ -3,6 +3,7 @@ import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
+ import { assignConversation, explainNoAgent } from "@/lib/chatRouting.server";
+ import { pushToAgent } from "@/lib/chatNotify.server";
+ import { insertChatMessage } from "@/lib/chatMessages.server";
++import { POLICY_VERSION } from "@/lib/accountSecurity.server";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -68,6 +69,7 @@ export async function POST(req) {
+   if (name.length < 2) return reply(req, { error: "Please enter your name." }, 400);
+   if (!phoneCheck.valid) return reply(req, { error: "Please enter a valid 10-digit mobile number." }, 400);
+   if (emailRaw && !EMAIL_RE.test(emailRaw)) return reply(req, { error: "That email address does not look right." }, 400);
++  if (body.consent !== true) return reply(req, { error: "Please tick the consent box." }, 400);
+   if (!settings.project_id) return reply(req, { error: "Chat is not ready yet. Please try again later." }, 503);
+ 
+   const phone = phoneCheck.normalized;
+@@ -78,6 +80,12 @@ export async function POST(req) {
+     return reply(req, { error: "We already have your request. An agent will contact you." }, 429);
+   }
+ 
++  // DPDP proof of consent. A failure is logged but does not stop the visitor from reaching an agent.
++  const { error: consentErr } = await supabase.from("consent_records").insert({
++    tenant_id: tenantId, phone, email: emailRaw || null, policy_version: POLICY_VERSION, source: "website_chat",
++  });
++  if (consentErr) console.error("chat start: consent not saved:", consentErr.message);
++
+   // Reuse the lead when this phone is already in the chat campaign.
+   let leadId = null;
+   const { data: existing } = await supabase
 diff --git a/app/api/settings/company/route.js b/app/api/settings/company/route.js
 index c7f4919..63643d7 100644
 --- a/app/api/settings/company/route.js
@@ -401,7 +465,7 @@ index c7f4919..63643d7 100644
    if (field === "website" && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(value)) return "Website must start with http:// or https://";
    return "";
 diff --git a/app/api/signup/route.js b/app/api/signup/route.js
-index c03e3f9..cbe693b 100644
+index c03e3f9..af30ef6 100644
 --- a/app/api/signup/route.js
 +++ b/app/api/signup/route.js
 @@ -12,6 +12,7 @@ import {
@@ -420,7 +484,15 @@ index c03e3f9..cbe693b 100644
      });
    } catch (err) {
      return NextResponse.json(
-@@ -258,6 +258,14 @@ export async function POST(req) {
+@@ -241,7 +241,6 @@ export async function POST(req) {
+         verified: true,
+         tenant_created: true,
+         already_provisioned: provisioned.alreadyProvisioned,
+-        tenant_id: provisioned.tenantId,
+         login_url: loginUrl,
+         username: provisioned.email,
+         credentials_email_sent: Boolean(provisioned.emailResult?.sent),
+@@ -258,6 +257,14 @@ export async function POST(req) {
      const emailRedirectTo =
        sameOriginUrl(body.email_redirect_to, reqOrigin);
  
@@ -435,7 +507,7 @@ index c03e3f9..cbe693b 100644
      if (!companyName || !adminName || !adminEmail || !adminPassword) {
        return NextResponse.json(
          {
-@@ -314,6 +322,8 @@ export async function POST(req) {
+@@ -314,6 +321,8 @@ export async function POST(req) {
        full_name: adminName,
        role: "tenant_admin",
        pending_tenant_provisioning: true,
@@ -444,7 +516,7 @@ index c03e3f9..cbe693b 100644
      };
  
      if (anonSupabase) {
-@@ -350,6 +360,7 @@ export async function POST(req) {
+@@ -350,6 +359,7 @@ export async function POST(req) {
            companyName,
            adminName,
            emailRedirectTo,
@@ -452,7 +524,7 @@ index c03e3f9..cbe693b 100644
          });
          usedAdminFallback = true;
          verificationMailRes = fallback.mailRes;
-@@ -363,6 +374,7 @@ export async function POST(req) {
+@@ -363,6 +373,7 @@ export async function POST(req) {
          companyName,
          adminName,
          emailRedirectTo,
@@ -460,6 +532,30 @@ index c03e3f9..cbe693b 100644
        });
        usedAdminFallback = true;
        verificationMailRes = fallback.mailRes;
+diff --git a/app/api/tenant/users/route.js b/app/api/tenant/users/route.js
+index 2f6c96d..8cb7ac3 100644
+--- a/app/api/tenant/users/route.js
++++ b/app/api/tenant/users/route.js
+@@ -1,4 +1,5 @@
+ import { safeMsg } from "@/lib/apiError";
++import { setPasswordAndUnblock } from "@/lib/accountSecurity.server";
+ import { NextResponse } from "next/server";
+ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
+ import {
+@@ -620,12 +621,7 @@ export async function PATCH(req) {
+         );
+       }
+ 
+-      const { error: pwErr } = await supabase.auth.admin.updateUserById(
+-        profileRowId,
+-        {
+-          password: nextPassword,
+-        }
+-      );
++      const { error: pwErr } = await setPasswordAndUnblock(supabase, profileRowId, nextPassword);
+       if (pwErr) {
+         return NextResponse.json({ error: safeMsg(pwErr) }, { status: 400 });
+       }
 diff --git a/app/components/AccountGate.jsx b/app/components/AccountGate.jsx
 new file mode 100644
 index 0000000..3cd598b
@@ -573,10 +669,10 @@ index 0000000..ada169c
 +}
 diff --git a/app/components/SiteChatLoader.jsx b/app/components/SiteChatLoader.jsx
 new file mode 100644
-index 0000000..b3f140f
+index 0000000..0c7f720
 --- /dev/null
 +++ b/app/components/SiteChatLoader.jsx
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,21 @@
 +"use client";
 +// Loads the chat on website pages only and removes it when the visitor leaves them (sign in, sign up).
 +import { useEffect } from "react";
@@ -587,6 +683,7 @@ index 0000000..b3f140f
 +    s.src = "/calllead-chat.js";
 +    s.async = true;
 +    s.dataset.key = chatKey;
++    s.dataset.skin = "site"; // CallLead's own colours; customers keep the colour they chose
 +    document.body.appendChild(s);
 +    return () => {
 +      s.remove();
@@ -614,6 +711,91 @@ index 0d5452f..b147b04 100644
 -  return <Script id="calllead-site-chat" src="/calllead-chat.js" data-key={key} strategy="afterInteractive" />;
 +  return <SiteChatLoader chatKey={key} />;
  }
+diff --git a/app/components/TeamLicensesSection.jsx b/app/components/TeamLicensesSection.jsx
+index b642330..63f0898 100644
+--- a/app/components/TeamLicensesSection.jsx
++++ b/app/components/TeamLicensesSection.jsx
+@@ -70,6 +70,7 @@ export default function TeamLicensesSection({
+     reports_to: "",
+     telephony_type: "mobile",
+     phone_number: "",
++    must_change: true,
+   });
+ 
+   useEffect(() => {
+@@ -216,6 +217,7 @@ export default function TeamLicensesSection({
+         reports_to: "",
+         telephony_type: "mobile",
+         phone_number: "",
++        must_change: true,
+       });
+       setShowCreateForm(false);
+       onNotify?.(`User "${res.data?.user?.full_name || res.data?.user?.email}" created.`);
+@@ -574,6 +576,16 @@ export default function TeamLicensesSection({
+               />
+             </label>
+           </div>
++          <label className="s8-label">
++            <span>
++              <input
++                type="checkbox"
++                checked={newUserForm.must_change}
++                onChange={(e) => setNewUserForm((f) => ({ ...f, must_change: e.target.checked }))}
++              />{" "}
++              Ask to change password at first login
++            </span>
++          </label>
+           <div>
+             <button
+               type="submit"
+diff --git a/app/components/TransactionSection.jsx b/app/components/TransactionSection.jsx
+index 202dea2..fda3c5d 100644
+--- a/app/components/TransactionSection.jsx
++++ b/app/components/TransactionSection.jsx
+@@ -7,7 +7,7 @@ import { analyzeExpiry } from "@/lib/licenseRenewal";
+ import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
+ import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
+ import {
+-  DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptPdf, viewReceipt,
++  DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, describeRecord, downloadRecords, downloadReceiptPdf, viewReceipt, fullAddress,
+ } from "@/lib/billingRecords";
+ 
+ const APPROVER_ROLES = new Set(["super_admin", "billing", "billing_admin"]);
+@@ -76,6 +76,7 @@ export default function TransactionSection({
+   onReloadWorkspace,
+   onNotify,
+ }) {
++  const showAddress = tenants.some((t) => fullAddress(t));
+   const [usersCount, setUsersCount] = useState("1");
+   const [durationMonths, setDurationMonths] = useState(1);
+   const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
+@@ -1017,6 +1018,7 @@ export default function TransactionSection({
+                   </th>
+                 )}
+                 <th className="s8-cell-7">Tenant</th>
++                {showAddress && <th className="s8-cell-7">Billing Address</th>}
+                 <th className="s8-cell-7">Transaction Date</th>
+                 <th className="s8-cell-7">Tracking / Receipt ID</th>
+                 <th className="s8-cell-7">Users / Duration</th>
+@@ -1031,7 +1033,7 @@ export default function TransactionSection({
+             <tbody>
+               {filteredTransactions.length === 0 ? (
+                 <tr>
+-                  <td colSpan={11} className="s8-cell-8">
++                  <td colSpan={12} className="s8-cell-8">
+                     No matching license transactions found.
+                   </td>
+                 </tr>
+@@ -1063,6 +1065,9 @@ export default function TransactionSection({
+                       <td className="s8-cell-10">
+                         {getTenantLabel(tx, tenants)}
+                       </td>
++                      {showAddress && (
++                        <td className="s8-cell-7">{fullAddress(tenants.find((t) => String(t.id) === String(tx.tenant_id)))}</td>
++                      )}
+                       <td className="s8-cell-11">{fmtTxDate(getTxDate(tx))}</td>
+                       <td className="s8-cell-9">
+                         {trackingId}
 diff --git a/app/components/UserAccessPanel.jsx b/app/components/UserAccessPanel.jsx
 new file mode 100644
 index 0000000..34b79c2
@@ -744,6 +926,52 @@ index 6889409..a6fdb99 100644
        {kycError && <div className="s8-card-25">{kycError}</div>}
      </div>
    );
+diff --git a/app/components/account-setup/LicenseHistoryTab.jsx b/app/components/account-setup/LicenseHistoryTab.jsx
+index 99f16b6..bf8981e 100644
+--- a/app/components/account-setup/LicenseHistoryTab.jsx
++++ b/app/components/account-setup/LicenseHistoryTab.jsx
+@@ -3,7 +3,7 @@
+ import { cleanApproverDisplay, formatApprover } from "@/lib/approverLabel";
+ import { useCallback, useEffect, useMemo, useState } from "react";
+ import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
+-import { DEFAULT_DATE_FILTER, matchesDateFilter, downloadRecords } from "@/lib/billingRecords";
++import { DEFAULT_DATE_FILTER, matchesDateFilter, downloadRecords, fullAddress } from "@/lib/billingRecords";
+ 
+ function formatDateTime(value) {
+   if (!value) return "—";
+@@ -105,6 +105,7 @@ export default function LicenseHistoryTab({
+   const [busyId, setBusyId] = useState("");
+   const [emailOverride, setEmailOverride] = useState({});
+   const token = session?.access_token || "";
++  const showAddress = tenants.some((t) => fullAddress(t));
+ 
+   // Platform staff: load licences of ALL tenants (not just the tenant picked in the header) + reminder state.
+   const loadAll = useCallback(async () => {
+@@ -336,6 +337,7 @@ export default function LicenseHistoryTab({
+           <thead>
+             <tr className="s8-thead-2">
+               <th className="s8-cell-7">Tenant</th>
++              {showAddress && <th className="s8-cell-7">Billing Address</th>}
+               <th className="s8-cell-7">Seats</th>
+               <th className="s8-cell-7">Validity Status</th>
+               <th className="s8-cell-7">Transaction Date</th>
+@@ -349,7 +351,7 @@ export default function LicenseHistoryTab({
+           <tbody>
+             {filteredHistory.length === 0 ? (
+               <tr>
+-                <td colSpan={9} className="s8-cell-8">No license history entries match your filter.</td>
++                <td colSpan={10} className="s8-cell-8">No license history entries match your filter.</td>
+               </tr>
+             ) : (
+               filteredHistory.map((item, idx) => {
+@@ -360,6 +362,7 @@ export default function LicenseHistoryTab({
+                 return (
+                   <tr key={item.id || idx} className="s8-thead-5">
+                     <td className="s8-cell-15">{tenantName}</td>
++                    {showAddress && <td className="s8-cell-7">{fullAddress(tenants.find((t) => String(t.id) === String(item.tenant_id)))}</td>}
+                     <td className="s8-cell-15">{seats >= 0 ? `+${seats}` : seats} seats</td>
+                     <td className="s8-cell-7">
+                       <span
 diff --git a/app/components/billing/BillingDetailsForm.jsx b/app/components/billing/BillingDetailsForm.jsx
 new file mode 100644
 index 0000000..2c4c300
@@ -917,10 +1145,58 @@ index 3d92f90..d1767e0 100644
                  <button
                    type="submit"
 diff --git a/docs/DOCUMENTATION.md b/docs/DOCUMENTATION.md
-index 9ec7ab6..5806934 100644
+index 9ec7ab6..459abfc 100644
 --- a/docs/DOCUMENTATION.md
 +++ b/docs/DOCUMENTATION.md
-@@ -1221,7 +1221,7 @@ Words used here: "Supabase" = the database/login service, "Vercel" = where the w
+@@ -151,6 +151,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
+ | `.gitignore`, `android-app/.gitignore` | Files never committed |
+ | `.github/workflows/android-apk.yml` | Builds the APK on GitHub |
+ | `supabase/schema.sql` | Database tables, keys, indexes, security policies |
++| `supabase/schema_full.sql` | `schema.sql` plus the later additions; use this for an empty database |
+ | `supabase/config.toml` | Local Supabase CLI settings |
+ | `doc/ANDROID_APP_SETUP.md` | Android setup steps |
+ | `doc/TESTING_AND_PLAY_STORE.md` | Testing and Play Store checklist |
+@@ -164,7 +165,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
+ | `signup/page.js` | New company trial signup |
+ | `reset-password/page.js` | Set a new password from the email link |
+ | `(site)/page.js` | Website home page |
+-| `(site)/features`, `pricing`, `contact`, `download`, `privacy`, `terms` (`page.js` in each) | Website pages |
++| `(site)/features`, `pricing`, `contact`, `download`, `privacy`, `terms`, `cookies`, `refunds` (`page.js` in each) | Website pages |
+ | `(site)/layout.js`, `(site)/site.css` | Website header, footer and styles |
+ | `manifest.js`, `robots.js`, `sitemap.js` | Install-to-home-screen and search engine files |
+ | `icon.jsx`, `icon-192/route.js`, `icon-512/route.js`, `opengraph-image.jsx` | App icons and link preview image |
+@@ -173,6 +174,10 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
+ | Route | Purpose |
+ |---|---|
+ | `auth/session` | Login sessions: one web + one mobile per calling user |
++| `auth/login` | Sign in; counts wrong passwords and blocks after 3 |
++| `auth/password` | Forced password change and privacy consent |
++| `auth/unlock` | Blocked and inactive users; inactivity days |
++| `billing/profile` | Customer billing address and contact |
+ | `auth/check-seat` | License seat check |
+ | `auth/verify-admin` | Old email verification check (not called) |
+ | `signup` | Trial signup and verification email |
+@@ -219,6 +224,11 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
+ | `TeamLicensesSection.jsx` | Users and license seats |
+ | `TenantsSection.jsx` | Company management |
+ | `TransactionSection.jsx` | Payments |
++| `AccountGate.jsx` | Password change and consent screen after sign in |
++| `UserAccessPanel.jsx` | Reactivate blocked and inactive users |
++| `billing/BillingDetailsForm.jsx` | Billing details, inside the KYC tab |
++| `CookieNotice.jsx` | Cookie notice |
++| `SiteChatLoader.jsx` | Chat widget on website pages only |
+ | `AccountSetupSection.jsx` | Account setup and settings |
+ | `IncomingCallBanner.jsx` | Incoming call card on laptop |
+ | `MobileActionInbox.jsx` | Action cards inside the Android app |
+@@ -262,6 +272,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
+ |---|---|
+ | `supabaseClient.js`, `supabaseServer.js`, `supabaseConfig.js` | Browser connection, server connection and caller check, config |
+ | `mobileAuth.js` | Android app login by device token |
++| `accountSecurity.server.js` | Login block, inactivity, forced password change, consent version |
+ | `accessControl.js`, `hierarchy.js`, `leadScope.js`, `templateAccess.js` | Roles, permissions, who sees what |
+ | `channelCore.js`, `commChannelHelper.js`, `openChannel.js`, `logChannelSend.js` | Call, SMS, WhatsApp, email and templates |
+ | `deviceHandoff.js`, `fcmPush.js` | Laptop-to-phone alerts and Firebase push |
+@@ -1221,7 +1232,7 @@ Words used here: "Supabase" = the database/login service, "Vercel" = where the w
  | 0.4 | Run `supabase/migrations/20261222_03_chat_no_response.sql` once if you have not (chat "No response" bucket). Safe to repeat. | Supabase > SQL Editor | [ ] |
  | 0.5 | Super Admin > Account Setup > Company Details: set Company name to `CallLead Technologies Private Limited`, tick the logo places, **Save**. Fill GSTIN and PAN if you have them. | CRM | [ ] |
  | 0.6 | Run `supabase/migrations/20261223_01_rebrand_stored_text.sql` as it is (preview). Read the Messages tab. If it lists the rows you expect, change `do_apply` to `true` and run again. This replaces S2C / Simple To Call / "CallLead Solutions" in saved chat answers, templates and company text. | Supabase > SQL Editor | [ ] |
@@ -929,7 +1205,7 @@ index 9ec7ab6..5806934 100644
  | 0.8 | GitHub > Actions > "Build Android APK" > run. Install the new APK on a test phone. App name, icon and setup screen should say CallLead. | GitHub + phone | [ ] |
  | 0.9 | Run the full test (`doc/SYSTEM_TEST_GUIDE.md`) on the current Vercel address. Write down what fails; we fix those before moving anything. | all | [ ] |
  
-@@ -1676,7 +1676,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
+@@ -1676,7 +1687,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
  | 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
  | 9 | Chats in lead history ("Chat communication" with transcript) | Built (`chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
  | 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
@@ -938,7 +1214,7 @@ index 9ec7ab6..5806934 100644
  | 10A | Website content: new home page (feature explorer, chat section, calculator, FAQ), features with Chat, use-cases, FAQ page; contact details read from Super Admin company details (no env vars); chat key env `NEXT_PUBLIC_SITE_CHAT_KEY` | Built (`chat-step10a.zip`); waiting for owner test. Screenshots still to add |
  | 10B | SEO and structured data | Pending |
  Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
-@@ -1738,7 +1738,7 @@ In-portal bell + sound on new assigned chat and new visitor message (`app/compon
+@@ -1738,7 +1749,7 @@ In-portal bell + sound on new assigned chat and new visitor message (`app/compon
  Tests: chat assigned -> sound and badge; background tab -> desktop notification; app closed -> Android push opens the chat.
  
  ### STEP 8 as built
@@ -947,7 +1223,7 @@ index 9ec7ab6..5806934 100644
  Timeout: `lib/chatSweep.server.js`. An `assigned` chat with no agent reply after `reply_timeout_seconds` is claimed atomically, moved to the next free agent (excluding the agent who missed it and `transferred_from`; max 3 moves via `transfer_count`), with a system note and an Android push. If nobody else is free it stays with the same agent, a "Reply overdue" note is added once, and the bell turns red. Also assigns `waiting` chats (under 30 min old) as soon as an agent becomes available. No cron and no SQL: runs from the agent bell check (`agent/alerts`, every ~5 s) and the visitor status poll (`public/status`). pg_cron is optional later.
  Supervisors (roles tenant_admin, admin, manager, supervisor, team_leader, team_lead): Chat tab shows a "My chats | All chats" switch; all-chats is read only (`agent/conversations?scope=all`, `agent/messages` allows reading any company chat). Company-wide, not limited by hierarchy.
  Reports: `app/api/chat/reports/route.js` + `app/components/reports/ChatReport.jsx` (at the bottom of the Reports tab): chats, answered, not answered, moved, avg first reply, avg chat time, by agent and by day (India time), CSV download.
-@@ -1793,7 +1793,7 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
+@@ -1793,7 +1804,7 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
  - No SQL. `app/components/SiteChatWidget.jsx` renders the normal script tag (`/calllead-chat.js`, `data-key`) on the marketing pages only (`app/(site)/layout.js`, one import and one line). The portal and signup pages do not get it.
  - The key comes from the Vercel env var `NEXT_PUBLIC_SITE_CHAT_KEY` (the tenant's `cl_...` public key). Empty = nothing loads. Redeploy after setting it, because `NEXT_PUBLIC_` values are fixed at build time.
  - The site's own host is always an allowed website. When the custom domain is bought, add it under Allowed websites in the Chat tab.
@@ -956,7 +1232,7 @@ index 9ec7ab6..5806934 100644
  - Full steps: `doc/WEBSITE_CHAT_SETUP.md`.
  
  ---
-@@ -2272,10 +2272,10 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
+@@ -2272,10 +2283,10 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
  ### Website chat
  - The visitor form no longer has a hidden trap field (autofill could stop a visitor reaching an agent).
  - `20261225_01_chat_pick_agent_any_session.sql` lets agents on the Android app receive chats and gives phone agents a 30 minute check-in grace.
@@ -969,7 +1245,7 @@ index 9ec7ab6..5806934 100644
  
  ### Screen changes
  - Tapping a number in a list opens the calling page; only the number there dials. "Start Calling" opens the first lead and dials it.
-@@ -2283,3 +2283,39 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
+@@ -2283,3 +2294,41 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
  - One shared calling page (`calling/CallingPage.jsx`) and contact actions (`ContactActions.jsx`).
  - Compact chat, no Skip button, slim bottom bar, square header icons; the reminder panel closes after Open.
  - `GET /api/leads` also accepts repeated `st`, `disp`, `disp2`, `cf`, plus `due_from`, `due_to` and `overdue`.
@@ -983,6 +1259,8 @@ index 9ec7ab6..5806934 100644
 +- **Inactive:** agents, supervisors and team leaders not seen for `tenants.inactive_after_days` (default 30, 0 = off).
 +- **Reactivate:** "User access" panel (Profile or Account Setup). Super admin, provisioning, NOC: all tenants. Tenant admin: own tenant. Only the super admin can change staff accounts.
 +- **Super admin blocked and no second one:** in SQL run `update user_security set locked_at=null, failed_attempts=0 where user_id='<id>'; update auth.users set banned_until=null where id='<id>';`
++- **Unblock:** setting a new password in Team & Licenses also unblocks the user.
++- **Phone app:** a blocked or inactive user's device token is refused too.
 +- **Consent:** stored in `consent_records`. Change `POLICY_VERSION` in `lib/accountSecurity.server.js` to ask everyone again.
 +- **Emails:** Company Details, or env `COMPANY_EMAIL`, `COMPANY_BILLING_EMAIL`, `COMPANY_SALES_EMAIL`, `ADMIN_ALERT_EMAIL`.
 +- **Billing details:** Account Setup > KYC.
@@ -1015,10 +1293,10 @@ rename from doc/website-chat-faqs.csv
 rename to docs/website-chat-faqs.csv
 diff --git a/lib/accountSecurity.server.js b/lib/accountSecurity.server.js
 new file mode 100644
-index 0000000..2eef5fe
+index 0000000..862b609
 --- /dev/null
 +++ b/lib/accountSecurity.server.js
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,41 @@
 +// SERVER ONLY. Login lock, inactivity and forced password change (table user_security).
 +export const MAX_FAILED = 3;
 +export const POLICY_VERSION = "2026-12";
@@ -1053,25 +1331,59 @@ index 0000000..2eef5fe
 +  const now = new Date().toISOString();
 +  await client.from("user_security").upsert({ user_id: userId, last_seen_at: now, updated_at: now, ...extra }, { onConflict: "user_id" });
 +}
++
++// An admin setting a new password also lifts the 3-wrong-passwords block and restarts the inactivity clock.
++export async function setPasswordAndUnblock(client, userId, password, extra = {}) {
++  const { error } = await client.auth.admin.updateUserById(userId, { password, ban_duration: "none" });
++  if (!error) await touchUser(client, userId, { failed_attempts: 0, locked_at: null, ...extra });
++  return { error };
++}
 diff --git a/lib/billingRecords.js b/lib/billingRecords.js
-index 2405373..3af0067 100644
+index 2405373..98340db 100644
 --- a/lib/billingRecords.js
 +++ b/lib/billingRecords.js
-@@ -358,7 +358,7 @@ table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td
+@@ -77,6 +77,8 @@ const extOf = (name, type) => {
+   return "bin";
+ };
+ 
++export const fullAddress = (t) =>
++  [t?.billing_address, t?.billing_city, t?.billing_state, t?.billing_pincode].filter(Boolean).join(", ");
+ const tenantOf = (tenants, id) => (tenants || []).find((t) => String(t.id) === String(id)) || {};
+ 
+ export const customerIdOf = (tenant, tenantId) =>
+@@ -209,7 +211,7 @@ const COLUMNS = {
+     ["Approver Department", (d) => d.item.approved_by_department],
+     ["Billing Email", (d) => d.tenant.billing_email],
+     ["Billing Phone", (d) => d.tenant.billing_phone],
+-    ["Billing Address", (d) => d.tenant.billing_address],
++    ["Billing Address", (d) => fullAddress(d.tenant)],
+     ["Billing State", (d) => d.tenant.billing_state],
+     ["Business Type", (d) => d.tenant.business_type],
+     ["Document File Name", (d) => d.item.document_name],
+@@ -239,7 +241,7 @@ const COLUMNS = {
+     ["GSTIN", (d) => d.item.gstin || d.item.metadata?.gstin],
+     ["Billing Email", (d) => d.tenant.billing_email],
+     ["Billing Phone", (d) => d.tenant.billing_phone],
+-    ["Billing Address", (d) => d.tenant.billing_address],
++    ["Billing Address", (d) => fullAddress(d.tenant)],
+     ["Attachment File Name", (d) => d.item.proof_name || d.item.metadata?.proof_name],
+     ["Transaction ID (internal)", (d) => d.item.id],
+   ],
+@@ -358,7 +360,7 @@ table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td
      ${row("Name", company.name)}${row("Proprietor", company.proprietor)}${row("Address", company.address)}${row("GSTIN", company.gstin)}${row("PAN", company.pan)}${row("Email", company.email)}${row("Phone", company.phone)}
     </table></div>
     <div class="card"><h3>Customer details</h3><table>
 -    ${row("Customer", desc.tenantName)}${row("Legal name", t.legal_name)}${row("PAN", pan)}${row("GSTIN", gstin)}${row("Email", t.billing_email)}${row("Phone", t.billing_phone)}${row("Address", [t.billing_address, t.billing_state].filter(Boolean).join(", "))}
-+    ${row("Customer", desc.tenantName)}${row("Legal name", t.legal_name)}${row("PAN", pan)}${row("GSTIN", gstin)}${row("Email", t.billing_email)}${row("Phone", t.billing_phone)}${row("Address", [t.billing_address, t.billing_city, t.billing_state, t.billing_pincode].filter(Boolean).join(", "))}
++    ${row("Customer", desc.tenantName)}${row("Legal name", t.legal_name)}${row("PAN", pan)}${row("GSTIN", gstin)}${row("Email", t.billing_email)}${row("Phone", t.billing_phone)}${row("Address", fullAddress(t))}
     </table></div>
    </div>
    <div class="grid" style="margin-top:18px">
-@@ -423,7 +423,7 @@ export function receiptPdfModel(desc, company = {}) {
+@@ -423,7 +425,7 @@ export function receiptPdfModel(desc, company = {}) {
        ["GSTIN", gstin],
        ["Email", t.billing_email],
        ["Phone", t.billing_phone],
 -      ["Address", [t.billing_address, t.billing_state].filter(Boolean).join(", ")],
-+      ["Address", [t.billing_address, t.billing_city, t.billing_state, t.billing_pincode].filter(Boolean).join(", ")],
++      ["Address", fullAddress(t)],
      ]),
      licenseRows: rows([
        ["Users (seats) added", String(desc.users ?? "")],
@@ -1129,6 +1441,27 @@ index d25c57c..65ce25e 100644
  <p>Thank you,<br/>CallLead</p></div>`;
    return { subject, text, html };
  }
+diff --git a/lib/mobileAuth.js b/lib/mobileAuth.js
+index f4d5a83..e4384f5 100644
+--- a/lib/mobileAuth.js
++++ b/lib/mobileAuth.js
+@@ -6,6 +6,7 @@
+ // re-checked on every request (inactive user = rejected).
+ import { createHash } from "crypto";
+ import { getCallerProfile, extractBearerToken } from "@/lib/supabaseServer";
++import { accessBlock, MUST_CHANGE_MSG } from "@/lib/accountSecurity.server";
+ 
+ export const DEVICE_PREFIX = "s2cd_";
+ export const hashDeviceToken = (t) => createHash("sha256").update(String(t)).digest("hex");
+@@ -32,6 +33,8 @@ export async function getMobileCaller(req, supabase) {
+   const { data: profile } = await supabase.from("profiles").select("*").eq("id", dev.user_id).maybeSingle();
+   if (!profile) return { error: "Account not found", status: 403 };
+   if (profile.is_active === false) return { error: "Profile is inactive", status: 403 };
++  const block = await accessBlock(supabase, profile);
++  if (block && block !== MUST_CHANGE_MSG) return { error: block, status: 403 };
+ 
+   const value = { user: { id: String(dev.user_id) }, profile, status: 200, device_id: dev.id };
+   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
 diff --git a/lib/signupHelpers.js b/lib/signupHelpers.js
 index 5bf1116..5144e50 100644
 --- a/lib/signupHelpers.js
@@ -1300,10 +1633,31 @@ index 1db91fd..6d808a6 100644
          source: "/downloads/version.json",
          headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
 diff --git a/public/calllead-chat.js b/public/calllead-chat.js
-index 1e50dd9..333e446 100644
+index 1e50dd9..1a5ecbc 100644
 --- a/public/calllead-chat.js
 +++ b/public/calllead-chat.js
-@@ -63,7 +63,7 @@
+@@ -7,6 +7,7 @@
+   if (!key) return;
+   window.__callleadChatLoaded = true;
+   var embedded = script.getAttribute("data-embedded") === "1";
++  var siteSkin = script.getAttribute("data-skin") === "site";
+   var api = (script.getAttribute("data-api") || new URL(script.src, location.href).origin).replace(/\/$/, "") + "/api/chat/public";
+   var LS = "calllead_chat_" + key;
+   var cfg = { bot_name: "Assistant", greeting: "Hi! How can I help you today?", theme_color: "#2563eb", ask_email: true };
+@@ -40,10 +41,10 @@
+     host.setAttribute("data-calllead-chat", "");
+     document.body.appendChild(host);
+     var root = host.attachShadow({ mode: "open" });
+-    var col = cfg.theme_color;
++    var col = siteSkin ? "#4f46e5" : cfg.theme_color;
+     root.innerHTML =
+       "<style>" +
+-      ":host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}" +
++      ":host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}" +
+       ".btn{position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:0;background:" + col + ";color:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:2147483646}" +
+       ".panel{position:fixed;right:20px;bottom:88px;width:360px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 110px);background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;z-index:2147483647;color:#0f172a}" +
+       ".panel.open{display:flex}" +
+@@ -63,9 +64,11 @@
        ".again{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left;display:none}.again.on{display:block}" +
        ".agent{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left}" +
        ".form{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;align-self:stretch}" +
@@ -1311,8 +1665,12 @@ index 1e50dd9..333e446 100644
 +      ".form input:not([type=checkbox]){border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px}.form .hp{position:absolute;left:-9999px;opacity:0}" +
        ".sug{display:none;flex-direction:column;gap:4px;padding:6px 8px 0;background:#fff;border-top:1px solid #e2e8f0}.sug.on{display:flex}.sug button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}.sug button:hover{border-color:" + col + "}" +
        ".err{color:#b91c1c;font-size:12px}.form button{background:" + col + ";color:#fff;border:0;border-radius:8px;padding:9px;cursor:pointer;font-size:14px}" +
++      // Same values as app/(site)/site.css: brand gradient, ink, corner radius and text size.
++      (siteSkin ? ".panel{border-radius:16px;border:1px solid #e2e8f0}.hd{font-weight:800}.hd,.btn,.send,.form button,.m.me{background:linear-gradient(135deg,#4f46e5,#6366f1)}.form button,.send{border-radius:12px;font-weight:700}.m,.ft input,.form input:not([type=checkbox]),.send,.form button{font-size:15px}.ft input,.form input:not([type=checkbox]){border-radius:12px}@media (max-width:600px){.panel{border:0;border-radius:0}}" : "") +
        "</style>" +
-@@ -176,6 +176,8 @@
+       '<div class="' + (embedded ? "emb" : "") + '">' +
+       (embedded ? "" : '<button class="btn" aria-label="Open chat">&#128172;</button>') +
+@@ -176,13 +179,15 @@
          '<input name="name" placeholder="Your name" maxlength="80" required>' +
          '<input name="phone" placeholder="Mobile number" inputmode="tel" maxlength="16" required>' +
          (cfg.ask_email ? '<input name="email" type="email" placeholder="Email (optional)" maxlength="120">' : "") +
@@ -1321,7 +1679,15 @@ index 1e50dd9..333e446 100644
          '<div class="err"></div><button>Connect me to an agent</button>';
        f.onsubmit = function (e) {
          e.preventDefault();
-@@ -196,6 +198,7 @@
+         var v = function (n) { var el = f.elements[n]; return el ? el.value : ""; };
+         var err = f.querySelector(".err"), sub = f.querySelector("button");
+         err.textContent = ""; sub.disabled = true;
+-        http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), page_url: location.href }).then(function (r) {
++        http("POST", "/start", { name: v("name"), phone: v("phone"), email: v("email"), consent: f.elements.consent.checked, page_url: location.href }).then(function (r) {
+           if (!r.ok) { sub.disabled = false; err.textContent = (r.error || "Could not send. Please try again.") + (r.detail ? " [" + r.detail + "]" : ""); return; }
+           f.remove(); add(r.message, "bot");
+           saved.convo = r.conversation_id; saved.token = r.token; saved.after = null; saved.at = Date.now(); persist(); watch();
+@@ -196,6 +201,7 @@
        if (poll || !saved.convo) return;
        agentBtn.style.display = "none"; againBtn.className = "again on"; input.placeholder = PH_AGENT;
        poll = setInterval(function () {
@@ -1350,10 +1716,10 @@ index 1d0a0ab..0000000
 -})();
 diff --git a/supabase/migrations/20261226_01_accounts_consent.sql b/supabase/migrations/20261226_01_accounts_consent.sql
 new file mode 100644
-index 0000000..759a14c
+index 0000000..1f3256f
 --- /dev/null
 +++ b/supabase/migrations/20261226_01_accounts_consent.sql
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,61 @@
 +-- Logo options, login lock / inactivity / forced password change, consent records, billing details.
 +-- Safe to run more than once.
 +alter table public.company_settings add column if not exists logo_places jsonb;
@@ -1380,6 +1746,8 @@ index 0000000..759a14c
 +  source text not null,
 +  created_at timestamptz not null default now()
 +);
++alter table public.consent_records add column if not exists tenant_id uuid;
++alter table public.consent_records add column if not exists phone text;
 +alter table public.consent_records enable row level security;
 +create index if not exists consent_records_user on public.consent_records (user_id);
 +
@@ -1414,10 +1782,44 @@ index 0000000..759a14c
 +
 +notify pgrst, 'reload schema';
 diff --git a/supabase/schema_full.sql b/supabase/schema_full.sql
-index 763abec..55aca8f 100644
+index 763abec..09ce89c 100644
 --- a/supabase/schema_full.sql
 +++ b/supabase/schema_full.sql
-@@ -1896,3 +1896,64 @@ end $x$;
+@@ -1465,24 +1465,25 @@ create table if not exists public.chat_agent_presence (user_id uuid not null, te
+ create table if not exists public.chat_conversations (id uuid not null default gen_random_uuid(), tenant_id uuid not null, project_id uuid, lead_id uuid, assigned_to uuid, status text not null default 'bot'::text, visitor_token text, visitor_name text, visitor_phone text, visitor_email text, page_url text, started_at timestamp with time zone not null default now(), assigned_at timestamp with time zone, last_visitor_message_at timestamp with time zone, last_agent_message_at timestamp with time zone, ended_at timestamp with time zone, ended_by uuid, end_reason text, transferred_from uuid, transfer_count integer not null default 0, visitor_token_hash text, source_url text, created_at timestamp with time zone default now(), updated_at timestamp with time zone default now(), parent_conversation_id uuid);
+ create table if not exists public.chat_faqs (id uuid not null default gen_random_uuid(), tenant_id uuid not null, question text not null, answer text not null, keywords text, sort_order integer not null default 0, is_active boolean not null default true, created_at timestamp with time zone not null default now());
+ create table if not exists public.chat_rate_events (id bigint generated by default as identity, rate_key text not null, created_at timestamp with time zone not null default now());
++create table if not exists public.chat_messages (id uuid not null default gen_random_uuid(), tenant_id uuid, conversation_id uuid not null, sender_type text not null default 'system'::text, sender_id uuid, body text not null default ''::text, created_at timestamp with time zone not null default now());
+ create table if not exists public.chat_settings (tenant_id uuid not null, enabled boolean not null default false, project_id uuid, public_key text, bot_name text not null default 'Assistant'::text, greeting text not null default 'Hi! How can I help you today?'::text, theme_color text not null default '#2563eb'::text, allowed_domains text[] not null default '{}'::text[], ask_email boolean not null default true, no_agent_message text not null default 'All our agents are busy right now. Please leave your details and we will call you back.'::text, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now(), reply_timeout_seconds integer not null default 60, max_open_chats integer not null default 3, eligible_roles text[] not null default ARRAY['agent'::text, 'team_leader'::text, 'team_lead'::text, 'supervisor'::text]);
+ create table if not exists public.company_settings (id boolean not null default true, name text, proprietor text, address text, gstin text, pan text, email text, phone text, website text, updated_by uuid, updated_at timestamp with time zone not null default now());
+ create table if not exists public.deleted_leads (id uuid not null default gen_random_uuid(), lead_id uuid not null, tenant_id uuid, project_id uuid, lead_name text, phone text, deleted_by uuid, deleted_by_name text, deleted_at timestamp with time zone not null default now(), restored_at timestamp with time zone, lead jsonb not null, call_logs jsonb not null default '[]'::jsonb, follow_ups jsonb not null default '[]'::jsonb);
+ create table if not exists public.discount_coupons (id uuid not null default gen_random_uuid(), code text not null, description text, discount_percent numeric(5,2) not null, valid_from timestamp with time zone, valid_to timestamp with time zone, is_active boolean not null default true, usage_limit integer, times_used integer not null default 0, created_by uuid, updated_by uuid, created_at timestamp with time zone not null default now(), updated_at timestamp with time zone not null default now());
+ 
+ -- ---------- 3. Keys and checks ----------
+-do $x$ begin alter table public.chat_agent_presence add constraint chat_agent_presence_pkey PRIMARY KEY (user_id); exception when duplicate_object or duplicate_table then null; end $x$;
++do $x$ begin alter table public.chat_agent_presence add constraint chat_agent_presence_pkey PRIMARY KEY (user_id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
+ do $x$ begin alter table public.chat_conversations add constraint chat_conversations_status_check CHECK ((status = ANY (ARRAY['waiting'::text, 'assigned'::text, 'active'::text, 'ended'::text, 'closed'::text, 'transferred'::text]))); exception when duplicate_object or duplicate_table then null; end $x$;
+-do $x$ begin alter table public.chat_conversations add constraint chat_conversations_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table then null; end $x$;
+-do $x$ begin alter table public.chat_faqs add constraint chat_faqs_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table then null; end $x$;
+-do $x$ begin alter table public.chat_rate_events add constraint chat_rate_events_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table then null; end $x$;
+-do $x$ begin alter table public.chat_settings add constraint chat_settings_pkey PRIMARY KEY (tenant_id); exception when duplicate_object or duplicate_table then null; end $x$;
++do $x$ begin alter table public.chat_conversations add constraint chat_conversations_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
++do $x$ begin alter table public.chat_faqs add constraint chat_faqs_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
++do $x$ begin alter table public.chat_rate_events add constraint chat_rate_events_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
++do $x$ begin alter table public.chat_settings add constraint chat_settings_pkey PRIMARY KEY (tenant_id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
+ do $x$ begin alter table public.chat_settings add constraint chat_settings_public_key_key UNIQUE (public_key); exception when duplicate_object or duplicate_table then null; end $x$;
+-do $x$ begin alter table public.company_settings add constraint company_settings_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table then null; end $x$;
++do $x$ begin alter table public.company_settings add constraint company_settings_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
+ do $x$ begin alter table public.company_settings add constraint company_settings_single_row CHECK (id); exception when duplicate_object or duplicate_table then null; end $x$;
+-do $x$ begin alter table public.deleted_leads add constraint deleted_leads_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table then null; end $x$;
++do $x$ begin alter table public.deleted_leads add constraint deleted_leads_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
+ do $x$ begin alter table public.discount_coupons add constraint discount_coupons_dates_check CHECK (((valid_from IS NULL) OR (valid_to IS NULL) OR (valid_to >= valid_from))); exception when duplicate_object or duplicate_table then null; end $x$;
+-do $x$ begin alter table public.discount_coupons add constraint discount_coupons_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table then null; end $x$;
++do $x$ begin alter table public.discount_coupons add constraint discount_coupons_pkey PRIMARY KEY (id); exception when duplicate_object or duplicate_table or invalid_table_definition then null; end $x$;
+ do $x$ begin alter table public.discount_coupons add constraint discount_coupons_percent_check CHECK (((discount_percent > (0)::numeric) AND (discount_percent <= (100)::numeric))); exception when duplicate_object or duplicate_table then null; end $x$;
+ do $x$ begin alter table public.discount_coupons add constraint discount_coupons_limit_check CHECK (((usage_limit IS NULL) OR (usage_limit > 0))); exception when duplicate_object or duplicate_table then null; end $x$;
+ do $x$ begin alter table public.discount_coupons add constraint discount_coupons_used_check CHECK ((times_used >= 0)); exception when duplicate_object or duplicate_table then null; end $x$;
+@@ -1896,3 +1897,66 @@ end $x$;
  analyze;
  
  analyze;
@@ -1449,6 +1851,8 @@ index 763abec..55aca8f 100644
 +  source text not null,
 +  created_at timestamptz not null default now()
 +);
++alter table public.consent_records add column if not exists tenant_id uuid;
++alter table public.consent_records add column if not exists phone text;
 +alter table public.consent_records enable row level security;
 +create index if not exists consent_records_user on public.consent_records (user_id);
 +
