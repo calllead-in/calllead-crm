@@ -132,7 +132,7 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             v.setPadding(b.left, b.top, b.right, b.bottom)
-            insets
+            WindowInsetsCompat.CONSUMED   // space is used here, so the web page must not add it again
         }
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
