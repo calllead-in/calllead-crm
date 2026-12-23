@@ -86,77 +86,72 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
   const fmt = (v) => (v ? new Date(v).toLocaleString() : "");
 
   return (
-    <div className="cl-pop-back" role="dialog" aria-modal="true" onClick={onClose}
-      style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.45)", zIndex: 1000, display: "grid", placeItems: "center", padding: 12 }}>
-      <div className="cl-pop" onClick={(e) => e.stopPropagation()}
-        style={{ background: "#fff", borderRadius: 12, width: "min(860px,100%)", maxHeight: "90vh", display: "flex", flexDirection: "column", padding: 16, gap: 10 }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <h3 style={{ margin: 0, flex: 1 }}>Recycle Bin <span style={{ fontWeight: 400, fontSize: 13 }}>({total} deleted)</span></h3>
-          <input placeholder="Search name or phone" value={q}
+    <div className="cl-pop-back ix-130" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="cl-pop ix-131" onClick={(e) => e.stopPropagation()}>
+        <div className="ix-132">
+          <h3 className="ix-133">Recycle Bin <span className="ix-134">({total} deleted)</span></h3>
+          <input aria-label="Search name or phone" placeholder="Search name or phone" value={q}
             onChange={(e) => { setQ(e.target.value); setPage(1); }}
-            style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 8 }} />
+            className="ix-135" />
           <button type="button" className="cp-btn" onClick={onClose}>Close</button>
         </div>
         {confirm && (
-          <div style={{ border: "1px solid #fecaca", background: "#fef2f2", borderRadius: 8, padding: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 13 }}>
-            <span style={{ flex: 1, minWidth: 200 }}>
+          <div className="ix-136">
+            <span className="ix-137">
               <strong>{confirm.text}</strong> This cannot be undone. Type <strong>DELETE</strong> to confirm.
             </span>
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE"
-              style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 8, width: 110 }} />
-            <button type="button" className="cp-btn" disabled={busy || typed.trim().toUpperCase() !== "DELETE"}
-              style={{ color: "#b91c1c", borderColor: "#fecaca" }} onClick={runPurge}>
+            <input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE"
+              className="ix-138" />
+            <button type="button" className="cp-btn ix-112" disabled={busy || typed.trim().toUpperCase() !== "DELETE"} onClick={runPurge}>
               {busy ? "Deleting..." : "Confirm delete"}
             </button>
             <button type="button" className="cp-btn" disabled={busy} onClick={() => setConfirm(null)}>Cancel</button>
           </div>
         )}
-        {msg && <div style={{ fontSize: 13, background: "#f1f5f9", padding: "6px 10px", borderRadius: 8 }}>{msg}</div>}
-        <div style={{ overflow: "auto", border: "1px solid #e2e8f0", borderRadius: 8 }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        {msg && <div className="ix-139">{msg}</div>}
+        <div className="ix-140">
+          <table className="ix-84">
             <thead>
-              <tr style={{ textAlign: "left", background: "#f8fafc" }}>
-                <th style={{ padding: 8, width: 30 }}>
-                  <input type="checkbox" checked={allOnPage} onChange={(e) => setPicked(e.target.checked ? items.map((i) => i.id) : [])} />
+              <tr className="ix-141">
+                <th className="ix-142">
+                  <input aria-label="Select all on this page" type="checkbox" checked={allOnPage} onChange={(e) => setPicked(e.target.checked ? items.map((i) => i.id) : [])} />
                 </th>
-                <th style={{ padding: 8 }}>Customer</th><th style={{ padding: 8 }}>Phone</th>
-                <th style={{ padding: 8 }}>Deleted by</th><th style={{ padding: 8 }}>Deleted at</th>
+                <th className="ix-143">Customer</th><th className="ix-143">Phone</th>
+                <th className="ix-143">Deleted by</th><th className="ix-143">Deleted at</th>
               </tr>
             </thead>
             <tbody>
               {items.map((i) => (
-                <tr key={i.id} style={{ borderTop: "1px solid #e2e8f0" }}>
-                  <td style={{ padding: 8 }}>
-                    <input type="checkbox" checked={picked.includes(i.id)}
+                <tr key={i.id} className="ix-86">
+                  <td className="ix-143">
+                    <input aria-label={`Select ${i.lead_name || i.phone || "lead"}`} type="checkbox" checked={picked.includes(i.id)}
                       onChange={(e) => setPicked((p) => (e.target.checked ? [...p, i.id] : p.filter((x) => x !== i.id)))} />
                   </td>
-                  <td style={{ padding: 8 }}>{i.lead_name || "-"}</td>
-                  <td style={{ padding: 8 }}>{i.phone || "-"}</td>
-                  <td style={{ padding: 8 }}>{i.deleted_by_name || "-"}</td>
-                  <td style={{ padding: 8 }}>{fmt(i.deleted_at)}</td>
+                  <td className="ix-143">{i.lead_name || "-"}</td>
+                  <td className="ix-143">{i.phone || "-"}</td>
+                  <td className="ix-143">{i.deleted_by_name || "-"}</td>
+                  <td className="ix-143">{fmt(i.deleted_at)}</td>
                 </tr>
               ))}
-              {!items.length && <tr><td colSpan={5} style={{ padding: 16, textAlign: "center", color: "#64748b" }}>{busy ? "Loading..." : "The Recycle Bin is empty."}</td></tr>}
+              {!items.length && <tr><td colSpan={5} className="ix-144">{busy ? "Loading..." : "The Recycle Bin is empty."}</td></tr>}
             </tbody>
           </table>
         </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <div className="ix-132">
           <button type="button" className="cp-btn" disabled={busy || !picked.length} onClick={() => restore(picked)}>
             Restore selected ({picked.length})
           </button>
-          <button type="button" className="cp-btn" disabled={busy || !picked.length}
-            style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+          <button type="button" className="cp-btn ix-112" disabled={busy || !picked.length}
             onClick={() => askPurge({ ids: picked }, `Permanently delete ${picked.length} selected prospect(s)?`)}>
             Delete permanently ({picked.length})
           </button>
-          <button type="button" className="cp-btn" disabled={busy || !total}
-            style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+          <button type="button" className="cp-btn ix-112" disabled={busy || !total}
             onClick={() => askPurge({ all: true }, `Empty the whole Recycle Bin (${total} prospect(s))?`)}>
             Empty bin
           </button>
-          <span style={{ flex: 1 }} />
+          <span className="ix-52" />
           <button type="button" className="cp-btn" disabled={page <= 1 || busy} onClick={() => setPage((p) => p - 1)}>← Prev</button>
-          <span style={{ fontSize: 13 }}>Page {page} of {pages}</span>
+          <span className="ix-116">Page {page} of {pages}</span>
           <button type="button" className="cp-btn" disabled={page >= pages || busy} onClick={() => setPage((p) => p + 1)}>Next →</button>
         </div>
       </div>

@@ -32,7 +32,7 @@ export default function PlatformReminderAlert({ session, profile, onOpen }) {
   return (
     <div className="rm-alert">
       <span>
-        🔔 <strong>{pending}</strong> tenant{pending === 1 ? "" : "s"} with a license expiring within 5 days still need a payment reminder.
+        <strong>{pending}</strong> tenant{pending === 1 ? "" : "s"} with a license expiring within 5 days still need a payment reminder.
       </span>
       <span className="rm-alert-actions">
         <button type="button" className="rm-btn" onClick={onOpen}>Review &amp; send</button>

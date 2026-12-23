@@ -33,7 +33,7 @@ export default function ChannelSendsReport({ session, rangeStart, rangeEnd, user
   const rows = (data?.by_user || []).slice().sort((a, b) => b.total - a.total);
   return (
     <div>
-      <h3 className="rpt-heading-5">💬 SMS / WhatsApp / Email Sends</h3>
+      <h3 className="rpt-heading-5">SMS / WhatsApp / Email Sends</h3>
       <p className="rpt-text-19">
         Counts of times an agent opened SMS, WhatsApp or Email to a prospect, in the selected report date range.
       </p>

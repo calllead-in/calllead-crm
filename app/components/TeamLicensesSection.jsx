@@ -625,7 +625,7 @@ export default function TeamLicensesSection({
             </button>
           </div>
 
-          <input
+          <input aria-label="Search by name, user ID, email, role..."
             type="search"
             name="directory_filter_input"
             autoComplete="off"
@@ -673,7 +673,7 @@ export default function TeamLicensesSection({
                       <td className="s8-cell-9">{u.user_id || "—"}</td>
                       <td className="s8-cell-10">
                         {isEditing ? (
-                          <input
+                          <input aria-label="Full name"
                             type="text"
                             value={editForm.full_name}
                             onChange={(e) =>
@@ -688,7 +688,7 @@ export default function TeamLicensesSection({
                       <td className="s8-cell-11">{u.email}</td>
                       <td className="s8-cell-7">
                         {isEditing && !protectedAdmin ? (
-                          <select
+                          <select aria-label="Role"
                             value={editForm.role}
                             onChange={(e) =>
                               setEditForm((f) => ({
@@ -718,7 +718,7 @@ export default function TeamLicensesSection({
                       </td>
                       <td className="s8-cell-11">
                         {isEditing ? (
-                          <select
+                          <select aria-label="Reports to"
                             value={editForm.reports_to}
                             onChange={(e) =>
                               setEditForm((f) => ({ ...f, reports_to: e.target.value }))
@@ -740,7 +740,7 @@ export default function TeamLicensesSection({
                       <td className="s8-cell-11">
                         {isEditing ? (
                           <div className="s8-div-3">
-                            <select
+                            <select aria-label="Telephony type"
                               value={editForm.telephony_type}
                               onChange={(e) =>
                                 setEditForm((f) => ({ ...f, telephony_type: e.target.value }))
@@ -750,7 +750,7 @@ export default function TeamLicensesSection({
                               <option value="mobile">mobile</option>
                               <option value="simple2call">CallLead calling</option>
                             </select>
-                            <input
+                            <input aria-label="Phone"
                               type="text"
                               value={editForm.phone_number}
                               onChange={(e) =>
@@ -837,7 +837,7 @@ export default function TeamLicensesSection({
                             )}
                           </div>
                           <div className="s8-row-6">
-                            <input
+                            <input aria-label="New password"
                               type="password"
                               name={`pw_reset_${u.id}`}
                               autoComplete="new-password"

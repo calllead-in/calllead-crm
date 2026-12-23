@@ -119,7 +119,7 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
   if (loading) return <div className="s8-card-17">Loading FAQs…</div>;
 
   return (
-    <div className="s8-card-17" style={{ marginTop: 16 }}>
+    <div className="s8-card-17 ix-58">
       <h3 className="s8-heading-8">Chat FAQs ({faqs.length}/{FAQ_LIMITS.perTenant})</h3>
       <p className="s8-text">
         The bot answers visitors from this list. Add keywords for other words people may use (for example “price” → cost, rate, charges).
@@ -143,11 +143,11 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
           <input className="s8-control-22" value={form.keywords} maxLength={FAQ_LIMITS.keywords} disabled={busy}
             placeholder="android apk install" onChange={(e) => setForm({ ...form, keywords: e.target.value })} />
         </label>
-        <div className="cp-wide" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="cp-wide ix-59">
           <button type="submit" disabled={busy} className="s8-btn-35">Add FAQ</button>
-          <label className="rpt-btn-white" style={{ cursor: "pointer" }}>
+          <label className="rpt-btn-white ix-60">
             Upload CSV file
-            <input type="file" accept=".csv,text/csv" onChange={pickFile} style={{ display: "none" }} />
+            <input type="file" accept=".csv,text/csv" onChange={pickFile} className="ix-61" />
           </label>
           <button type="button" className="rpt-btn-white" onClick={downloadSample}>Download sample file</button>
           <button type="button" className="rpt-btn-white" disabled={busy}
@@ -158,9 +158,9 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
       </form>
 
       {upload && (
-        <div style={{ margin: "12px 0", padding: 12, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
+        <div className="ix-62">
           <strong>{upload.name}</strong>: {upload.items.length} FAQ(s) found.
-          <div style={{ margin: "8px 0", display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <div className="ix-63">
             <label><input type="radio" checked={mode === "add"} onChange={() => setMode("add")} /> Add to my existing FAQs (duplicates skipped)</label>
             <label><input type="radio" checked={mode === "replace"} onChange={() => setMode("replace")} /> Replace all existing FAQs</label>
           </div>
@@ -169,15 +169,15 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
         </div>
       )}
 
-      <div style={{ margin: "14px 0", padding: 12, border: "1px dashed #cbd5e1", borderRadius: 10 }}>
+      <div className="ix-64">
         <strong>Test the bot</strong>
-        <input className="s8-control-22" style={{ marginTop: 6 }} value={probe} placeholder="Type a visitor question…" onChange={(e) => setProbe(e.target.value)} />
+        <input aria-label="Type a visitor question…" className="s8-control-22 ix-65" value={probe} placeholder="Type a visitor question…" onChange={(e) => setProbe(e.target.value)} />
         {result && (
-          <div className="s8-text" style={{ marginTop: 8 }}>
+          <div className="s8-text ix-66">
             {result.match ? (
               <>
                 <strong>Bot answers:</strong> {result.match.faq.answer}
-                <div style={{ color: "#64748b" }}>Matched: “{result.match.faq.question}”</div>
+                <div className="ix-56">Matched: “{result.match.faq.question}”</div>
               </>
             ) : (
               <>
@@ -190,20 +190,20 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
       </div>
 
       {faqs.length > 0 && (
-        <input className="s8-control-22" placeholder="Search FAQs…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ marginBottom: 8 }} />
+        <input aria-label="Search FAQs…" className="s8-control-22 ix-25" placeholder="Search FAQs…" value={search} onChange={(e) => setSearch(e.target.value)} />
       )}
 
       {shown.length === 0 ? (
         <div className="s8-text">{faqs.length ? "No FAQ matches your search." : "No FAQs yet. Add your first one above or upload a file."}</div>
       ) : (
-        <div style={{ display: "grid", gap: 8 }}>
+        <div className="ix-67">
           {shown.map((f) => (
             <div key={f.id} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 10, opacity: f.is_active ? 1 : 0.55 }}>
               {editId === f.id ? (
-                <div style={{ display: "grid", gap: 6 }}>
-                  <input className="s8-control-22" value={edit.question} maxLength={FAQ_LIMITS.question} onChange={(e) => setEdit({ ...edit, question: e.target.value })} />
-                  <textarea className="s8-control-22" rows={3} value={edit.answer} maxLength={FAQ_LIMITS.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} />
-                  <input className="s8-control-22" value={edit.keywords} placeholder="Extra keywords" maxLength={FAQ_LIMITS.keywords} onChange={(e) => setEdit({ ...edit, keywords: e.target.value })} />
+                <div className="ix-68">
+                  <input aria-label="Question" className="s8-control-22" value={edit.question} maxLength={FAQ_LIMITS.question} onChange={(e) => setEdit({ ...edit, question: e.target.value })} />
+                  <textarea aria-label="Answer" className="s8-control-22" rows={3} value={edit.answer} maxLength={FAQ_LIMITS.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} />
+                  <input aria-label="Extra keywords" className="s8-control-22" value={edit.keywords} placeholder="Extra keywords" maxLength={FAQ_LIMITS.keywords} onChange={(e) => setEdit({ ...edit, keywords: e.target.value })} />
                   <div>
                     <button type="button" className="s8-btn-35" disabled={busy} onClick={saveEdit}>Save</button>{" "}
                     <button type="button" className="rpt-btn-white" onClick={() => setEditId("")}>Cancel</button>
@@ -211,10 +211,10 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
                 </div>
               ) : (
                 <>
-                  <div style={{ fontWeight: 700 }}>{f.question}</div>
-                  <div className="s8-text" style={{ whiteSpace: "pre-wrap", margin: "4px 0" }}>{f.answer}</div>
-                  {f.keywords ? <div style={{ fontSize: 12, color: "#64748b" }}>Keywords: {f.keywords}</div> : null}
-                  <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                  <div className="ix-69">{f.question}</div>
+                  <div className="s8-text ix-70">{f.answer}</div>
+                  {f.keywords ? <div className="ix-71">Keywords: {f.keywords}</div> : null}
+                  <div className="ix-72">
                     <button type="button" className="rpt-btn-white" onClick={() => { setEditId(f.id); setEdit({ question: f.question, answer: f.answer, keywords: f.keywords || "" }); }}>Edit</button>
                     <button type="button" className="rpt-btn-white" disabled={busy} onClick={() => toggle(f)}>{f.is_active ? "Turn off" : "Turn on"}</button>
                     <button type="button" className="rpt-btn-white" disabled={busy} onClick={() => remove(f)}>Delete</button>

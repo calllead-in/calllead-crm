@@ -1334,7 +1334,7 @@ export default function CampaignProspectsTab({
             </div>
 
             <div className="cpt-row-2">
-              <input type="file" accept=".csv,text/csv" onChange={handleCsvFileChange} />
+              <input aria-label="CSV file" type="file" accept=".csv,text/csv" onChange={handleCsvFileChange} />
               <button
                 type="button"
                 onClick={handleDownloadSampleWithUserId}
@@ -1362,7 +1362,7 @@ export default function CampaignProspectsTab({
                     >
                       <code className="cpt-code">{h}</code>
                       <span>→</span>
-                      <select
+                      <select aria-label="Map this CSV column to"
                         value={entry.target}
                         aria-invalid={mappingIssues[h] ? true : undefined}
                               className="cpt-map-select"
@@ -1388,11 +1388,11 @@ export default function CampaignProspectsTab({
                       </select>
                       {mappingIssues[h] && (
                         <span className="cpt-req-2">
-                          ⚠ {mappingIssues[h]}
+                          {mappingIssues[h]}
                         </span>
                       )}
                       {entry.target === "new_field" && (
-                        <input
+                        <input aria-label="New field label"
                           placeholder="New field label"
                           value={entry.newFieldName || h}
                           onChange={(e) =>
@@ -1453,7 +1453,7 @@ export default function CampaignProspectsTab({
                     onClick={handleDownloadFailedRowsCsv}
                     className="cpt-btn-danger"
                   >
-                    ⬇ Download Selected Failed CSV (
+                    Download Selected Failed CSV (
                     {selectedErrorRowNums.length > 0
                       ? selectedErrorRowNums.length
                       : errorRowsInSelectedLog.length}
@@ -1483,7 +1483,7 @@ export default function CampaignProspectsTab({
               <div
                 className="cpt-row-sm-2"
               >
-                <select
+                <select aria-label="Import log row filter"
                   value={logRowFilter}
                   onChange={(e) => {
                     setLogRowFilter(e.target.value);
@@ -1550,7 +1550,7 @@ export default function CampaignProspectsTab({
                       <tr key={r.rowNumber}>
                         <td data-label="Pick" className="cpt-center">
                           {isErr ? (
-                            <input
+                            <input aria-label={`Select row ${r.rowNumber}`}
                               type="checkbox"
                               checked={selectedErrorRowNums.includes(r.rowNumber)}
                               onChange={() =>
@@ -1738,7 +1738,7 @@ export default function CampaignProspectsTab({
               onClick={() => handleCopy(curlCommand, "POST cURL command")}
               className="cpt-btn-blue"
             >
-              📋 Copy cURL (POST)
+              Copy cURL (POST)
             </button>
           </div>
           {canSeeApiKey ? (
@@ -1776,7 +1776,7 @@ export default function CampaignProspectsTab({
               Ask your company admin for this campaign&apos;s API key.
             </div>
           )}
-          <textarea
+          <textarea aria-label="API sample payload"
             rows={10}
             value={apiSamplePayload}
             onChange={(e) => {

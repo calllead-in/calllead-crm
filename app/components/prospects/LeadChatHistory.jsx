@@ -42,7 +42,7 @@ export default function LeadChatHistory({ leadId }) {
   if (!chats.length) return null;
 
   return (
-    <div className="cw-stack-6" style={{ margin: "12px 0" }}>
+    <div className="cw-stack-6 ix-124">
       <div className="cw-bar-plain">
         <strong className="cw-title">Chat communication</strong>
         <span className="cw-muted-sm">{chats.length} website chat(s)</span>
@@ -63,15 +63,15 @@ export default function LeadChatHistory({ leadId }) {
                 <div><strong>Duration:</strong> {fmtDuration(c.duration_seconds)}</div>
                 <div><strong>Messages:</strong> {c.message_count} ({c.visitor_messages} from customer, {c.agent_messages} from agent)</div>
                 {c.page_url && <div><strong>Page:</strong> {c.page_url}</div>}
-                <div style={{ marginTop: 6 }}>
+                <div className="ix-65">
                   {t?.loading && <span className="cw-muted-sm">Loading transcript...</span>}
-                  {t?.error && <span style={{ color: "#b91c1c" }}>{t.error}</span>}
+                  {t?.error && <span className="ix-125">{t.error}</span>}
                   {t?.messages && !t.messages.length && <span className="cw-muted-sm">No messages.</span>}
                   {t?.messages && t.messages.map((m) => (
                     <div key={m.id} style={{ margin: "3px 0", color: m.sender_type === "system" || m.sender_type === "bot" ? "#64748b" : "#0f172a", fontSize: m.sender_type === "system" ? 12 : 14 }}>
                       <strong>{m.sender_type === "visitor" ? "Customer" : m.sender_type === "agent" ? "Agent" : "Note"}</strong>{" "}
-                      <span style={{ color: "#94a3b8", fontSize: 11 }}>{m.created_at ? new Date(m.created_at).toLocaleTimeString() : ""}</span>
-                      <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>
+                      <span className="ix-126">{m.created_at ? new Date(m.created_at).toLocaleTimeString() : ""}</span>
+                      <div className="ix-127">{m.body}</div>
                     </div>
                   ))}
                 </div>

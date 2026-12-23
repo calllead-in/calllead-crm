@@ -36,8 +36,8 @@ export default function CookieNotice() {
     }
   }
   return (
-    <div role="region" aria-label="Cookie notice" style={{ position: "fixed", left: 12, bottom: 12, right: 90, maxWidth: 520, zIndex: 99999, background: "#12284c", color: "#fff", borderRadius: 10, padding: 14, fontSize: 13, display: "flex", gap: 12, alignItems: "center" }}>
-      <span>We use only essential cookies and browser storage for sign in, security and chat. By selecting Accept you agree to our <a href="/privacy" style={{ color: "#fff", textDecoration: "underline" }}>Privacy policy</a> and <a href="/cookies" style={{ color: "#fff", textDecoration: "underline" }}>Cookie policy</a>.</span>
+    <div role="region" aria-label="Cookie notice" className="ix-26">
+      <span>We use only essential cookies and browser storage for sign in, security and chat. By selecting Accept you agree to our <a href="/privacy" className="ix-27">Privacy policy</a> and <a href="/cookies" className="ix-27">Cookie policy</a>.</span>
       <button type="button" onClick={accept}>Accept</button>
     </div>
   );

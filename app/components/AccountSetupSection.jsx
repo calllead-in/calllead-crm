@@ -673,7 +673,7 @@ export default function AccountSetupSection({
               >
                 <div>
                   <h3 className="s8-heading-2">
-                    ⏳ Inactivity Auto-Logout Settings (All Roles)
+                    Inactivity Auto-Logout Settings (All Roles)
                   </h3>
                   <p
                     className="s8-text-2"
@@ -702,7 +702,7 @@ export default function AccountSetupSection({
                     1. Default Inactivity Timeout (Admin Level)
                   </strong>
                   <div className="s8-row-4">
-                    <select
+                    <select aria-label="Company auto-logout time"
                       value={tenantTimeoutMins}
                       onChange={(e) =>
                         setTenantTimeoutMins(Number(e.target.value))
@@ -735,7 +735,7 @@ export default function AccountSetupSection({
                   <div
                     className="s8-row-5"
                   >
-                    <select
+                    <select aria-label="User for auto-logout time"
                       value={selectedUserIdForTimeout}
                       onChange={(e) => {
                         const uid = e.target.value;
@@ -758,7 +758,7 @@ export default function AccountSetupSection({
                       ))}
                     </select>
 
-                    <select
+                    <select aria-label="User auto-logout time"
                       value={selectedUserTimeoutVal}
                       onChange={(e) => setSelectedUserTimeoutVal(e.target.value)}
                       className="s8-control-3"
@@ -809,7 +809,7 @@ export default function AccountSetupSection({
           >
             <div>
               <h3 className="s8-heading-3">
-                📋 Admin Activity Tracker
+                Admin Activity Tracker
               </h3>
               <p
                 className="s8-text-2"
@@ -838,7 +838,7 @@ export default function AccountSetupSection({
                 >
                   Yesterday
                 </button>
-                <input
+                <input aria-label="Activity date"
                   type="date"
                   value={activityDate}
                   min={activityOldest}
@@ -852,7 +852,7 @@ export default function AccountSetupSection({
                   className="s8-control-4"
                 />
               </div>
-              <select
+              <select aria-label="Activity category"
                 value={activityCategory}
                 onChange={(e) => setActivityCategory(e.target.value)}
                 className="s8-control-5"

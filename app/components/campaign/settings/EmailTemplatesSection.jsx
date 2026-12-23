@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useEffect, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import TemplateVariablesPicker from "./TemplateVariablesPicker";
@@ -309,7 +310,7 @@ export default function EmailTemplatesSection({
 
       {effectiveCanManage && (
         <form className="ss-stack" onSubmit={handleAddEmailTemplate}>
-          <div className="ss-form" style={{ marginBottom: 0 }}>
+          <div className="ss-form ix-123">
             <input
               className="cp-input"
               required
@@ -398,7 +399,7 @@ export default function EmailTemplatesSection({
 
       {templates.length === 0 ? (
         <div className="cp-empty" role="status">
-          <span className="cp-empty-icon" aria-hidden="true">✉️</span>
+          <span className="cp-empty-icon" aria-hidden="true"><HeaderIcon name="mail" /></span>
           No Email templates configured for this campaign yet.
         </div>
       ) : (
@@ -411,7 +412,7 @@ export default function EmailTemplatesSection({
               <div key={tpl.id} className={`ss-tplcard${isEditingThis ? " ss-span" : ""}`}>
                 {isEditingThis ? (
                   <form className="ss-stack" onSubmit={(e) => handleSaveEmailEdit(e, tpl)}>
-                    <div className="ss-form" style={{ marginBottom: 0 }}>
+                    <div className="ss-form ix-123">
                       <input
                         className="cp-input"
                         required

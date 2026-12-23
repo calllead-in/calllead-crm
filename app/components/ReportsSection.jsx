@@ -1989,22 +1989,20 @@ export default function ReportsSection({
   }
 
   const cards = [
-    { label: "Total Calls", value: summary.total_calls, icon: "📞", bg: "#eff6ff", border: "#bfdbfe" },
-    { label: "Unique Calls", value: summary.unique_calls, icon: "🎯", bg: "#f0f9ff", border: "#bae6fd" },
+    { label: "Total Calls", value: summary.total_calls, bg: "#eff6ff", border: "#bfdbfe" },
+    { label: "Unique Calls", value: summary.unique_calls, bg: "#f0f9ff", border: "#bae6fd" },
     {
       label: "Connected Calls",
       value: `${summary.connected_calls} (${summary.connect_rate}%)`,
-      icon: "✅",
       bg: "#f0fdf4",
       border: "#bbf7d0",
     },
-    { label: "Not Connected", value: summary.not_connected_calls, icon: "📵", bg: "#fff1f2", border: "#fecdd3" },
-    { label: "Avg Duration", value: `${summary.avg_duration_seconds}s`, icon: "⏱️", bg: "#faf5ff", border: "#e9d5ff" },
-    { label: "Total Leads", value: summary.total_leads, icon: "👥", bg: "#f8fafc", border: "#cbd5e1" },
+    { label: "Not Connected", value: summary.not_connected_calls, bg: "#fff1f2", border: "#fecdd3" },
+    { label: "Avg Duration", value: `${summary.avg_duration_seconds}s`, bg: "#faf5ff", border: "#e9d5ff" },
+    { label: "Total Leads", value: summary.total_leads, bg: "#f8fafc", border: "#cbd5e1" },
     {
       label: "Today / Yesterday Added",
       value: `${summary.today_added_leads} / ${summary.yesterday_added_leads}`,
-      icon: "📥",
       bg: "#fffbeb",
       border: "#fde68a",
     },
@@ -2083,8 +2081,8 @@ export default function ReportsSection({
               className={`rpt-toggle${wallboardMode ? " is-green" : ""}`}
             >
               {wallboardMode
-                ? "📺 Large Screen Keep-Alive: ON"
-                : "📺 Large Screen Keep-Alive: OFF"}
+                ? "Large Screen Keep-Alive: ON"
+                : "Large Screen Keep-Alive: OFF"}
             </button>
           )}
 
@@ -2107,7 +2105,7 @@ export default function ReportsSection({
         className="rpt-card"
       >
         <div className="rpt-row">
-          <select
+          <select aria-label="Date range"
             value={datePreset}
             onChange={(e) => setDatePreset(e.target.value)}
             className="rpt-control"
@@ -2122,7 +2120,7 @@ export default function ReportsSection({
           </select>
 
           {datePreset === "previous_day" && (
-            <input
+            <input aria-label="Report date"
               type="date"
               max={todayIstYmd}
               value={previousDayDate}
@@ -2136,7 +2134,7 @@ export default function ReportsSection({
 
           {datePreset === "custom" && (
             <>
-              <input
+              <input aria-label="From date"
                 type="date"
                 max={todayIstYmd}
                 value={customStart}
@@ -2146,7 +2144,7 @@ export default function ReportsSection({
                 }}
                 className="rpt-control-2"
               />
-              <input
+              <input aria-label="To date"
                 type="date"
                 max={todayIstYmd}
                 value={customEnd}
@@ -2173,7 +2171,7 @@ export default function ReportsSection({
         <div className="lf-panel lf-report" aria-label="Filters" onKeyDown={(e) => e.key === "Escape" && setFiltersOpen(false)}>
           <div className="lf-head"><strong>Filters</strong><button type="button" className="cp-btn" onClick={() => setFiltersOpen(false)}>Close</button></div>
           <div className="lf-scroll"><div className="lf-grid">
-          <select
+          <select aria-label="Source filter"
             value={selectedSource}
             onChange={(e) => setSelectedSource(e.target.value)}
             className="rpt-control"
@@ -2187,7 +2185,7 @@ export default function ReportsSection({
           </select>
 
           {!isAgentRole && (
-            <select
+            <select aria-label="User filter"
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
               className="rpt-control"
@@ -2203,7 +2201,7 @@ export default function ReportsSection({
           )}
 
           {activeProjects.length > 0 && (
-            <select
+            <select aria-label="Campaign filter"
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
               className="rpt-control"
@@ -2219,7 +2217,7 @@ export default function ReportsSection({
         </div>
 
         <div className="rpt-row">
-          <select
+          <select aria-label="Disposition filter"
             value={selectedDisposition}
             onChange={(e) => setSelectedDisposition(e.target.value)}
             className="rpt-control"
@@ -2232,7 +2230,7 @@ export default function ReportsSection({
             ))}
           </select>
 
-          <select
+          <select aria-label="Call connectivity filter"
             value={selectedCallConnectivity}
             onChange={(e) => setSelectedCallConnectivity(e.target.value)}
             className="rpt-control"
@@ -2242,7 +2240,7 @@ export default function ReportsSection({
             <option value="not_connected">Not Connected Only</option>
           </select>
 
-          <select
+          <select aria-label="Lead status filter"
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             className="rpt-control"
@@ -2255,7 +2253,7 @@ export default function ReportsSection({
             ))}
           </select>
 
-          <select
+          <select aria-label="Minimum call duration"
             value={minDurationFilter}
             onChange={(e) => setMinDurationFilter(e.target.value)}
             className="rpt-control"

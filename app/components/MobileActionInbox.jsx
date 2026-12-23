@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { toWhatsAppDigits } from "@/lib/phoneIndia";
@@ -36,7 +37,7 @@ function buildUrl(a) {
 }
 
 const LABEL = { call: "Call now", sms: "Open SMS", whatsapp: "Open WhatsApp", email: "Open Email" };
-const ICON = { call: "📞", sms: "💬", whatsapp: "🟢", email: "✉️" };
+const ICON = { call: "call", sms: "chat", whatsapp: "chat", email: "mail" };
 
 export default function MobileActionInbox({ userId }) {
   const [enabled, setEnabled] = useState(false);
@@ -126,7 +127,7 @@ export default function MobileActionInbox({ userId }) {
         return (
           <div key={a.id} className="cl-act">
             <div className="cl-act-top">
-              <span aria-hidden="true">{ICON[a.action_type] || "📲"}</span>
+              <span aria-hidden="true"><HeaderIcon name={ICON[a.action_type] || "phone"} /></span>
               <span className="cl-act-from">Sent from your laptop</span>
               <button type="button" className="cl-act-x" onClick={() => dismiss(a)} aria-label="Dismiss">✕</button>
             </div>

@@ -33,13 +33,13 @@ export default function AccountGate({ session }) {
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 100000, background: "#f3f5f8", display: "grid", placeItems: "center", padding: 16, overflowY: "auto" }}>
-      <form onSubmit={submit} style={{ background: "#fff", padding: 24, borderRadius: 10, width: "100%", maxWidth: 400, display: "grid", gap: 12 }}>
-        <h2 style={{ margin: 0 }}>{need.must_change ? "Set a new password" : "Privacy consent"}</h2>
+    <div className="ix-13">
+      <form onSubmit={submit} className="ix-14">
+        <h2 className="ix-15">{need.must_change ? "Set a new password" : "Privacy consent"}</h2>
         {need.must_change && (
           <>
-            <input type="password" placeholder="New password (min 8)" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
-            <input type="password" placeholder="Confirm password" minLength={8} required value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
+            <input aria-label="New password (min 8)" type="password" placeholder="New password (min 8)" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+            <input aria-label="Confirm password" type="password" placeholder="Confirm password" minLength={8} required value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
           </>
         )}
         {need.needs_consent && (
@@ -48,7 +48,7 @@ export default function AccountGate({ session }) {
             I agree to the processing of my personal data as described in the <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.
           </label>
         )}
-        {err && <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>{err}</p>}
+        {err && <p role="alert" className="ix-16">{err}</p>}
         <button type="submit">Continue</button>
         <button type="button" onClick={async () => { await supabase.auth.signOut(); window.location.reload(); }}>Sign out</button>
       </form>

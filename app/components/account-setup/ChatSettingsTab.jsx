@@ -7,13 +7,12 @@ import ChatFaqSection from "@/app/components/account-setup/ChatFaqSection";
 import { configuredAppUrl } from "@/lib/appUrl";
 function CopyBox({ label, text, onNotify }) {
   return (
-    <div style={{ margin: "10px 0" }}>
-      <div className="s8-text" style={{ margin: "0 0 4px", fontWeight: 600 }}>{label}</div>
-      <textarea className="s8-control-22" readOnly rows={3} value={text} onFocus={(e) => e.target.select()} style={{ fontFamily: "monospace", fontSize: 12 }} />
+    <div className="ix-73">
+      <div className="s8-text ix-74">{label}</div>
+      <textarea aria-label="Embed code" className="s8-control-22 ix-75" readOnly rows={3} value={text} onFocus={(e) => e.target.select()} />
       <button
         type="button"
-        className="s8-btn-35"
-        style={{ marginTop: 6 }}
+        className="s8-btn-35 ix-65"
         onClick={() => navigator.clipboard?.writeText(text).then(() => onNotify?.("Copied."), () => onNotify?.("Select the text and copy it."))}
       >
         Copy
@@ -73,18 +72,18 @@ function AgentsLive({ token, tenantId, onNotify }) {
           : "Nobody can take chats yet. Add your people below. They then see an “Available for chat” switch at the top of their portal."}
       </p>
       {notIn.length > 0 && (
-        <div style={{ margin: "8px 0 12px" }}>
-          <div className="s8-text" style={{ fontWeight: 600, marginBottom: 6 }}>
+        <div className="ix-76">
+          <div className="s8-text ix-77">
             Users with an allowed role who are not added yet ({notIn.length})
           </div>
           <button type="button" className="s8-btn-35" disabled={busy} onClick={() => call("POST", { all: true }, (d) => `${d.added || 0} added.`)}>
             Add all ({notIn.length})
           </button>
-          <div style={{ marginTop: 8, display: "grid", gap: 6 }}>
+          <div className="ix-78">
             {notIn.map((c) => (
-              <div key={c.id} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 13 }}>
-                <span style={{ minWidth: 160 }}>{c.name}</span>
-                <span style={{ color: "#64748b", minWidth: 100 }}>{String(c.role || "").replace(/_/g, " ")}</span>
+              <div key={c.id} className="ix-79">
+                <span className="ix-80">{c.name}</span>
+                <span className="ix-81">{String(c.role || "").replace(/_/g, " ")}</span>
                 <button type="button" className="s8-btn-35" disabled={busy} onClick={() => call("POST", { user_ids: [c.id] }, () => `${c.name} added.`)}>Add</button>
               </div>
             ))}
@@ -92,15 +91,15 @@ function AgentsLive({ token, tenantId, onNotify }) {
         </div>
       )}
       {data && !candidates.length && (
-        <p className="s8-text" style={{ color: "#b45309" }}>
+        <p className="s8-text ix-82">
           No users have an allowed role yet. Create users in Team &amp; Licenses (agent, team leader or supervisor), or tick more roles under “Roles that can take chats” above and save.
         </p>
       )}
       {agents.length > 0 && (
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="ix-83">
+          <table className="ix-84">
             <thead>
-              <tr style={{ textAlign: "left", color: "#475569" }}>
+              <tr className="ix-85">
                 <th style={cell}>Agent</th>
                 <th style={cell}>Role</th>
                 <th style={cell}>Signed in</th>
@@ -111,7 +110,7 @@ function AgentsLive({ token, tenantId, onNotify }) {
             </thead>
             <tbody>
               {agents.map((a) => (
-                <tr key={a.id} style={{ borderTop: "1px solid #e2e8f0" }}>
+                <tr key={a.id} className="ix-86">
                   <td style={cell}>{a.name}</td>
                   <td style={cell}>{String(a.role || "").replace(/_/g, " ")}</td>
                   <td style={cell}>{a.logged_in ? "Yes" : "No"}</td>
@@ -240,7 +239,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
       >
         <div>
           <strong>{enabled ? "Chat is ON" : "Chat is OFF"}</strong>
-          <div className="s8-text" style={{ margin: 0 }}>
+          <div className="s8-text ix-15">
             {enabled
               ? `Leads go to the “${state?.campaign?.name || "Website Chat"}” campaign.`
               : "Turning chat on creates a “Website Chat” campaign automatically (with the standard statuses and dispositions)."}
@@ -302,9 +301,9 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
           <input type="checkbox" checked={form.ask_email} disabled={busy} onChange={(e) => set("ask_email", e.target.checked)} />
           Ask the visitor for an email address (name and phone are always asked)
         </label>
-        <div className="cp-wide" style={{ borderTop: "1px solid #e2e8f0", paddingTop: 10 }}>
+        <div className="cp-wide ix-87">
           <strong>Who receives chats</strong>
-          <div className="s8-text" style={{ margin: "2px 0 0" }}>
+          <div className="s8-text ix-88">
             A new chat goes to an agent who is signed in, switched “Available for chat”, a member of the Website Chat campaign and below the chat limit.
           </div>
         </div>
@@ -320,11 +319,11 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
         </label>
         <div className="cp-field cp-wide">
           Roles that can take chats
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 4 }}>
+          <div className="ix-89">
             {ROLE_CHOICES.map((c) => {
               const checked = c.roles.every((r) => form.eligible_roles.includes(r));
               return (
-                <label key={c.label} className="cp-check" style={{ margin: 0 }}>
+                <label key={c.label} className="cp-check ix-15">
                   <input
                     type="checkbox"
                     checked={checked}

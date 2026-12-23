@@ -76,7 +76,7 @@ export default function ChatAvailability({ profile }) {
   }
 
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <span className="ix-22">
       <button
         type="button"
         onClick={toggle}
@@ -89,7 +89,7 @@ export default function ChatAvailability({ profile }) {
         <HeaderIcon name={on ? "chatOn" : "chatOff"} />
         {on && st.open_chats > 0 && <span className="cl-ib-badge">{st.open_chats}</span>}
       </button>
-      {note && <span style={{ fontSize: 11, color: "#b91c1c" }}>{note}</span>}
+      {note && <span className="ix-23">{note}</span>}
     </span>
   );
 }

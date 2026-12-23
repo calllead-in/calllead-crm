@@ -254,7 +254,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
     <section>
       <div className="s8-bar-6">
         <h3 className="s8-heading-6">
-          🏢 Tenants &amp; Licenses ({filteredTenants.length} of {(tenants || []).length})
+          Tenants &amp; Licenses ({filteredTenants.length} of {(tenants || []).length})
         </h3>
         {hasPermission(profile, "create_tenant") && (
           <button
@@ -262,25 +262,25 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
             onClick={() => setShowCreateTenant((prev) => !prev)}
             className="s8-btn-17"
           >
-            {showCreateTenant ? "✕ Close Create Form" : "➕ Create Tenant"}
+            {showCreateTenant ? "✕ Close Create Form" : "Create Tenant"}
           </button>
         )}
       </div>
 
       <div className="s8-row-10">
-        <input
+        <input aria-label="Filter by ID (e.g. 1, 2)"
           placeholder="Filter by ID (e.g. 1, 2)"
           value={filterId}
           onChange={(e) => setFilterId(e.target.value)}
           className="s8-control-13"
         />
-        <input
+        <input aria-label="Filter by tenant name..."
           placeholder="Filter by tenant name..."
           value={filterName}
           onChange={(e) => setFilterName(e.target.value)}
           className="s8-control-14"
         />
-        <select
+        <select aria-label="Tenant state filter"
           value={filterState}
           onChange={(e) => setFilterState(e.target.value)}
           className="s8-control-15"
@@ -306,9 +306,9 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
 
       {profile?.role === "super_admin" && showCreateTenant && (
         <div className="s8-card-18">
-          <h4 className="s8-heading-7">➕ Create Customer Tenant &amp; Initial Seat Block</h4>
+          <h4 className="s8-heading-7">Create Customer Tenant &amp; Initial Seat Block</h4>
           <form onSubmit={handleCreateTenant} className="s8-form">
-            <input
+            <input aria-label="Company / Tenant Name"
               placeholder="Company / Tenant Name"
               value={tenantForm.tenant_name}
               onChange={(e) => setTenantForm((f) => ({ ...f, tenant_name: e.target.value }))}
@@ -316,7 +316,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               className="s8-control-16"
             />
             <div className="s8-row-8">
-              <input
+              <input aria-label="Initial Seats (e.g. 3)"
                 type="number"
                 min="1"
                 placeholder="Initial Seats (e.g. 3)"
@@ -325,7 +325,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                 required
                 className="s8-control-17"
               />
-              <input
+              <input aria-label="Duration Months (e.g. 1 or 6)"
                 type="number"
                 min="0"
                 placeholder="Duration Months (e.g. 1 or 6)"
@@ -334,14 +334,14 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
                 className="s8-control-17"
               />
             </div>
-            <input
+            <input aria-label="Tenant Admin Name"
               placeholder="Tenant Admin Name"
               value={tenantForm.admin_name}
               onChange={(e) => setTenantForm((f) => ({ ...f, admin_name: e.target.value }))}
               required
               className="s8-control-16"
             />
-            <input
+            <input aria-label="Tenant Admin Email"
               type="email"
               placeholder="Tenant Admin Email"
               value={tenantForm.admin_email}
@@ -349,7 +349,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
               required
               className="s8-control-16"
             />
-            <input
+            <input aria-label="Temporary Password"
               type="password"
               placeholder="Temporary Password"
               value={tenantForm.admin_password}
@@ -367,7 +367,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
       {seatBlockTarget && (
         <div className="s8-card-19">
           <h4 className="s8-heading-7">
-            🪑 Add Time-Bound Seat Block — #{seatBlockTarget.numeric_id} {seatBlockTarget.name}
+            Add Time-Bound Seat Block — #{seatBlockTarget.numeric_id} {seatBlockTarget.name}
           </h4>
           <form onSubmit={handleAddSeatBlock} className="s8-form-2">
             <label className="s8-label-2">

@@ -9,14 +9,14 @@ import ChatNotifier from "@/app/components/ChatNotifier";
 import { BRAND, DEFAULT_LOGO_PLACES, normalizeLogoPlaces } from "@/lib/brand";
 
 const ROLE_META = {
-  super_admin: { label: "Super Admin", bg: "#ede9fe", color: "#5b21b6", border: "#c4b5fd", icon: "🛡️" },
-  platform_ops: { label: "Platform Ops", bg: "#e0f2fe", color: "#075985", border: "#7dd3fc", icon: "⚙️" },
-  admin: { label: "Admin", bg: "#dbeafe", color: "#1e40af", border: "#93c5fd", icon: "🧭" },
-  tenant_admin: { label: "Tenant Admin", bg: "#dbeafe", color: "#1e40af", border: "#93c5fd", icon: "🏢" },
-  manager: { label: "Manager", bg: "#fef3c7", color: "#92400e", border: "#fcd34d", icon: "📊" },
-  supervisor: { label: "Supervisor", bg: "#fef3c7", color: "#92400e", border: "#fcd34d", icon: "👁️" },
-  team_leader: { label: "Team Leader", bg: "#fef3c7", color: "#92400e", border: "#fcd34d", icon: "👥" },
-  agent: { label: "Telecaller", bg: "#dcfce7", color: "#166534", border: "#86efac", icon: "🎧" },
+  super_admin: { label: "Super Admin", bg: "#ede9fe", color: "#5b21b6", border: "#c4b5fd" },
+  platform_ops: { label: "Platform Ops", bg: "#e0f2fe", color: "#075985", border: "#7dd3fc" },
+  admin: { label: "Admin", bg: "#dbeafe", color: "#1e40af", border: "#93c5fd" },
+  tenant_admin: { label: "Tenant Admin", bg: "#dbeafe", color: "#1e40af", border: "#93c5fd" },
+  manager: { label: "Manager", bg: "#fef3c7", color: "#92400e", border: "#fcd34d" },
+  supervisor: { label: "Supervisor", bg: "#fef3c7", color: "#92400e", border: "#fcd34d" },
+  team_leader: { label: "Team Leader", bg: "#fef3c7", color: "#92400e", border: "#fcd34d" },
+  agent: { label: "Telecaller", bg: "#dcfce7", color: "#166534", border: "#86efac" },
 };
 
 const TAB_ICONS = {
@@ -135,7 +135,7 @@ export default function PortalHeader({
           {logoPlaces.app && (
             <div className="cl-hdr-logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} style={{ height: 30, width: "auto", display: "block" }} />
+              <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} className="ix-46" />
             </div>
           )}
           <span className="cl-avatar" aria-hidden="true">

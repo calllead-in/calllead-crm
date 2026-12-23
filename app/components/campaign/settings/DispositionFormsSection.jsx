@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import {
@@ -376,7 +377,7 @@ export default function DispositionFormsSection({
             />
           </label>
 
-          <div className="ss-stack" style={{ gap: 6 }}>
+          <div className="ss-stack ix-122">
             <span className="ss-title">Link Form to Disposition(s):</span>
             {(dispositions || []).length === 0 ? (
               <div className="ss-hint">Add dispositions first to link a form to them.</div>
@@ -410,7 +411,7 @@ export default function DispositionFormsSection({
               </button>
             </div>
 
-            <div className="ss-form" style={{ marginBottom: 0 }}>
+            <div className="ss-form ix-123">
               <input
                 className="cp-input"
                 placeholder="Field label (e.g. To, Remark, City)"
@@ -487,7 +488,7 @@ export default function DispositionFormsSection({
 
       {(forms || []).length === 0 ? (
         <div className="cp-empty" role="status">
-          <span className="cp-empty-icon" aria-hidden="true">📝</span>
+          <span className="cp-empty-icon" aria-hidden="true"><HeaderIcon name="campaigns" /></span>
           No forms created for this campaign yet.
         </div>
       ) : (
@@ -512,7 +513,7 @@ export default function DispositionFormsSection({
                       />
                     </label>
 
-                    <div className="ss-stack" style={{ gap: 6 }}>
+                    <div className="ss-stack ix-122">
                       <strong className="ss-title">Linked Dispositions:</strong>
                       <div className="ss-chips">
                         {(dispositions || []).map((d) => (
@@ -592,7 +593,7 @@ export default function DispositionFormsSection({
                         </div>
                       ))}
 
-                      <div className="ss-form" style={{ marginBottom: 0 }}>
+                      <div className="ss-form ix-123">
                         <input
                           className="cp-input"
                           placeholder="New field label..."
@@ -720,8 +721,7 @@ export default function DispositionFormsSection({
         {visibleFormsForDisposition.map((activeForm) => (
           <form
             key={activeForm.id}
-            className="ss-form"
-            style={{ marginBottom: 0 }}
+            className="ss-form ix-123"
             onSubmit={run((e) => handleSubmitLinkedForm(e, activeForm))}
           >
             <div className="ss-span ss-title">

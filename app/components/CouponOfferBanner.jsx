@@ -48,8 +48,8 @@ export default function CouponOfferBanner({ session, onPay }) {
 
   if (minimized) {
     return (
-      <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 12px" }}>
-        <button type="button" onClick={() => snooze(false)} aria-label={`Show offer: ${offer.label}`} style={{ padding: "6px 12px", border: "1px dashed #b45309", borderRadius: 999, background: "#fffbeb", color: "#451a03", fontWeight: 600, cursor: "pointer" }}>
+      <div className="ix-28">
+        <button type="button" onClick={() => snooze(false)} aria-label={`Show offer: ${offer.label}`} className="ix-29">
           {offer.label}
         </button>
       </div>
@@ -59,18 +59,18 @@ export default function CouponOfferBanner({ session, onPay }) {
   return (
     <aside
       aria-label="Discount offer"
-      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "0 0 12px", padding: "12px 16px", border: "1px dashed #b45309", borderRadius: 10, background: "#fffbeb", color: "#451a03" }}
+      className="ix-30"
     >
       <span>
-        <strong>{offer.label}</strong> with code <strong style={{ userSelect: "all" }}>{offer.code}</strong>
+        <strong>{offer.label}</strong> with code <strong className="ix-31">{offer.code}</strong>
         {offer.max_uses ? `, for the first ${offer.max_uses} customers` : ""}
         {till ? `. Valid till ${till}` : ""}.
       </span>
-      <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <button type="button" onClick={onPay} style={{ padding: "8px 16px", border: 0, borderRadius: 8, background: "#92400e", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+      <span className="ix-32">
+        <button type="button" onClick={onPay} className="ix-33">
           Go to payment
         </button>
-        <button type="button" onClick={() => snooze(true)} style={{ padding: "8px 16px", border: "1px solid #92400e", borderRadius: 8, background: "transparent", color: "#92400e", fontWeight: 600, cursor: "pointer" }}>
+        <button type="button" onClick={() => snooze(true)} className="ix-34">
           Remind me later
         </button>
       </span>

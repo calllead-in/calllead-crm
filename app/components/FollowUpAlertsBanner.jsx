@@ -215,7 +215,6 @@ export default function FollowUpAlertsBanner({
           title={`${activeFollowUpLeads.length} follow-up(s) due`}
           className="fux-bell"
         >
-          🔔
           <span
             className="fux-count"
           >
@@ -293,7 +292,7 @@ export default function FollowUpAlertsBanner({
             }}
             className="fux-btn-soft-2"
           >
-            {soundEnabled ? "🔔 Sound On" : "🔕 Sound Off"}
+            {soundEnabled ? "Sound On" : "Sound Off"}
           </button>
 
           <button

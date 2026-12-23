@@ -21,6 +21,7 @@ const PATHS = {
   chat: "M4 4h16v13H9l-5 4z",
   call: "M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z",
   lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
+  mail: "M3 5h18v14H3zM3 7l9 6 9-6",
   more: "M5 12h.01M12 12h.01M19 12h.01",
 };
 

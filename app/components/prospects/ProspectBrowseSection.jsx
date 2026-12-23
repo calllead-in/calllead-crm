@@ -979,7 +979,7 @@ export default function ProspectBrowseSection({
       </div>
 
       {!isAgent && allVisibleSelected && totalCount > visibleLeads.length && (
-        <div className="ss-hint" style={{ margin: "6px 0", padding: "8px 12px", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8 }}>
+        <div className="ss-hint ix-128">
           {selectAllMatching ? (
             <>
               All <strong>{totalCount}</strong> prospects matching this filter are selected.{" "}
@@ -1003,7 +1003,7 @@ export default function ProspectBrowseSection({
           <thead>
             <tr>
               {!isAgent && (
-                <th className="pb-center" style={{ width: 38 }}>
+                <th className="pb-center ix-129">
                   <input
                     type="checkbox"
                     aria-label="Select all visible prospects"

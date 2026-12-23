@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { historyForSave } from "@/lib/mergeHistory";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
@@ -675,7 +676,7 @@ export default function CampaignPendingCallsTab({
   if (!canCall) {
     return (
       <section className="cp-empty" role="status">
-        <span className="cp-empty-icon" aria-hidden="true">🔒</span>
+        <span className="cp-empty-icon" aria-hidden="true"><HeaderIcon name="lock" /></span>
         <strong>Calling is not available for your role</strong>
         <span>Only TL, SV, and Agent can make a call.</span>
       </section>

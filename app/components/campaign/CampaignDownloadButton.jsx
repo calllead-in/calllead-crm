@@ -42,24 +42,24 @@ export default function CampaignDownloadButton({ session, campaign, callFields =
 
   if (state) {
     return (
-      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+      <span className="ix-117">
         Preparing call CSV… {state.done}{state.total ? ` / ${state.total}` : ""}
         <button type="button" className="cp-btn" onClick={() => { cancelRef.current = true; }}>Cancel</button>
       </span>
     );
   }
   return (
-    <span style={{ position: "relative", display: "inline-block" }}>
+    <span className="ix-118">
       <button type="button" className="cp-btn" onClick={() => setOpen((v) => !v)} title="Every call made in this campaign, one row per call">
         Download Call CSV
       </button>
       {open && (
-        <div style={{ position: "absolute", right: 0, top: "110%", zIndex: 20, background: "#fff", border: "1px solid #cbd5e1", borderRadius: 10, padding: 12, width: 260, boxShadow: "0 8px 24px rgba(15,23,42,.15)", display: "grid", gap: 8, fontSize: 13 }}>
+        <div className="ix-119">
           <strong>All calls in this campaign</strong>
-          <span style={{ color: "#64748b" }}>One row per call, with agent, disposition and prospect details. Leave dates empty for everything.</span>
-          <label>From date <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: "100%" }} /></label>
-          <label>To date <input type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: "100%" }} /></label>
-          <div style={{ display: "flex", gap: 8 }}>
+          <span className="ix-56">One row per call, with agent, disposition and prospect details. Leave dates empty for everything.</span>
+          <label>From date <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="ix-120" /></label>
+          <label>To date <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="ix-120" /></label>
+          <div className="ix-121">
             <button type="button" className="cp-btn" onClick={run}>Download</button>
             <button type="button" className="cp-btn" onClick={() => setOpen(false)}>Close</button>
           </div>

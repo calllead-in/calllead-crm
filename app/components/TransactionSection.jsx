@@ -554,7 +554,7 @@ export default function TransactionSection({
           className="s8-card-21"
         >
           <strong className="s8-text-17">
-            🔔 Pending Payment Verification ({pendingTransactions.length} awaiting
+            Pending Payment Verification ({pendingTransactions.length} awaiting
             approval) — review tenant, receipt/tracking ID, UTR, and attachment
             before adding licenses.
           </strong>
@@ -630,29 +630,29 @@ export default function TransactionSection({
       {!hasGlobalView && (
         <div className="s8-grid-4">
           <div className="s8-card-22">
-            <strong className="s8-text-20">📱 Pay by UPI / QR</strong>
+            <strong className="s8-text-20">Pay by UPI / QR</strong>
             {payInfo?.upi ? (
               <>
                 <div className="s8-text-21">
                   Amount for {quote.users} user(s) × {quote.months} month(s): <strong>{formatINR(payable)}</strong>
-                  {appliedCode ? <span style={{ color: "#166534" }}> (after coupon {appliedCode})</span> : null}
+                  {appliedCode ? <span className="ix-47"> (after coupon {appliedCode})</span> : null}
                 </div>
                 {payInfo.upi.qr_svg ? (
                   <img
                     alt={`UPI QR for ${formatINR(payable)}`}
                     width={200}
                     height={200}
-                    style={{ background: "#fff", padding: 6, borderRadius: 8, border: "1px solid #e2e8f0" }}
+                    className="ix-48"
                     src={`data:image/svg+xml;utf8,${encodeURIComponent(payInfo.upi.qr_svg)}`}
                   />
                 ) : null}
                 <div><strong>Payee Name:</strong> {payInfo.upi.payeeName}</div>
                 <div><strong>UPI ID:</strong> <code>{payInfo.upi.upiId}</code></div>
                 {payInfo.upi.upiNumber ? <div><strong>UPI Number:</strong> <code>{payInfo.upi.upiNumber}</code></div> : null}
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
-                  <a href={payInfo.upi.link} className="rpt-btn-white" style={{ textDecoration: "none" }}>Open UPI app (phone)</a>
+                <div className="ix-49">
+                  <a href={payInfo.upi.link} className="rpt-btn-white ix-50">Open UPI app (phone)</a>
                   {payInfo.payment_link ? (
-                    <a href={payInfo.payment_link} target="_blank" rel="noopener noreferrer" className="rpt-btn-white" style={{ textDecoration: "none" }}>Pay online</a>
+                    <a href={payInfo.payment_link} target="_blank" rel="noopener noreferrer" className="rpt-btn-white ix-50">Pay online</a>
                   ) : null}
                 </div>
                 <div className="s8-text-21">
@@ -665,7 +665,7 @@ export default function TransactionSection({
           </div>
 
           <div className="s8-card-22">
-            <strong className="s8-text-20">🏦 NEFT / Bank Transfer Details</strong>
+            <strong className="s8-text-20">NEFT / Bank Transfer Details</strong>
             {payInfo?.neft ? (
               <>
                 <div><strong>Name:</strong> {payInfo.neft.accountName}</div>
@@ -766,15 +766,14 @@ export default function TransactionSection({
 
               <label className="s8-label-3">
                 Coupon code (optional)
-                <div style={{ display: "flex", gap: 6 }}>
+                <div className="ix-51">
                   <input
                     type="text"
                     autoComplete="off"
                     placeholder="Enter coupon"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    className="s8-control-19"
-                    style={{ flex: 1 }}
+                    className="s8-control-19 ix-52"
                   />
                   <button
                     type="button"
@@ -938,7 +937,7 @@ export default function TransactionSection({
           </h4>
           <div className="s8-row-5">
             {hasGlobalView && tenantOptions.length > 0 && (
-              <select
+              <select aria-label="Tenant filter"
                 value={tenantFilter}
                 onChange={(e) => setTenantFilter(e.target.value)}
                 className="s8-control-21"
@@ -951,7 +950,7 @@ export default function TransactionSection({
                 ))}
               </select>
             )}
-            <input
+            <input aria-label="Search receipt ID, tenant, UTR..."
               type="text"
               autoComplete="off"
               placeholder="Search receipt ID, tenant, UTR..."
@@ -959,7 +958,7 @@ export default function TransactionSection({
               onChange={(e) => setSearchQuery(e.target.value)}
               className="s8-control-22"
             />
-            <select
+            <select aria-label="Status filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="s8-control-21"
@@ -1073,9 +1072,9 @@ export default function TransactionSection({
                       <td className="s8-cell-10">
                         {formatINR(amountRupees)}
                         {tx.metadata?.coupon?.code ? (
-                          <div style={{ marginTop: 4, fontSize: 11, color: "#166534", fontWeight: 600 }}>
+                          <div className="ix-53">
                             Coupon {tx.metadata.coupon.code}: −{formatINR(Number(tx.metadata.coupon.discount_paise || 0) / 100)}
-                            <div style={{ color: "#64748b", fontWeight: 400 }}>
+                            <div className="ix-54">
                               List price {formatINR(Number(tx.metadata.coupon.list_price_paise || 0) / 100)}
                               {tx.metadata.coupon.capped ? " · max discount" : ""}
                             </div>
@@ -1135,9 +1134,9 @@ export default function TransactionSection({
                           {isPending ? "pending approval" : tx.status}
                         </span>
                         {tx.status === "rejected" && tx.rejection_reason ? (
-                          <div style={{ marginTop: 6, fontSize: 12, color: "#991b1b", maxWidth: 260, whiteSpace: "normal" }}>
+                          <div className="ix-55">
                             <strong>Reason:</strong> {tx.rejection_reason}
-                            {tx.rejected_by_display ? <div style={{ color: "#64748b" }}>Declined by {tx.rejected_by_display}</div> : null}
+                            {tx.rejected_by_display ? <div className="ix-56">Declined by {tx.rejected_by_display}</div> : null}
                           </div>
                         ) : null}
                       </td>
@@ -1411,7 +1410,7 @@ export default function TransactionSection({
             {decision.action === "approve" ? (
               <>
                 {decision.tx.metadata?.requested_start_date ? (
-                  <p className="tx-modal-sub" style={{ fontWeight: 600 }}>
+                  <p className="tx-modal-sub ix-57">
                     Customer requested start date: {endDateLabel(decision.tx.metadata.requested_start_date, 0)}
                   </p>
                 ) : null}

@@ -40,50 +40,23 @@ export default function HelpGuideModal({ open, onClose, role }) {
   const activeGuide = GUIDE_MAP[activeKey] || agentGuide;
 
   return (
-    <div className="cl-pop-back"
+    <div className="cl-pop-back ix-35"
       role="dialog"
       aria-modal="true"
       aria-label="Help and User Guide"
       onClick={onClose}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(15, 23, 42, 0.55)",
-        zIndex: 9999,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "16px",
-      }}
     >
-      <div className="cl-pop"
+      <div className="cl-pop ix-36"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          background: "#ffffff",
-          borderRadius: "12px",
-          width: "100%",
-          maxWidth: "760px",
-          maxHeight: "88vh",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-          boxShadow: "0 20px 50px rgba(15, 23, 42, 0.25)",
-        }}
       >
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "14px 18px",
-            borderBottom: "1px solid #e2e8f0",
-          }}
+          className="ix-37"
         >
           <div>
-            <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>
+            <h2 className="ix-38">
               {activeGuide.title}
             </h2>
-            <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#64748b" }}>
+            <p className="ix-39">
               {activeGuide.subtitle}
             </p>
           </div>
@@ -91,14 +64,7 @@ export default function HelpGuideModal({ open, onClose, role }) {
             type="button"
             onClick={onClose}
             aria-label="Close help guide"
-            style={{
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              borderRadius: "8px",
-              padding: "6px 12px",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
+            className="ix-40"
           >
             Close
           </button>
@@ -106,14 +72,7 @@ export default function HelpGuideModal({ open, onClose, role }) {
 
         {allowedKeys.length > 1 && (
           <div
-            style={{
-              display: "flex",
-              gap: "8px",
-              flexWrap: "wrap",
-              padding: "10px 18px",
-              borderBottom: "1px solid #e2e8f0",
-              background: "#f8fafc",
-            }}
+            className="ix-41"
           >
             {allowedKeys.map((key) => {
               const meta = GUIDE_META[key];
@@ -134,7 +93,7 @@ export default function HelpGuideModal({ open, onClose, role }) {
                     cursor: "pointer",
                   }}
                 >
-                  {meta.icon} {meta.label}
+                  {meta.label}
                 </button>
               );
             })}
@@ -142,28 +101,17 @@ export default function HelpGuideModal({ open, onClose, role }) {
         )}
 
         <div
-          style={{
-            padding: "16px 20px",
-            overflowY: "auto",
-            display: "flex",
-            flexDirection: "column",
-            gap: "16px",
-          }}
+          className="ix-42"
         >
           {activeGuide.sections.map((section) => (
             <section
               key={section.heading}
-              style={{
-                border: "1px solid #e2e8f0",
-                borderRadius: "10px",
-                padding: "14px 16px",
-                background: "#ffffff",
-              }}
+              className="ix-43"
             >
-              <h3 style={{ margin: "0 0 8px", fontSize: "15px", color: "#1e293b" }}>
+              <h3 className="ix-44">
                 {section.heading}
               </h3>
-              <ul style={{ margin: 0, paddingLeft: "18px", color: "#334155", lineHeight: 1.6, fontSize: "14px" }}>
+              <ul className="ix-45">
                 {section.items.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}

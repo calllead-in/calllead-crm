@@ -850,7 +850,7 @@ export default function FollowUpsSection({
       <div
         className="fux-filters"
       >
-        <select
+        <select aria-label="Campaign filter"
           value={projectFilter}
           onChange={(e) => setProjectFilter(e.target.value)}
           className="fux-control-7"
@@ -863,7 +863,7 @@ export default function FollowUpsSection({
           ))}
         </select>
 
-        <select
+        <select aria-label="Timing filter"
           value={timingFilter}
           onChange={(e) => setTimingFilter(e.target.value)}
           className="fux-control-7"
@@ -874,7 +874,7 @@ export default function FollowUpsSection({
           <option value="upcoming">Upcoming</option>
         </select>
 
-        <select
+        <select aria-label="Disposition filter"
           value={dispositionFilter}
           onChange={(e) => setDispositionFilter(e.target.value)}
           className="fux-control-7"
@@ -888,7 +888,7 @@ export default function FollowUpsSection({
           ))}
         </select>
 
-        <input
+        <input aria-label="Search name, phone, user ID, notes..."
           placeholder="Search name, phone, user ID, notes..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}

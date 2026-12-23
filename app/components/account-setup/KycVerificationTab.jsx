@@ -231,7 +231,7 @@ export default function KycVerificationTab({
               Tenant KYC Requests ({filteredKycSubmissions.length} of {kycSubmissions.length})
             </strong>
             <div className="s8-row-2">
-              <input
+              <input aria-label="Search tenant, PAN, approver..."
                 type="text"
                 autoComplete="off"
                 placeholder="Search tenant, PAN, approver..."
@@ -239,7 +239,7 @@ export default function KycVerificationTab({
                 onChange={(e) => setKycSearchQuery(e.target.value)}
                 className="s8-control-24"
               />
-              <select value={kycStatusFilter} onChange={(e) => setKycStatusFilter(e.target.value)} className="s8-control-21">
+              <select aria-label="KYC status filter" value={kycStatusFilter} onChange={(e) => setKycStatusFilter(e.target.value)} className="s8-control-21">
                 <option value="all">All ({kycSubmissions.length})</option>
                 <option value="pending">Pending ({pendingKycCount})</option>
                 <option value="approved">Approved</option>
@@ -308,7 +308,7 @@ export default function KycVerificationTab({
                       <tr key={rowKey} className="s8-thead-5">
                         {canDownloadKyc && (
                           <td className="s8-cell-7">
-                            <input
+                            <input aria-label="Select this record"
                               type="checkbox"
                               checked={kycPicked.includes(kycRowKey(item))}
                               onChange={(e) =>

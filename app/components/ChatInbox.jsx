@@ -253,11 +253,11 @@ export default function ChatInbox({ profile, supervisor = false, agent = true, t
       </div>
 
       {debug && (
-        <div className="ci-muted" style={{ marginBottom: 6 }}>
+        <div className="ci-muted ix-24">
           Server found {debug.rows_found} chats ({debug.open_found} open), showing {debug.shown}. User {String(debug.user).slice(0, 8)}.
         </div>
       )}
-      {listErr && <div className="ci-err" style={{ marginBottom: 8 }}>{listErr}</div>}
+      {listErr && <div className="ci-err ix-25">{listErr}</div>}
       <div className="ci-tabs">
         {[["active", "Active"], ["no_response", "No response"], ["closed", "Closed"]].map(([k, label]) => (
           <button key={k} type="button" className={bucket === k ? "on" : ""} onClick={() => setBucket(k)}>
@@ -390,7 +390,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true, t
                   )}
                   {err && <div className="ci-err">{err}</div>}
                   <div className="ci-box">
-                    <textarea
+                    <textarea aria-label="Type your reply"
                       value={draft}
                       ref={taRef}
                       rows={1}
@@ -458,7 +458,7 @@ const CSS = `
 .ci-bubble{padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;background:#fff;border:1px solid #e2e8f0;color:#0f172a}
 .ci-msg.agent .ci-bubble{background:#2563eb;border-color:#2563eb;color:#fff}
 .ci-msg.system .ci-bubble,.ci-msg.bot .ci-bubble{background:transparent;border:0;color:#64748b;font-size:12px;padding:2px}
-.ci-time{font-size:11px;color:#94a3b8}
+.ci-time{font-size:11px;color:var(--cl-muted)}
 .ci-compose{border-top:1px solid #e2e8f0;padding:8px;background:#fff;display:flex;flex-direction:column;gap:6px}
 .ci-box{display:flex;gap:8px;align-items:flex-end}
 .ci-box textarea{flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:9px;font-size:14px;resize:none;font-family:inherit}

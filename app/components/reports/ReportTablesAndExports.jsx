@@ -71,7 +71,7 @@ export default function ReportTablesAndExports({
         >
           <div>
             <h4 className="rpt-heading">
-              🕒 Hourly Calls &amp; Logged-In Agents Report (12-Hour AM/PM)
+              Hourly Calls &amp; Logged-In Agents Report (12-Hour AM/PM)
             </h4>
             <div className="rpt-text">
               Date: <strong>{hourlyReportDate || dateStamp}</strong> · Total Calls in Day:{" "}
@@ -84,7 +84,7 @@ export default function ReportTablesAndExports({
             <label className="rpt-text-5">
               Select Date:
             </label>
-            <input
+            <input aria-label="Report date"
               type="date"
               max={maxDateYmd || undefined}
               value={hourlyReportDate}
@@ -97,7 +97,7 @@ export default function ReportTablesAndExports({
               onClick={handleDownloadHourlyCsv}
               className="rpt-btn-teal-2"
             >
-              ⬇️ Download Hourly CSV
+              Download Hourly CSV
             </button>
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function ReportTablesAndExports({
     return (
       <div className="rpt-block-2">
         <h4 className="rpt-heading-2">
-          📊 Graphical Performance &amp; Pipeline Charts
+          Graphical Performance &amp; Pipeline Charts
         </h4>
         <ReportChartsPanel
           summary={summary}
@@ -168,7 +168,7 @@ export default function ReportTablesAndExports({
   if (activeReportTab === "scheduled_exports") {
     return (
       <div className="rpt-block">
-        <h4 className="rpt-heading-3">⏰ Scheduled &amp; Multi-Sheet Report Exports</h4>
+        <h4 className="rpt-heading-3">Scheduled &amp; Multi-Sheet Report Exports</h4>
         <p className="rpt-text-6">
           Save recurring export schedules (capturing your current 1-month max filter view) or run an immediate Multi-Sheet (.xls) / Transaction + Form CSV export.
         </p>
@@ -177,7 +177,7 @@ export default function ReportTablesAndExports({
           onSubmit={handleAddSchedule}
           className="rpt-row-4"
         >
-          <input
+          <input aria-label="Schedule name (e.g. Daily SV/TL/Agent Pack)"
             type="text"
             placeholder="Schedule name (e.g. Daily SV/TL/Agent Pack)"
             value={scheduleName}
@@ -185,7 +185,7 @@ export default function ReportTablesAndExports({
             className="rpt-control-3"
           />
 
-          <select
+          <select aria-label="Schedule frequency"
             value={scheduleFrequency}
             onChange={(e) => setScheduleFrequency(e.target.value)}
             className="rpt-control"
@@ -195,14 +195,14 @@ export default function ReportTablesAndExports({
             <option value="monthly">Monthly (Max 1-Month Window)</option>
           </select>
 
-          <input
+          <input aria-label="Schedule time (IST)"
             type="time"
             value={scheduleTimeIst}
             onChange={(e) => setScheduleTimeIst(e.target.value)}
             className="rpt-control-2"
           />
 
-          <select
+          <select aria-label="Schedule format"
             value={scheduleFormat}
             onChange={(e) => setScheduleFormat(e.target.value)}
             className="rpt-control"
@@ -300,7 +300,7 @@ export default function ReportTablesAndExports({
         >
           <div>
             <h4 className="rpt-heading">
-              🧾 Call Transaction, Disposition &amp; Custom Form Detail ({transactionRows.length})
+              Call Transaction, Disposition &amp; Custom Form Detail ({transactionRows.length})
             </h4>
             <div className="rpt-text">
               Each row preserves an individual call transaction with its disposition outcome and captured custom form fields.
@@ -311,7 +311,7 @@ export default function ReportTablesAndExports({
             onClick={() => handleDownloadTransactionsAndFormCsv(transactionRows)}
             className="rpt-btn-teal-2"
           >
-            ⬇️ Export All Transactions + Form Fields CSV
+            Export All Transactions + Form Fields CSV
           </button>
         </div>
 
@@ -382,7 +382,7 @@ export default function ReportTablesAndExports({
         <div
           className="rpt-bar-4"
         >
-          <h4 className="rpt-heading">📊 Campaign-Wise Performance Report</h4>
+          <h4 className="rpt-heading">Campaign-Wise Performance Report</h4>
           <button
             type="button"
             onClick={() =>
@@ -418,7 +418,7 @@ export default function ReportTablesAndExports({
             }
             className="rpt-btn-teal-2"
           >
-            ⬇️ Export Campaign CSV
+            Export Campaign CSV
           </button>
         </div>
         <div className="rpt-table-wrap">
@@ -474,8 +474,8 @@ export default function ReportTablesAndExports({
         >
           <h4 className="rpt-heading">
             {isAgentRole
-              ? "🧑‍💼 My Performance & Calling Summary"
-              : "🧑‍💼 Hierarchy Productivity & Calling Detail"}
+              ? "My Performance & Calling Summary"
+              : "Hierarchy Productivity & Calling Detail"}
           </h4>
           <button
             type="button"
@@ -516,7 +516,7 @@ export default function ReportTablesAndExports({
             }
             className="rpt-btn-teal-2"
           >
-            ⬇️ Export Performance CSV
+            Export Performance CSV
           </button>
         </div>
         <div className="rpt-table-wrap">
@@ -573,7 +573,7 @@ export default function ReportTablesAndExports({
     return (
       <div className="rpt-block">
         <div className="rpt-bar-4">
-          <h4 className="rpt-heading">📞 Inbound / Outbound Calls by Agent</h4>
+          <h4 className="rpt-heading">Inbound / Outbound Calls by Agent</h4>
           <button
             type="button"
             onClick={() =>
@@ -594,7 +594,7 @@ export default function ReportTablesAndExports({
             }
             className="rpt-btn-teal-2"
           >
-            ⬇️ Export Inbound/Outbound CSV
+            Export Inbound/Outbound CSV
           </button>
         </div>
         <div className="rpt-table-wrap">
@@ -619,7 +619,7 @@ export default function ReportTablesAndExports({
                   <td>{r.role}</td>
                   <td><strong>{r.outbound}</strong></td>
                   <td>
-                    {r.has_android ? <strong>{r.inbound}</strong> : <span style={{ color: "#64748b" }}>{NOT_TRACKED}</span>}
+                    {r.has_android ? <strong>{r.inbound}</strong> : <span className="ix-56">{NOT_TRACKED}</span>}
                   </td>
                   <td>{r.status_known ? r.connected : ""}</td>
                   <td>{r.status_known ? r.not_connected : ""}</td>
@@ -644,7 +644,7 @@ export default function ReportTablesAndExports({
         <div
           className="rpt-bar-4"
         >
-          <h4 className="rpt-heading">📥 Source-Wise Lead Intake Report</h4>
+          <h4 className="rpt-heading">Source-Wise Lead Intake Report</h4>
           <button
             type="button"
             onClick={() =>
@@ -680,7 +680,7 @@ export default function ReportTablesAndExports({
             }
             className="rpt-btn-teal-2"
           >
-            ⬇️ Export Source CSV
+            Export Source CSV
           </button>
         </div>
         <h5 className="rpt-heading-4">How leads were added (Lead Origin)</h5>
@@ -758,7 +758,7 @@ export default function ReportTablesAndExports({
         <div
           className="rpt-bar-4"
         >
-          <h4 className="rpt-heading">🏷️ Full Disposition &amp; Outcome Report</h4>
+          <h4 className="rpt-heading">Full Disposition &amp; Outcome Report</h4>
           <button
             type="button"
             onClick={() =>
@@ -784,7 +784,7 @@ export default function ReportTablesAndExports({
             }
             className="rpt-btn-teal-2"
           >
-            ⬇️ Export Disposition CSV
+            Export Disposition CSV
           </button>
         </div>
         <div className="rpt-table-wrap">
@@ -828,9 +828,9 @@ export default function ReportTablesAndExports({
         <div
           className="rpt-bar-3"
         >
-          <h4 className="rpt-heading">📋 Detailed Call Logs ({filteredCallLogsForTab.length})</h4>
+          <h4 className="rpt-heading">Detailed Call Logs ({filteredCallLogsForTab.length})</h4>
           <div className="rpt-row-6">
-            <input
+            <input aria-label="Search phone, lead, disposition, user..."
               type="text"
               placeholder="Search phone, lead, disposition, user..."
               value={callSearch}
@@ -885,7 +885,7 @@ export default function ReportTablesAndExports({
               }
               className="rpt-btn-teal-2"
             >
-              ⬇️ Export Call Logs CSV
+              Export Call Logs CSV
             </button>
           </div>
         </div>
@@ -933,7 +933,7 @@ export default function ReportTablesAndExports({
                   <td>{c.status}</td>
                   <td>
                     {canEditLeadStatus && c.lead_id ? (
-                      <select
+                      <select aria-label="Lead status"
                         value={c.lead_status || ""}
                         disabled={String(savingStatusRowId) === String(c.id)}
                         onChange={(e) => onChangeLeadStatus(c, e.target.value)}
@@ -976,7 +976,7 @@ export default function ReportTablesAndExports({
   if (activeReportTab === "workload") {
     return (
       <div className="rpt-block">
-        <h4>🗂️ Lead Workload &amp; Funnel Summary</h4>
+        <h4>Lead Workload &amp; Funnel Summary</h4>
         <div
           className="rpt-grid-2"
         >
@@ -1011,7 +1011,7 @@ export default function ReportTablesAndExports({
       />
 
       <div className="rpt-block">
-        <h4>📥 Source-Wise Lead Intake Report</h4>
+        <h4>Source-Wise Lead Intake Report</h4>
         <div className="rpt-table-wrap">
         <table border="1" cellPadding="8" className="rpt-table">
           <thead>
@@ -1055,7 +1055,7 @@ export default function ReportTablesAndExports({
         className="rpt-grid-3"
       >
         <div className="rpt-card-5">
-          <h4 className="rpt-heading-3">🏷️ Calls by Disposition</h4>
+          <h4 className="rpt-heading-3">Calls by Disposition</h4>
           <ul className="rpt-block-3">
             {Object.entries(dispositions).map(([k, v]) => (
               <li key={k}>
@@ -1067,7 +1067,7 @@ export default function ReportTablesAndExports({
         </div>
 
         <div className="rpt-card-5">
-          <h4 className="rpt-heading-3">📌 Leads by Status</h4>
+          <h4 className="rpt-heading-3">Leads by Status</h4>
           <ul className="rpt-block-3">
             {Object.entries(leadStatuses).map(([k, v]) => (
               <li key={k}>
@@ -1079,7 +1079,7 @@ export default function ReportTablesAndExports({
         </div>
       </div>
 
-      <h4>🕘 Recent Call Activity</h4>
+      <h4>Recent Call Activity</h4>
       <div className="rpt-table-wrap">
       <table border="1" cellPadding="8" className="rpt-table">
         <thead>

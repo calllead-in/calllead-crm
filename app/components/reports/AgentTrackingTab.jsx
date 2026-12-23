@@ -74,7 +74,7 @@ export default function AgentTrackingTab({
       >
         <div>
           <h4 className="rpt-heading">
-            📊 Graphical Agent Tracking &amp; Daily Calling Activity Report (12-Hour AM/PM)
+            Graphical Agent Tracking &amp; Daily Calling Activity Report (12-Hour AM/PM)
           </h4>
           <div className="rpt-text">
             Agents logged in today: <strong>{agentTrackingReport.loggedInCount}</strong> of{" "}
@@ -83,7 +83,7 @@ export default function AgentTrackingTab({
         </div>
 
         <div className="rpt-row">
-          <input
+          <input aria-label="Search agent name or email..."
             type="text"
             placeholder="Search agent name or email..."
             value={trackingSearch}
@@ -127,7 +127,7 @@ export default function AgentTrackingTab({
             }
             className="rpt-btn-teal-2"
           >
-            ⬇️ Export Tracking CSV
+            Export Tracking CSV
           </button>
         </div>
       </div>
@@ -274,7 +274,7 @@ export default function AgentTrackingTab({
         >
           <div>
             <h4 className="rpt-heading">
-              🔐 Agent Login &amp; Logout Session Report ({sessionRows.length})
+              Agent Login &amp; Logout Session Report ({sessionRows.length})
             </h4>
             <div className="rpt-text">
               Tracks when each agent logged in and logged out on the portal for the selected date.
@@ -282,14 +282,14 @@ export default function AgentTrackingTab({
           </div>
 
           <div className="rpt-row">
-            <input
+            <input aria-label="Session date"
               type="date"
               max={maxDateYmd || undefined}
               value={sessionDateYmd}
               onChange={(e) => setSessionDateYmd(e.target.value)}
               className="rpt-control-7"
             />
-            <input
+            <input aria-label="Filter agent, status, device..."
               type="text"
               placeholder="Filter agent, status, device..."
               value={sessionSearch}
@@ -327,7 +327,7 @@ export default function AgentTrackingTab({
               }
               className="rpt-btn-teal-2"
             >
-              ⬇️ Download Session CSV
+              Download Session CSV
             </button>
           </div>
         </div>

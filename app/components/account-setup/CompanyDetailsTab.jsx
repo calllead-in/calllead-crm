@@ -80,7 +80,7 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
       {error && <div className="s8-text-36">{error}</div>}
 
       <form onSubmit={save} autoComplete="off">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14, marginTop: 14 }}>
+        <div className="ix-90">
           {FIELDS.map((f) => (
             <label key={f.key} style={{ display: "block", gridColumn: f.wide ? "1 / -1" : undefined, fontSize: 12, fontWeight: 600 }}>
               {f.label}
@@ -92,10 +92,9 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
                 maxLength={f.wide ? 300 : 160}
                 onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))}
                 placeholder={envDefaults[f.key] ? `Default: ${envDefaults[f.key]}` : `Not set (${f.env})`}
-                className="s8-control-22"
-                style={{ width: "100%", marginTop: 4 }}
+                className="s8-control-22 ix-91"
               />
-              <span style={{ fontWeight: 400, color: "#64748b" }}>
+              <span className="ix-92">
                 {form[f.key] ? "Saved here — overrides " : "Using "}
                 {f.env}
                 {envDefaults[f.key] ? "" : " (empty)"}
@@ -103,17 +102,17 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
             </label>
           ))}
         </div>
-        <div style={{ marginTop: 22, paddingTop: 16, borderTop: "1px solid #e2e8f0" }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>Logo</div>
-          <p className="s8-text" style={{ marginTop: 4 }}>
+        <div className="ix-93">
+          <div className="ix-94">Logo</div>
+          <p className="s8-text ix-95">
             Choose where the {BRAND.product} logo is shown. Switch a place off to show the plain text name instead.
           </p>
-          <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", marginTop: 8 }}>
+          <div className="ix-96">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={BRAND.logos.full} alt={`${BRAND.product} logo`} style={{ height: 40, width: "auto", border: "1px solid #e2e8f0", borderRadius: 8, padding: 6, background: "#fff" }} />
-            <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+            <img src={BRAND.logos.full} alt={`${BRAND.product} logo`} className="ix-97" />
+            <div className="ix-98">
               {LOGO_PLACES.map((pl) => (
-                <label key={pl.key} title={pl.hint} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
+                <label key={pl.key} title={pl.hint} className="ix-99">
                   <input
                     type="checkbox"
                     checked={Boolean(logoPlaces[pl.key])}
@@ -126,7 +125,7 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
             </div>
           </div>
         </div>
-        <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div className="ix-100">
           <button type="submit" disabled={busy} className="s8-btn-35">
             {busy ? "Saving..." : "Save Company Details"}
           </button>

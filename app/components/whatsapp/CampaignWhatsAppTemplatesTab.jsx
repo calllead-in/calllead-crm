@@ -521,7 +521,7 @@ export default function CampaignWhatsAppTemplatesTab({
             <label className="mb-1 block text-xs font-medium text-slate-700">
               Template Name
             </label>
-            <input
+            <input aria-label="e.g., Welcome Follow-up"
               type="text"
               value={form.name}
               onChange={(e) =>
@@ -536,7 +536,7 @@ export default function CampaignWhatsAppTemplatesTab({
             <label className="mb-1 block text-xs font-medium text-slate-700">
               Category
             </label>
-            <select
+            <select aria-label="Template category"
               value={form.category}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, category: e.target.value }))
@@ -559,7 +559,7 @@ export default function CampaignWhatsAppTemplatesTab({
               &amp; set default fallback values)
             </span>
           </label>
-          <textarea
+          <textarea aria-label="Message body"
             ref={bodyTextareaRef}
             maxLength={1024}
             rows={4}

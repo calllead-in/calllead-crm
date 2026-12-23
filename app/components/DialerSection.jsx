@@ -1219,13 +1219,13 @@ export default function DialerSection({
     <section className="dl-console">
       <div className="dl-head">
         <h3 className="dl-title">
-          📞 {isAgent ? "My Calling Desk" : "CallLead Dialer Console"} ({computedQueueLeads.length}{" "}
+          {isAgent ? "My Calling Desk" : "CallLead Dialer Console"} ({computedQueueLeads.length}{" "}
           pending)
         </h3>
         <div className="dl-stats">
-          <span className="dl-stat dl-stat--calls">📊 Calls Today: {todayStats.callsToday}</span>
-          <span className="dl-stat dl-stat--conn">✅ Connected: {todayStats.connectedToday}</span>
-          <span className="dl-stat dl-stat--queue">📋 Queue Ready: {todayStats.queueRemaining}</span>
+          <span className="dl-stat dl-stat--calls">Calls Today: {todayStats.callsToday}</span>
+          <span className="dl-stat dl-stat--conn">Connected: {todayStats.connectedToday}</span>
+          <span className="dl-stat dl-stat--queue">Queue Ready: {todayStats.queueRemaining}</span>
         </div>
       </div>
 

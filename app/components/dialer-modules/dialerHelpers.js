@@ -135,7 +135,7 @@ export function getStatusBadgeStyle(status) {
     return { bg: "#dcfce7", color: "#166534", border: "#86efac", label: `✓ ${st}` };
   }
   if (st === "follow_up") {
-    return { bg: "#fef3c7", color: "#92400e", border: "#fcd34d", label: "⏰ Follow-Up" };
+    return { bg: "#fef3c7", color: "#92400e", border: "#fcd34d", label: "Follow-Up" };
   }
   if (st === "closed" || st === "no_answer" || st === "busy") {
     return { bg: "#fee2e2", color: "#991b1b", border: "#fca5a5", label: `• ${st}` };

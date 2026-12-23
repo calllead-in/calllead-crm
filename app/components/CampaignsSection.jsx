@@ -1139,14 +1139,14 @@ export default function CampaignsSection({
         {canCreateCampaign && (
           <div className="cp-card">
             <form className="cp-create" onSubmit={handleCreateCampaign}>
-              <input
+              <input aria-label="New campaign name *"
                 className="cp-input"
                 placeholder="New campaign name *"
                 value={projectForm.name}
                 onChange={(e) => setProjectForm((f) => ({ ...f, name: e.target.value }))}
                 required
               />
-              <input
+              <input aria-label="Description / note (optional)"
                 className="cp-input"
                 placeholder="Description / note (optional)"
                 value={projectForm.description}
@@ -1187,7 +1187,7 @@ export default function CampaignsSection({
             )}
           </div>
 
-          <input
+          <input aria-label="Search campaigns..."
             className="cp-input cp-search"
             type="search"
             placeholder="Search campaigns..."
@@ -1296,7 +1296,6 @@ export default function CampaignsSection({
           {paginatedCampaigns.length === 0 && (
             <li className="cp-empty">
               <span className="cp-empty-icon" aria-hidden="true">
-                📭
               </span>
               <span>
                 {isAgent
@@ -1362,7 +1361,7 @@ export default function CampaignsSection({
           ← Campaigns
         </button>
         <h2 className="cp-ws-title">{activeCampaign.name}</h2>
-        <span style={{ marginLeft: "auto" }}>
+        <span className="ix-21">
           <CampaignDownloadButton
             session={session}
             campaign={activeCampaign}

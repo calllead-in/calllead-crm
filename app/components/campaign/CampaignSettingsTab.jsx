@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { canUserManageCampaignSettings } from "@/lib/hierarchy";
@@ -632,7 +633,7 @@ export default function CampaignSettingsTab(props) {
   if (!campaignId && !globalMode) {
     return (
       <div className="cp-empty" role="status">
-        <span className="cp-empty-icon" aria-hidden="true">⚙️</span>
+        <span className="cp-empty-icon" aria-hidden="true"><HeaderIcon name="settings" /></span>
         Select a campaign to see its settings.
       </div>
     );
@@ -668,7 +669,7 @@ export default function CampaignSettingsTab(props) {
             </div>
 
             {editingDescription && effectiveCanManage ? (
-              <form onSubmit={handleSaveDescription} className="ss-stack" style={{ marginTop: 10 }}>
+              <form onSubmit={handleSaveDescription} className="ss-stack ix-109">
                 <textarea
                   className="ss-textarea"
                   rows={3}
@@ -696,8 +697,7 @@ export default function CampaignSettingsTab(props) {
               </form>
             ) : (
               <div
-                className={`ss-note${hasDescription ? "" : " ss-note--empty"}`}
-                style={{ marginTop: 10 }}
+                className={`${`ss-note${hasDescription ? "" : " ss-note--empty"}` || ""} ix-109`}
               >
                 {hasDescription
                   ? persistedDescription

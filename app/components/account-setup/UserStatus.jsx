@@ -73,7 +73,7 @@ export function UserStatusSelect({ userId, access }) {
       </select>
       {pending && (
         <div className="s8-row-6">
-          <input type="password" autoComplete="new-password" placeholder="New password (min 8)" value={password}
+          <input aria-label="New password (min 8)" type="password" autoComplete="new-password" placeholder="New password (min 8)" value={password}
             onChange={(e) => setPassword(e.target.value)} className="s8-control-12" />
           <button type="button" className="s8-btn-16" disabled={busy || password.length < 8} onClick={() => apply(pending, password)}>Activate</button>
           <button type="button" className="s8-btn-12" onClick={() => setPending("")}>Cancel</button>
@@ -89,7 +89,7 @@ export function InactiveDaysSetting({ access }) {
     <form className="s8-row-8" onSubmit={async (e) => { e.preventDefault(); if (await access.saveDays(value)) setValue(""); }}>
       <span>Inactive after {access.days ?? "…"} days (0 = off)</span>
       <input type="number" min="0" max="365" required value={value} onChange={(e) => setValue(e.target.value)}
-        placeholder="New value" aria-label="Inactive after days" className="s8-control-8" style={{ width: 110 }} />
+        placeholder="New value" aria-label="Inactive after days" className="s8-control-8 ix-103" />
       <button type="submit" className="s8-btn-16">Save</button>
     </form>
   );

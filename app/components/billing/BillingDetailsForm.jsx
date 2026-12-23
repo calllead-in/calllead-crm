@@ -29,19 +29,19 @@ export default function BillingDetailsForm({ session, tenantId }) {
   }
 
   return (
-    <form onSubmit={save} style={{ borderTop: "1px solid var(--cl-line)", marginTop: 16, paddingTop: 12 }}>
-      <h3 style={{ margin: "0 0 4px" }}>Billing details</h3>
-      <p style={{ margin: "0 0 10px", fontSize: 13 }}>Printed on your payment receipts. Empty fields are not shown.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+    <form onSubmit={save} className="ix-104">
+      <h3 className="ix-105">Billing details</h3>
+      <p className="ix-106">Printed on your payment receipts. Empty fields are not shown.</p>
+      <div className="ix-107">
         {FIELDS.map(([key, label]) => (
-          <label key={key} style={{ fontSize: 12, fontWeight: 600 }}>
+          <label key={key} className="ix-108">
             {label}
-            <input value={form[key] || ""} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} style={{ width: "100%", marginTop: 4 }} />
+            <input value={form[key] || ""} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} className="ix-91" />
           </label>
         ))}
       </div>
-      <button type="submit" style={{ marginTop: 10 }}>Save billing details</button>
-      {msg && <span role="status" style={{ marginLeft: 10 }}>{msg}</span>}
+      <button type="submit" className="ix-109">Save billing details</button>
+      {msg && <span role="status" className="ix-110">{msg}</span>}
     </form>
   );
 }

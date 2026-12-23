@@ -181,7 +181,7 @@ export default function ChatNotifier({ profile, activeTab, onOpen }) {
   }
 
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <span className="ix-22">
       <button
         type="button"
         onClick={() => onOpen?.()}

@@ -346,13 +346,13 @@ export default function ReportChartsPanel({
           className={`rpt-charts${showBars ? " is-spaced" : ""}`}
         >
           <DonutChart
-            title="🍩 Call Connect Share (Donut)"
+            title="Call Connect Share (Donut)"
             subtitle={`Connected vs not-connected ratio (${summary.connect_rate || 0}% connect rate)`}
             items={callConnectDonutItems}
             centerLabel="Calls"
           />
           <DonutChart
-            title="🥧 Lead Funnel Share (Donut)"
+            title="Lead Funnel Share (Donut)"
             subtitle="Share of open, pending follow-up, closed, and unassigned leads"
             items={funnelDonutItems}
             centerLabel="Leads"
@@ -365,31 +365,31 @@ export default function ReportChartsPanel({
           className="rpt-grid-4"
         >
           <HorizontalBarChart
-            title="📞 Calling & Connect Chart"
+            title="Calling & Connect Chart"
             subtitle={`Total vs connected vs not-connected calls (${summary.connect_rate || 0}% connect rate)`}
             items={callOutcomeBars}
             maxValue={callMax}
           />
           <HorizontalBarChart
-            title="🗂️ Lead Funnel & Workload Chart"
+            title="Lead Funnel & Workload Chart"
             subtitle="Breakdown of open, follow-up pending, closed, and unassigned leads"
             items={funnelBars}
             maxValue={funnelMax}
           />
           <HorizontalBarChart
-            title="🏷️ Top Dispositions Chart"
+            title="Top Dispositions Chart"
             subtitle="Call count across top call outcomes"
             items={dispositionBars}
             maxValue={dispMax}
           />
           <HorizontalBarChart
-            title="📊 Campaign Activity Chart"
+            title="Campaign Activity Chart"
             subtitle="Call / lead volume across top campaigns"
             items={campaignBars}
             maxValue={campMax}
           />
           <HorizontalBarChart
-            title="📥 Source Lead Intake Chart"
+            title="Source Lead Intake Chart"
             subtitle="Leads by acquisition source in current 1-month window"
             items={sourceBars}
             maxValue={sourceMax}

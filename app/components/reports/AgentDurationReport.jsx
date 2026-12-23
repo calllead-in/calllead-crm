@@ -42,16 +42,16 @@ export default function AgentDurationReport({ calls, agents, isAgentRole, dateSt
   return (
     <div>
       <div style={{ ...card, marginTop: 0 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
+        <div className="ix-145">
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>Call duration by agent</div>
-            <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+            <div className="ix-146">Call duration by agent</div>
+            <div className="ix-147">
               Connected calls only (talk time above 0). AHT = total talk time / connected calls.
             </div>
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <div style={{ textAlign: "right", fontSize: 12, color: "#475569" }}>
-              {isAgentRole ? "My AHT" : "Team AHT"}: <strong style={{ fontSize: 15 }}>{fmtTalk(team.aht)}</strong>
+          <div className="ix-148">
+            <div className="ix-149">
+              {isAgentRole ? "My AHT" : "Team AHT"}: <strong className="ix-150">{fmtTalk(team.aht)}</strong>
               <div>{team.calls} connected calls · {fmtTalk(team.talk)} talk</div>
             </div>
             {["count", "percent"].map((m) => (
@@ -68,9 +68,9 @@ export default function AgentDurationReport({ calls, agents, isAgentRole, dateSt
           </div>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, margin: "12px 0 4px" }}>
+        <div className="ix-151">
           {BUCKETS.map((b) => (
-            <span key={b.key} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "#334155" }}>
+            <span key={b.key} className="ix-152">
               <span style={{ width: 11, height: 11, borderRadius: 3, background: b.color, display: "inline-block" }} />
               {b.label}
             </span>
@@ -78,10 +78,10 @@ export default function AgentDurationReport({ calls, agents, isAgentRole, dateSt
         </div>
 
         {withCalls.length === 0 ? (
-          <div style={{ padding: 20, color: "#64748b", fontSize: 13 }}>No connected calls with talk time for the current filters.</div>
+          <div className="ix-153">No connected calls with talk time for the current filters.</div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Call duration buckets per agent" style={{ width: "100%", minWidth: 480, height: "auto" }}>
+          <div className="ix-83">
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Call duration buckets per agent" className="ix-154">
               {withCalls.map((r, i) => {
                 const y = 8 + i * rowH;
                 const scale = mode === "percent" ? barW / r.calls : barW / maxCalls;
@@ -115,16 +115,16 @@ export default function AgentDurationReport({ calls, agents, isAgentRole, dateSt
       </div>
 
       <div style={{ ...card, overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <table className="ix-84">
           <thead>
-            <tr style={{ textAlign: "left", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
-              <th style={{ padding: "6px 8px" }}>Agent</th>
-              <th style={{ padding: "6px 8px" }}>Connected calls</th>
-              <th style={{ padding: "6px 8px" }}>Total talk</th>
-              <th style={{ padding: "6px 8px" }}>AHT</th>
-              {!isAgentRole && <th style={{ padding: "6px 8px" }}>vs team avg</th>}
+            <tr className="ix-155">
+              <th className="ix-156">Agent</th>
+              <th className="ix-156">Connected calls</th>
+              <th className="ix-156">Total talk</th>
+              <th className="ix-156">AHT</th>
+              {!isAgentRole && <th className="ix-156">vs team avg</th>}
               {BUCKETS.map((b) => (
-                <th key={b.key} style={{ padding: "6px 8px", whiteSpace: "nowrap" }}>{b.label}</th>
+                <th key={b.key} className="ix-157">{b.label}</th>
               ))}
             </tr>
           </thead>
@@ -132,27 +132,27 @@ export default function AgentDurationReport({ calls, agents, isAgentRole, dateSt
             {rows.map((r) => {
               const f = FLAG[r.flag];
               return (
-                <tr key={r.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  <td style={{ padding: "6px 8px", fontWeight: 600 }}>{r.name}</td>
-                  <td style={{ padding: "6px 8px" }}>{r.calls}</td>
-                  <td style={{ padding: "6px 8px" }}>{r.calls ? fmtTalk(r.talk) : "-"}</td>
-                  <td style={{ padding: "6px 8px", fontWeight: 600 }}>{r.calls ? fmtTalk(r.aht) : "-"}</td>
+                <tr key={r.id} className="ix-158">
+                  <td className="ix-159">{r.name}</td>
+                  <td className="ix-156">{r.calls}</td>
+                  <td className="ix-156">{r.calls ? fmtTalk(r.talk) : "-"}</td>
+                  <td className="ix-159">{r.calls ? fmtTalk(r.aht) : "-"}</td>
                   {!isAgentRole && (
-                    <td style={{ padding: "6px 8px" }}>
+                    <td className="ix-156">
                       <span style={{ background: f.bg, color: f.color, border: `1px solid ${f.border}`, borderRadius: 999, padding: "2px 8px", fontSize: 12, whiteSpace: "nowrap" }}>
                         {r.flag === "none" ? "-" : `${pct(r.diff)} · ${f.label}`}
                       </span>
                     </td>
                   )}
                   {BUCKETS.map((b) => (
-                    <td key={b.key} style={{ padding: "6px 8px" }}>{r.buckets[b.key] || "-"}</td>
+                    <td key={b.key} className="ix-156">{r.buckets[b.key] || "-"}</td>
                   ))}
                 </tr>
               );
             })}
           </tbody>
         </table>
-        <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 8 }}>
+        <div className="ix-160">
           Team AHT is total talk time of all listed agents / all their connected calls. "Above" or "below" means more than 5% away from it.
         </div>
       </div>

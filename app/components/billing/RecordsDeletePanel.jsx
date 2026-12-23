@@ -64,17 +64,17 @@ export default function RecordsDeletePanel({ type, token, tenants = [], lockedTe
 
   if (!open) {
     return (
-      <div style={{ marginTop: 12 }}>
-        <button type="button" className="cp-btn" style={{ color: "#b91c1c", borderColor: "#fecaca" }} onClick={() => setOpen(true)}>
+      <div className="ix-111">
+        <button type="button" className="cp-btn ix-112" onClick={() => setOpen(true)}>
           Delete old {label} (Super Admin)
         </button>
       </div>
     );
   }
   return (
-    <div style={{ marginTop: 12, border: "1px solid #fecaca", background: "#fef2f2", borderRadius: 10, padding: 12, display: "grid", gap: 8, fontSize: 13 }}>
+    <div className="ix-113">
       <strong>Delete old {label} (Super Admin only, cannot be undone)</strong>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <div className="ix-59">
         {lockedTenantId ? (
           <span>Tenant: <strong>{tenantName}</strong></span>
         ) : (
@@ -87,7 +87,7 @@ export default function RecordsDeletePanel({ type, token, tenants = [], lockedTe
         <label>From <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setCount(null); }} style={field} /></label>
         <label>To <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setCount(null); }} style={field} /></label>
         {type === "payments" && (
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setCount(null); }} style={field}>
+          <select aria-label="Record status" value={status} onChange={(e) => { setStatus(e.target.value); setCount(null); }} style={field}>
             <option value="closed">Approved + rejected</option>
             <option value="paid">Approved / paid only</option>
             <option value="rejected">Rejected only</option>
@@ -100,21 +100,21 @@ export default function RecordsDeletePanel({ type, token, tenants = [], lockedTe
           <label><input type="checkbox" checked={freeCoupons} onChange={(e) => setFreeCoupons(e.target.checked)} /> allow their coupons to be used again (test payments)</label>
         )}
       </div>
-      <div style={{ color: "#7f1d1d" }}>
+      <div className="ix-114">
         {type === "payments"
           ? "Pending payments are never deleted. Licences already granted stay as they are. Set a To date (for example 31 Dec last year)."
           : "Set a To date (for example 31 Dec last year); logs from that date back are removed."}
       </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <div className="ix-59">
         <button type="button" className="cp-btn" disabled={busy || !tenant || (!from && !to)} onClick={preview}>Count matching records</button>
         {onBackup && <button type="button" className="cp-btn" disabled={busy || !tenant || (!from && !to)} onClick={() => onBackup({ from, to, status, tenantId })}>Download backup first</button>}
         <button type="button" className="cp-btn" onClick={() => { setOpen(false); setCount(null); setMsg(""); }}>Close</button>
       </div>
       {count > 0 && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="ix-59">
           <strong>{count} record(s) of {tenantName} will be deleted.</strong> Type <code>{need}</code> to confirm:
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={need} style={{ ...field, width: 150 }} />
-          <button type="button" className="cp-btn" disabled={busy || typed.trim() !== need} style={{ color: "#b91c1c", borderColor: "#fecaca" }} onClick={remove}>
+          <input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={need} style={{ ...field, width: 150 }} />
+          <button type="button" className="cp-btn ix-112" disabled={busy || typed.trim() !== need} onClick={remove}>
             {busy ? "Deleting…" : "Delete permanently"}
           </button>
         </div>

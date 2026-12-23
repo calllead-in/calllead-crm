@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { setIncomingCallContext } from "@/lib/incomingCallContext";
@@ -155,7 +156,7 @@ export default function IncomingCallBanner({ userId, leads = [], onOpenLead, onN
     <div className="cl-incall-stack" role="region" aria-label="Incoming calls" aria-live="assertive">
       {cards.map((c) => (
         <div key={c.id} className={`cl-incall${c.event_state === "answered" ? " cl-incall--on" : ""}`}>
-          <div className="cl-incall-icon" aria-hidden="true">📲</div>
+          <div className="cl-incall-icon" aria-hidden="true"><HeaderIcon name="call" /></div>
           <div className="cl-incall-body">
             <div className="cl-incall-title">
               {c.event_state === "answered" ? "On a call (Android phone)" : "Incoming call on your Android phone"}
