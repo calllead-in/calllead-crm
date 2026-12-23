@@ -26,6 +26,8 @@ const EMPTY = () => ({
   valid_till: "",
   max_uses: "",
   one_per_tenant: true,
+  tenant_id: "",
+  show_in_banner: false,
   description: "",
 });
 
@@ -44,7 +46,7 @@ function statusOf(c, nowMs) {
   return { label: "Live", cls: "cp-st-live" };
 }
 
-export default function CouponsTab({ session, isSuperAdmin, onNotify }) {
+export default function CouponsTab({ session, isSuperAdmin, tenants = [], onNotify }) {
   const [coupons, setCoupons] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -108,6 +110,17 @@ export default function CouponsTab({ session, isSuperAdmin, onNotify }) {
     await load();
   }
 
+  async function toggleBanner(c) {
+    setBusy(true);
+    const res = await safeJsonFetch("/api/coupons", {
+      method: "PATCH",
+      headers: headers(),
+      body: JSON.stringify({ id: c.id, show_in_banner: !c.show_in_banner }),
+    });
+    if (!res.ok) setError(res.data?.error || "Could not update the coupon.");
+    await load();
+  }
+
   async function remove(c) {
     if (typeof window !== "undefined" && !window.confirm(`Delete coupon ${c.code}?`)) return;
     setBusy(true);
@@ -163,6 +176,17 @@ export default function CouponsTab({ session, isSuperAdmin, onNotify }) {
           <input className="s8-control-22" type="number" min="1" step="1" value={form.max_uses} disabled={busy} placeholder="Unlimited"
             onChange={(e) => set("max_uses", e.target.value)} />
         </label>
+        <label className="cp-field">
+          Offer for
+          <select className="s8-control-22" value={form.tenant_id} disabled={busy} onChange={(e) => set("tenant_id", e.target.value)}>
+            <option value="">Any tenant</option>
+            {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
+        <label className="cp-check cp-wide">
+          <input type="checkbox" checked={form.show_in_banner} disabled={busy} onChange={(e) => set("show_in_banner", e.target.checked)} />
+          Show in the tenant admin’s banner (leave off for private codes you send yourself)
+        </label>
         <label className="cp-field cp-wide">
           Note (optional, only you see it)
           <input className="s8-control-22" value={form.description} disabled={busy} maxLength={200} onChange={(e) => set("description", e.target.value)} />
@@ -202,7 +226,7 @@ export default function CouponsTab({ session, isSuperAdmin, onNotify }) {
               const st = statusOf(c, nowMs);
               return (
                 <tr key={c.id} className="s8-thead-5">
-                  <td className="s8-cell-7"><b>{c.code}</b>{c.description ? <div className="cp-sub">{c.description}</div> : null}</td>
+                  <td className="s8-cell-7"><b>{c.code}</b><div className="cp-sub">{c.tenant_id ? `Only ${c.tenant_name || "one tenant"}` : "Any tenant"}{c.show_in_banner ? ", in banner" : ""}</div>{c.description ? <div className="cp-sub">{c.description}</div> : null}</td>
                   <td className="s8-cell-7">{couponLabel(c)}</td>
                   <td className="s8-cell-7">{fmtDay(c.valid_from)} → {fmtDay(c.valid_till)}</td>
                   <td className="s8-cell-7">{c.used_count}{c.max_uses != null ? ` / ${c.max_uses}` : ""}</td>
@@ -212,6 +236,9 @@ export default function CouponsTab({ session, isSuperAdmin, onNotify }) {
                     <div className="s8-row-12">
                       <button type="button" disabled={busy} className="s8-btn-29" onClick={() => toggle(c)}>
                         {c.active ? "Switch off" : "Switch on"}
+                      </button>
+                      <button type="button" disabled={busy} className="s8-btn-29" onClick={() => toggleBanner(c)}>
+                        {c.show_in_banner ? "Hide banner" : "Show banner"}
                       </button>
                       {c.used_count === 0 && (
                         <button type="button" disabled={busy} className="s8-btn-27" onClick={() => remove(c)}>Delete</button>

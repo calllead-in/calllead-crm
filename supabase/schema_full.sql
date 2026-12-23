@@ -1960,3 +1960,5 @@ from (select distinct on (tenant_id) tenant_id, email, phone_number from public.
 where a.tenant_id = t.id;
 
 notify pgrst, 'reload schema';
+
+alter table public.coupons add column if not exists show_in_banner boolean not null default false;

@@ -11,7 +11,7 @@ const BUCKET = "payment-proofs";
 // SUPER ADMIN ONLY. Count / export / delete old closed records.
 //   type "payments"      -> transactions with status paid / rejected (pending & processing are NEVER touched)
 //   type "activity_logs" -> admin_activity_logs
-// body: { action: "count" | "delete" | "export", type, from, to (ISO), status, tenant_id, delete_files, confirm }
+// body: { action: "count" | "delete" | "export", type, from, to (ISO), status, tenant_id, all_tenants, delete_files, free_coupons, confirm }
 export async function POST(req) {
   try {
     const supabase = getServiceSupabase();
@@ -65,6 +65,9 @@ export async function POST(req) {
     }
 
     // ---- delete ----
+    if (!tenantId && body.all_tenants !== true) {
+      return NextResponse.json({ error: "Choose a tenant, or All tenants, first." }, { status: 400 });
+    }
     if (total === 0) return NextResponse.json({ ok: true, deleted: 0, files_deleted: 0 });
     if (total > MAX_DELETE) return NextResponse.json({ error: `Too many records (${total}). Delete in smaller date ranges (max ${MAX_DELETE} at a time).` }, { status: 400 });
     if (String(body.confirm || "").trim() !== `DELETE ${total}`) {
@@ -89,6 +92,11 @@ export async function POST(req) {
           const { data: rem } = await supabase.storage.from(BUCKET).remove(paths.slice(i, i + 100));
           filesDeleted += (rem || []).length;
         }
+      }
+      // Before deleting: the link to the payment is cleared once the row is gone.
+      if (type === "payments" && body.free_coupons === true) {
+        const { error: fErr } = await supabase.from("coupon_redemptions").update({ status: "cancelled" }).in("transaction_id", ids);
+        if (fErr) return NextResponse.json({ error: safeMsg(fErr), deleted, files_deleted: filesDeleted }, { status: 400 });
       }
       // safety net: re-assert the status rule on the delete itself
       let del = supabase.from(table).delete().in("id", ids);

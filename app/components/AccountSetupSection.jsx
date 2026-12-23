@@ -1013,7 +1013,8 @@ export default function AccountSetupSection({
             <RecordsDeletePanel
               type="activity_logs"
               token={session?.access_token}
-              tenantId={effectiveTenantId ? String(effectiveTenantId) : ""}
+              tenants={tenants}
+              lockedTenantId={effectiveTenantId ? String(effectiveTenantId) : ""}
               onNotify={onNotify}
               onDone={loadActivityLogs}
               onBackup={async ({ from, to }) => {
@@ -1098,7 +1099,7 @@ export default function AccountSetupSection({
       )}
 
       {activeSubTab === "coupons" && isSuperAdmin && (
-        <CouponsTab session={session} isSuperAdmin={isSuperAdmin} onNotify={onNotify} />
+        <CouponsTab tenants={tenants} session={session} isSuperAdmin={isSuperAdmin} onNotify={onNotify} />
       )}
 
       {activeSubTab === "company" && isSuperAdmin && (

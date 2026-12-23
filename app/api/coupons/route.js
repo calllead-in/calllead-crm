@@ -103,6 +103,7 @@ export async function POST(req) {
       max_uses: maxUses,
       one_per_tenant: b.one_per_tenant !== false,
       tenant_id: b.tenant_id || null,
+      ...(b.show_in_banner === true ? { show_in_banner: true } : {}),
       active: true,
       created_by: caller.profile.id || null,
     })
@@ -123,6 +124,7 @@ export async function PATCH(req) {
   const patch = {};
   if (typeof b.active === "boolean") patch.active = b.active;
   if (typeof b.one_per_tenant === "boolean") patch.one_per_tenant = b.one_per_tenant;
+  if (typeof b.show_in_banner === "boolean") patch.show_in_banner = b.show_in_banner;
   if ("description" in b) patch.description = String(b.description || "").trim().slice(0, 200) || null;
   if ("tenant_id" in b) patch.tenant_id = b.tenant_id || null;
   if ("valid_from" in b) { const d = istDate(b.valid_from, false); if (d.error) return NextResponse.json({ error: d.error }, { status: 400 }); patch.valid_from = d.value; }

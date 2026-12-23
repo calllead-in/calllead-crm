@@ -1215,16 +1215,17 @@ export default function TransactionSection({
           <RecordsDeletePanel
             type="payments"
             token={session?.access_token}
-            tenantId={tenantFilter !== "all" ? tenantFilter : ""}
+            tenants={tenants}
+            lockedTenantId={scopedTenantId ? String(scopedTenantId) : ""}
             onNotify={onNotify}
             onDone={loadTransactions}
-            onBackup={({ from, to, status }) => {
+            onBackup={({ from, to, status, tenantId }) => {
               const f = { mode: "range", day: "", from, to };
               const list = (transactions || []).filter(
                 (t) =>
                   matchesDateFilter(getTxDate(t), f) &&
                   (status === "paid" ? t.status === "paid" : status === "rejected" ? t.status === "rejected" : ["paid", "rejected"].includes(t.status)) &&
-                  (tenantFilter === "all" || String(t.tenant_id) === tenantFilter)
+                  (!tenantId || String(t.tenant_id) === tenantId)
               );
               if (!list.length) return onNotify?.("No records to back up for this filter.");
               runDownload(list, "backup");

@@ -8,9 +8,6 @@ export const dynamic = "force-dynamic";
 
 const REQUEST_ROLES = new Set(["super_admin", "tenant_admin", "admin", "billing", "billing_admin"]);
 
-// The coupon advertised inside the portal. Change this code for the next campaign.
-const BANNER_CODE = "NEWYEAR2027";
-
 // Offer for the portal banner: company admins only, and only while they can still use the coupon.
 export async function GET(req) {
   const supabase = getServiceSupabase();
@@ -22,12 +19,30 @@ export async function GET(req) {
   const tenantId = caller.profile.tenant_id;
   if (!["tenant_admin", "admin"].includes(role) || !tenantId) return NextResponse.json({ offer: null });
 
-  const res = await checkCoupon(supabase, { code: BANNER_CODE, tenantId, quote: {} });
-  if (res.error) return NextResponse.json({ offer: null });
-  const c = res.coupon;
-  return NextResponse.json({
-    offer: { code: c.code, label: couponLabel(c), max_uses: c.max_uses, valid_till: c.valid_till },
-  });
+  // Coupons marked "Show in banner": this tenant's own first, then those open to everyone, biggest discount first.
+  // A used, expired or full one is skipped, so the next one takes its place.
+  const { data: list } = await supabase
+    .from("coupons")
+    .select("code, tenant_id, value, max_discount_rupees")
+    .eq("active", true)
+    .eq("show_in_banner", true)
+    .or(`tenant_id.is.null,tenant_id.eq.${tenantId}`)
+    .limit(50);
+  const ranked = (list || []).sort(
+    (a, b) =>
+      Number(Boolean(b.tenant_id)) - Number(Boolean(a.tenant_id)) ||
+      Number(b.value) - Number(a.value) ||
+      Number(b.max_discount_rupees || 1e12) - Number(a.max_discount_rupees || 1e12)
+  );
+  for (const item of ranked) {
+    const res = await checkCoupon(supabase, { code: item.code, tenantId, quote: {} });
+    if (res.error) continue;
+    const c = res.coupon;
+    return NextResponse.json({
+      offer: { code: c.code, label: couponLabel(c), max_uses: c.tenant_id ? null : c.max_uses, valid_till: c.valid_till },
+    });
+  }
+  return NextResponse.json({ offer: null });
 }
 
 // Preview only: tells the payment form what a coupon would do. Nothing is saved or used here.
