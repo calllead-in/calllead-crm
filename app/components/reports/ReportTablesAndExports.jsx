@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ReportGraph from "@/app/components/reports/ReportGraph";
 import ReportChartsPanel from "@/app/components/reports/ReportChartsPanel";
 import { providerLabel } from "@/lib/brand";
 import CallSourceBadge, { DirectionPill, StatusPill } from "@/app/components/CallSourceBadge";
@@ -103,6 +104,7 @@ export default function ReportTablesAndExports({
         </div>
 
         <div className="rpt-scroll">
+          <ReportGraph rows={hourlyReportRows} label={(r) => r.slot_label} measures={[["calls_made", "Calls made"], ["connected_calls", "Connected calls"], ["logged_in_agents", "Logged-in agents"]]} initialView="column" />
           <table
             border="1"
             cellPadding="8"
@@ -421,6 +423,7 @@ export default function ReportTablesAndExports({
             Export Campaign CSV
           </button>
         </div>
+        <ReportGraph rows={campaignBreakdown} label={(r) => r.campaign_name} measures={[["total_calls", "Calls"], ["connected_calls", "Connected"], ["total_leads", "Total leads"], ["pending_leads", "Pending leads"], ["completed_leads", "Completed leads"]]} />
         <div className="rpt-table-wrap">
         <table border="1" cellPadding="8" className="rpt-table">
           <thead>
@@ -519,6 +522,7 @@ export default function ReportTablesAndExports({
             Export Performance CSV
           </button>
         </div>
+        <ReportGraph rows={agentBreakdown} label={(r) => r.name} measures={[["total_calls", "Total calls"], ["connected_calls", "Connected"], ["completed_leads", "Completed leads"], ["pending_leads", "Pending leads"]]} />
         <div className="rpt-table-wrap">
         <table border="1" cellPadding="8" className="rpt-table">
           <thead>
@@ -597,6 +601,7 @@ export default function ReportTablesAndExports({
             Export Inbound/Outbound CSV
           </button>
         </div>
+        <ReportGraph rows={inOutBreakdown} label={(r) => r.name} measures={[["outbound", "Outbound calls"], ["inbound", "Inbound calls"]]} />
         <div className="rpt-table-wrap">
           <table border="1" cellPadding="8" className="rpt-table">
             <thead>
@@ -707,6 +712,7 @@ export default function ReportTablesAndExports({
         </table>
         </div>
         <h5 className="rpt-heading-4">Lead Source (website, Facebook, ...)</h5>
+        <ReportGraph rows={sourceBreakdown} label={(r) => r.source} measures={[["total_leads", "Total leads"], ["filtered_leads", "Leads in selected period"], ["completed_leads", "Completed leads"]]} initialView="donut" />
         <div className="rpt-table-wrap">
         <table border="1" cellPadding="8" className="rpt-table">
           <thead>
@@ -787,6 +793,7 @@ export default function ReportTablesAndExports({
             Export Disposition CSV
           </button>
         </div>
+        <ReportGraph rows={dispositionBreakdown} label={(r) => r.disposition} measures={[["total_calls", "Calls"], ["connected_calls", "Connected"], ["not_connected_calls", "Not connected"]]} initialView="donut" />
         <div className="rpt-table-wrap">
         <table border="1" cellPadding="8" className="rpt-table">
           <thead>
