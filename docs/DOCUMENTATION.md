@@ -988,18 +988,18 @@ The portal is a **daily work tool** for agents who make many calls a day. The lo
 
 ### 2. Colors
 
-Defined as CSS variables on `:root` in `app/globals.css`. Use the variable, never a new hex.
+Defined as CSS variables on `:root` in `app/theme.css`. Use the variable, never a new hex.
 
 | Token | Value | Use |
 |---|---|---|
-| `--cl-ink` | `#0f172a` | Primary text, headings |
-| `--cl-muted` | `#64748b` | Secondary text, hints, table headers |
-| `--cl-line` | `#e2e8f0` | Card and table borders |
-| `--cl-line-strong` | `#cbd5e1` | Input borders, dividers |
+| `--cl-ink` | `#101c36` | Primary text, headings |
+| `--cl-muted` | `#52607a` | Secondary text, hints, table headers |
+| `--cl-line` | `#dde3ec` | Card and table borders |
+| `--cl-line-strong` | `#c3ccda` | Input borders, dividers |
 | `--cl-surface` | `#ffffff` | Cards, modals, inputs |
-| `--cl-bg` | `#f4f6fb` | Page background |
-| `--cl-brand` | `#4f46e5` | Primary buttons, links, focus ring, active tab |
-| `--cl-brand-soft` | `#eef2ff` | Selected row, active chip background |
+| `--cl-bg` | `#f3f5f8` | Page background |
+| `--cl-brand` | `#1f5fbf` | Primary buttons, links, focus ring, active tab |
+| `--cl-brand-soft` | `#e8f0fb` | Selected row, active chip background |
 | `--cl-danger` | `#b91c1c` | Destructive actions, errors |
 
 **Semantic colors (to be tokenised) [DECISION]:** the CSS already uses green (`#15803d`, `#16a34a`) for success, red (`#b91c1c`, `#991b1b`, bg `#fef2f2`) for error, and blue (`#1d4ed8`) for info/links. Add `--cl-success`, `--cl-success-soft`, `--cl-danger-soft`, `--cl-info` and replace repeated hex values gradually, one stage at a time.
@@ -1007,7 +1007,15 @@ Defined as CSS variables on `:root` in `app/globals.css`. Use the variable, neve
 **Rules**
 - Never rely on color alone. Pair status colors with a text label or icon.
 - Text on `--cl-surface` must meet **4.5:1** contrast. `--cl-muted` is for secondary text only, not for essential labels.
-- Marketing site uses a separate scoped palette (`.site` in `site.css`: brand `#4f46e5`, accent `#06b6d4`, dark `#0b1020`). Do not mix it into the portal.
+- Marketing site uses a separate scoped palette (`.site` in `site.css`: brand `#1f5fbf`, dark `#12284c`, set in `app/theme.css`). Do not mix it into the portal.
+
+### Current rules (source: `app/theme.css`)
+
+- **Breakpoints:** 640, 768, 1024 and 1280 px (plus 479 and 1800 for very small and very large screens). 768 is where the phone bottom bar gives way to the header tabs.
+- **Icons:** use `HeaderIcon`. No emoji in the portal.
+- **Styles:** no static `style={{}}`; add a class. `style` is only for values computed at runtime. `app/inline.css` holds the converted former inline styles.
+- **Contrast:** 4.5:1 for text. White text needs a dark fill (`#15803d`, `#047857`, `#0f766e`, `#c2410c`, `#b45309`).
+- **Labels:** every input and select has a `<label>` or `aria-label`.
 
 ### 3. Typography
 
