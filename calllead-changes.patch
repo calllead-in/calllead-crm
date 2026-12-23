@@ -1,0 +1,1496 @@
+diff --git a/SEO_ACTION_PLAN.md b/SEO_ACTION_PLAN.md
+deleted file mode 100644
+index d3fd70a..0000000
+--- a/SEO_ACTION_PLAN.md
++++ /dev/null
+@@ -1,22 +0,0 @@
+-# CallLead SEO action plan
+-
+-## P0 (days 1-7)
+-- Run `npm run build`, then deploy.
+-- In Vercel, set NEXT_PUBLIC_APP_URL=https://www.calllead.in and redirect calllead.in to www (308).
+-- Verify the site in Google Search Console (GOOGLE_SITE_VERIFICATION) and Bing (BING_SITE_VERIFICATION).
+-- Submit /sitemap.xml. Run Rich Results Test and PageSpeed Insights (mobile and desktop).
+-
+-## P1 (days 8-30): new pages, each with its own real content
+-| URL | H1 / title | Meta description | Link from |
+-|---|---|---|---|
+-| /telecalling-crm-india | Telecalling CRM for Indian sales teams | Manage leads, calls, follow-ups and reports for your Indian sales team with CallLead. | Home, footer |
+-| /call-log-sync-crm | CRM with Android call log sync | See how CallLead adds phone calls to the right lead, and which permissions it needs. | Features, download |
+-| /lead-distribution-software | Lead queue distribution software | Split leads into campaigns and assign them to telecallers from one screen. | Features |
+-| /whatsapp-sms-crm | CRM to send WhatsApp and SMS from your phone | Send templated WhatsApp, SMS and email from the agent's phone without a paid gateway. | Home, features |
+-| /follow-up-reminder-software | Follow-up reminder software for sales | Set callback dates, get alerts and keep every lead's history in one place. | Use cases |
+-
+-## P2 (days 31-90)
+-- List on G2, Capterra and SoftwareSuggest; add IndiaMART or Justdial only if buyers there fit.
+-- Create a Google Business Profile only if you meet Google's in-person contact rules.
+-- Publish a call log sync guide and a telecalling ROI calculator. Share them on LinkedIn, Product Hunt and relevant communities.
+-- Ask real customers for reviews. Do not buy links or reviews.
+diff --git a/app/(site)/cookies/page.js b/app/(site)/cookies/page.js
+new file mode 100644
+index 0000000..69512e0
+--- /dev/null
++++ b/app/(site)/cookies/page.js
+@@ -0,0 +1,22 @@
++import { pageMetadata } from "@/lib/seo";
++
++export const metadata = pageMetadata({ title: "Cookie policy", description: "Cookies and browser storage used by CallLead.", path: "/cookies" });
++
++export default function Cookies() {
++  return (
++    <>
++      <section className="page-h"><div className="wrap"><h1>Cookie policy</h1><p>Last updated: December 2026</p></div></section>
++      <section className="sec"><div className="wrap prose">
++        <p>We use only what the service needs to work. We do not use advertising or analytics cookies.</p>
++        <h2>What is stored</h2>
++        <ul>
++          <li><b>Sign in:</b> your session, so you stay signed in and idle sessions are closed.</li>
++          <li><b>Security:</b> Cloudflare Turnstile checks that you are not a bot.</li>
++          <li><b>Website chat:</b> your current chat, kept in your browser for up to 24 hours.</li>
++          <li><b>Preferences:</b> choices such as alert sound and dismissing the cookie notice.</li>
++        </ul>
++        <p>You can clear these in your browser settings. You will then need to sign in again.</p>
++      </div></section>
++    </>
++  );
++}
+diff --git a/app/(site)/layout.js b/app/(site)/layout.js
+index 2d62ff4..566c7ac 100644
+--- a/app/(site)/layout.js
++++ b/app/(site)/layout.js
+@@ -97,6 +97,8 @@ export default async function SiteLayout({ children }) {
+               <h4>Legal</h4>
+               <Link href="/privacy">Privacy policy</Link>
+               <Link href="/terms">Terms of use</Link>
++              <Link href="/cookies">Cookie policy</Link>
++              <Link href="/refunds">Refund policy</Link>
+             </div>
+           </div>
+           <div className="copy">
+diff --git a/app/(site)/privacy/page.js b/app/(site)/privacy/page.js
+index fec087a..4192dbc 100644
+--- a/app/(site)/privacy/page.js
++++ b/app/(site)/privacy/page.js
+@@ -42,6 +42,17 @@ export default async function Privacy() {
+           <h2>Retention and deletion</h2>
+           <p>Data is kept while your account is active. To request deletion of your data, contact us {email ? <>at <a href={`mailto:${email}`}>{email}</a></> : "through the Contact page"}.</p>
+ 
++          <h2>Consent and your rights (Digital Personal Data Protection Act, 2023)</h2>
++          <ul>
++            <li>We process your account data with your consent, to provide the service, secure your account and bill you.</li>
++            <li>Data we also collect: mobile number, billing and KYC details (PAN, GSTIN, address, documents), and sign-in records.</li>
++            <li>You may ask to see, correct or erase your data, nominate another person, or withdraw consent. Withdrawal may stop the service.</li>
++            <li>Billing records are kept as long as the law requires.</li>
++            <li>We use service providers for hosting, database, email and bot protection.</li>
++          </ul>
++          <h2>Grievances</h2>
++          <p>Write to our Grievance Officer at <a href="mailto:support@calllead.in">support@calllead.in</a>. If it is not resolved, you may complain to the Data Protection Board of India.</p>
++
+           <h2>Contact</h2>
+           {email ? <p><a href={`mailto:${email}`}>{email}</a></p> : <p>Use the Contact page on this website.</p>}
+         </div>
+diff --git a/app/(site)/refunds/page.js b/app/(site)/refunds/page.js
+new file mode 100644
+index 0000000..652ba5b
+--- /dev/null
++++ b/app/(site)/refunds/page.js
+@@ -0,0 +1,18 @@
++import { pageMetadata } from "@/lib/seo";
++
++export const metadata = pageMetadata({ title: "Refund and cancellation policy", description: "Refunds and cancellation for CallLead licences.", path: "/refunds" });
++
++export default function Refunds() {
++  return (
++    <>
++      <section className="page-h"><div className="wrap"><h1>Refund and cancellation policy</h1><p>Last updated: December 2026</p></div></section>
++      <section className="sec"><div className="wrap prose">
++        <p>You can try CallLead with a free trial before paying.</p>
++        <h2>Cancellation</h2>
++        <p>Licences do not renew automatically unless you pay again. To stop using the service, write to <a href="mailto:support@calllead.in">support@calllead.in</a>.</p>
++        <h2>Refunds</h2>
++        <p>Write to <a href="mailto:billing@calllead.in">billing@calllead.in</a> with your receipt number. Each request is reviewed, for example for duplicate or wrong payments. This policy does not limit any right you have under law.</p>
++      </div></section>
++    </>
++  );
++}
+diff --git a/app/api/auth/login/route.js b/app/api/auth/login/route.js
+new file mode 100644
+index 0000000..c3a33ab
+--- /dev/null
++++ b/app/api/auth/login/route.js
+@@ -0,0 +1,53 @@
++import { NextResponse } from "next/server";
++import { getServiceSupabase } from "@/lib/supabaseServer";
++import { getAnonSupabase } from "@/lib/signupHelpers";
++import { rateLimit, clientIp } from "@/lib/rateLimit";
++import { MAX_FAILED, BAN_FOREVER, LOCKED_MSG, INACTIVE_MSG, accessBlock, touchUser } from "@/lib/accountSecurity.server";
++
++export const dynamic = "force-dynamic";
++
++const fail = (error, status = 401) => NextResponse.json({ error }, { status });
++
++export async function POST(req) {
++  try {
++    const admin = getServiceSupabase();
++    if (!(await rateLimit(admin, `login:${clientIp(req)}`, 200, 600))) return fail("Too many attempts. Please wait a few minutes.", 429);
++    const body = await req.json().catch(() => ({}));
++    const email = String(body.email || "").trim().toLowerCase();
++    const password = String(body.password || "");
++    if (!email || !password) return fail("Enter your email and password.", 400);
++
++    const { data: profile } = await admin.from("profiles").select("id, role, tenant_id, created_at")
++      .ilike("email", email.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
++    if (profile) {
++      const { data: sec } = await admin.from("user_security").select("locked_at").eq("user_id", profile.id).maybeSingle();
++      if (sec?.locked_at) return fail(LOCKED_MSG, 423);
++    }
++
++    const anon = getAnonSupabase();
++    if (!anon) return fail("Login is not configured. Check the Supabase keys.", 500);
++    const { data, error } = await anon.auth.signInWithPassword({ email, password, options: { captchaToken: String(body.captcha_token || "") } });
++
++    if (error) {
++      // Only a wrong password counts. Captcha, rate limit and unverified email do not.
++      if (!profile || !/invalid login credentials/i.test(error.message || "")) return fail(error.message);
++      const { data: count } = await admin.rpc("record_failed_login", { p_user: profile.id });
++      if (count >= MAX_FAILED) {
++        await admin.from("user_security").update({ locked_at: new Date().toISOString() }).eq("user_id", profile.id);
++        await admin.auth.admin.updateUserById(profile.id, { ban_duration: BAN_FOREVER });
++        return fail(LOCKED_MSG, 423);
++      }
++      return fail(error.message);
++    }
++
++    if (profile) {
++      const block = await accessBlock(admin, profile);
++      if (block === INACTIVE_MSG) return fail(block, 403);
++      await touchUser(admin, profile.id, { failed_attempts: 0 });
++    }
++    return NextResponse.json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
++  } catch (err) {
++    console.error("[auth/login]", err?.message || err);
++    return fail("Sign in failed. Please try again.", 500);
++  }
++}
+diff --git a/app/api/auth/password/route.js b/app/api/auth/password/route.js
+new file mode 100644
+index 0000000..8f51a5f
+--- /dev/null
++++ b/app/api/auth/password/route.js
+@@ -0,0 +1,41 @@
++// GET: does this user still have to change the password or accept the privacy policy?
++// POST: { password?, consent? }
++import { NextResponse } from "next/server";
++import { getServiceSupabase, extractBearerToken } from "@/lib/supabaseServer";
++import { POLICY_VERSION, touchUser } from "@/lib/accountSecurity.server";
++
++export const dynamic = "force-dynamic";
++
++async function who(req) {
++  const admin = getServiceSupabase();
++  const { data } = await admin.auth.getUser(extractBearerToken(req));
++  return { admin, user: data?.user };
++}
++
++export async function GET(req) {
++  const { admin, user } = await who(req);
++  if (!user) return NextResponse.json({ error: "Invalid session" }, { status: 401 });
++  const sec = await admin.from("user_security").select("must_change_password").eq("user_id", user.id).maybeSingle();
++  const con = await admin.from("consent_records").select("id").eq("user_id", user.id).eq("policy_version", POLICY_VERSION).limit(1);
++  return NextResponse.json({
++    must_change: Boolean(sec.data?.must_change_password),
++    needs_consent: !con.error && !con.data?.length,
++  });
++}
++
++export async function POST(req) {
++  const { admin, user } = await who(req);
++  if (!user) return NextResponse.json({ error: "Invalid session" }, { status: 401 });
++  const body = await req.json().catch(() => ({}));
++  if (body.password) {
++    const password = String(body.password);
++    if (password.length < 8 || password.length > 72) return NextResponse.json({ error: "Password must be 8 to 72 characters." }, { status: 400 });
++    const { error } = await admin.auth.admin.updateUserById(user.id, { password });
++    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
++    await touchUser(admin, user.id, { must_change_password: false });
++  }
++  if (body.consent === true) {
++    await admin.from("consent_records").insert({ user_id: user.id, email: user.email, policy_version: POLICY_VERSION, source: "portal" });
++  }
++  return NextResponse.json({ ok: true });
++}
+diff --git a/app/api/auth/session/route.js b/app/api/auth/session/route.js
+index fc21fb3..0a427f4 100644
+--- a/app/api/auth/session/route.js
++++ b/app/api/auth/session/route.js
+@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
+ import crypto from "crypto";
+ import { getServiceSupabase } from "@/lib/supabaseServer";
+ import { getMobileCaller } from "@/lib/mobileAuth";
++import { touchUser } from "@/lib/accountSecurity.server";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -103,6 +104,7 @@ export async function POST(req) {
+     const role = normalizeRole(profile.role);
+     const restricted = isSingleSessionRole(role);
+     const nowIso = new Date().toISOString();
++    if (action !== "logout") await touchUser(supabase, userId);
+ 
+     // 1. REGISTER (login)
+     if (action === "register") {
+diff --git a/app/api/auth/unlock/route.js b/app/api/auth/unlock/route.js
+new file mode 100644
+index 0000000..78b5918
+--- /dev/null
++++ b/app/api/auth/unlock/route.js
+@@ -0,0 +1,85 @@
++// Blocked / inactive users. Super admin, provisioning, NOC: every tenant. Tenant admin: own tenant only.
++import { NextResponse } from "next/server";
++import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
++import { recordAdminActivity } from "@/lib/activityTracker";
++import { GLOBAL_STAFF_ROLES } from "@/lib/accessControl";
++import { isInactive, touchUser } from "@/lib/accountSecurity.server";
++
++export const dynamic = "force-dynamic";
++
++const ALL_TENANTS = new Set(["super_admin", "provisioning", "noc", "knock"]);
++const fail = (error, status = 400) => NextResponse.json({ error }, { status });
++const roleOf = (p) => String(p?.role || "").trim().toLowerCase();
++
++async function auth(req) {
++  const admin = getServiceSupabase();
++  const c = await getCallerProfile(req, admin);
++  if (c.error) return { res: fail(c.error, c.status) };
++  const role = roleOf(c.profile);
++  if (!ALL_TENANTS.has(role) && role !== "tenant_admin") return { res: fail("Not allowed.", 403) };
++  if (role === "tenant_admin" && !c.profile.tenant_id) return { res: fail("No tenant assigned.", 403) };
++  return { admin, me: c.profile, role, all: ALL_TENANTS.has(role) };
++}
++
++export async function GET(req) {
++  const a = await auth(req);
++  if (a.res) return a.res;
++  const search = (new URL(req.url).searchParams.get("q") || "").replace(/[^a-zA-Z0-9@._ -]/g, "").trim();
++  let q = a.admin.from("profiles").select("id, full_name, email, role, tenant_id, created_at").order("full_name").limit(1000);
++  if (!a.all) q = q.eq("tenant_id", a.me.tenant_id);
++  if (search) q = q.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
++  const { data: users, error } = await q;
++  if (error) return fail(error.message, 500);
++  const sec = new Map();
++  for (let i = 0; i < users.length; i += 200) {
++    const { data } = await a.admin.from("user_security").select("*").in("user_id", users.slice(i, i + 200).map((u) => u.id));
++    for (const s of data || []) sec.set(s.user_id, s);
++  }
++  let tq = a.admin.from("tenants").select("id, name, inactive_after_days");
++  if (!a.all) tq = tq.eq("id", a.me.tenant_id);
++  const { data: tenants } = await tq;
++  const byId = new Map((tenants || []).map((t) => [t.id, t]));
++  const rows = users.map((u) => {
++    const s = sec.get(u.id);
++    const t = byId.get(u.tenant_id);
++    const status = s?.locked_at ? "Blocked" : isInactive(u, s, t?.inactive_after_days ?? 30) ? "Inactive" : "Active";
++    return { ...u, status, tenant_name: t?.name || "", last_seen_at: s?.last_seen_at || null };
++  });
++  return NextResponse.json({ users: search ? rows : rows.filter((r) => r.status !== "Active"), tenants: tenants || [] });
++}
++
++// { user_id, password, must_change }  sets a new password and reactivates the user.
++export async function POST(req) {
++  const a = await auth(req);
++  if (a.res) return a.res;
++  const body = await req.json().catch(() => ({}));
++  const password = String(body.password || "");
++  if (password.length < 8 || password.length > 72) return fail("Password must be 8 to 72 characters.");
++  const { data: target } = await a.admin.from("profiles").select("id, full_name, email, role, tenant_id").eq("id", String(body.user_id || "")).maybeSingle();
++  if (!target || (!a.all && target.tenant_id !== a.me.tenant_id)) return fail("User not found.", 404);
++  if (target.id === a.me.id) return fail("Use your Profile page for your own password.", 403);
++  const protectedRole = roleOf(target) === "super_admin" || GLOBAL_STAFF_ROLES.has(roleOf(target));
++  if (protectedRole && a.role !== "super_admin") return fail("Only the Super Admin can change this account.", 403);
++
++  const { error } = await a.admin.auth.admin.updateUserById(target.id, { password, ban_duration: "none" });
++  if (error) return fail(error.message);
++  await touchUser(a.admin, target.id, { failed_attempts: 0, locked_at: null, must_change_password: body.must_change !== false });
++  await recordAdminActivity({
++    supabaseClient: a.admin, tenantId: target.tenant_id, actor: a.me, category: "settings",
++    action: "user_reactivated", entityType: "user", entityId: target.id, entityName: target.full_name || target.email,
++  });
++  return NextResponse.json({ ok: true });
++}
++
++// { tenant_id, days }  0 switches inactivity off.
++export async function PUT(req) {
++  const a = await auth(req);
++  if (a.res) return a.res;
++  const body = await req.json().catch(() => ({}));
++  const days = Number(body.days);
++  if (!Number.isInteger(days) || days < 0 || days > 365) return fail("Days must be 0 to 365.");
++  const tenantId = a.all ? body.tenant_id : a.me.tenant_id;
++  if (!tenantId) return fail("Choose a tenant.");
++  const { error } = await a.admin.from("tenants").update({ inactive_after_days: days }).eq("id", tenantId);
++  return error ? fail(error.message) : NextResponse.json({ ok: true });
++}
+diff --git a/app/api/billing/profile/route.js b/app/api/billing/profile/route.js
+new file mode 100644
+index 0000000..aad720e
+--- /dev/null
++++ b/app/api/billing/profile/route.js
+@@ -0,0 +1,42 @@
++// Customer billing details (address, contact). Saved separately from KYC so editing them does not restart approval.
++import { NextResponse } from "next/server";
++import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
++
++export const dynamic = "force-dynamic";
++
++const MAX = { billing_contact_name: 100, billing_email: 120, billing_phone: 10, billing_address: 300, billing_city: 80, billing_state: 80, billing_pincode: 6, business_type: 60, cin_udyam: 30, signatory_name: 100 };
++const RULES = { billing_email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, billing_phone: /^[6-9]\d{9}$/, billing_pincode: /^[1-9]\d{5}$/ };
++const fail = (error, status = 400) => NextResponse.json({ error }, { status });
++
++async function auth(req, requested) {
++  const admin = getServiceSupabase();
++  const c = await getCallerProfile(req, admin);
++  if (c.error) return { res: fail(c.error, c.status) };
++  const role = c.profile.role;
++  const staff = ["super_admin", "billing", "billing_admin"].includes(role);
++  if (!staff && role !== "tenant_admin") return { res: fail("Not allowed.", 403) };
++  const tenantId = staff ? requested || c.profile.tenant_id : c.profile.tenant_id;
++  return tenantId ? { admin, tenantId } : { res: fail("Choose a tenant.") };
++}
++
++export async function GET(req) {
++  const a = await auth(req, new URL(req.url).searchParams.get("tenant_id"));
++  if (a.res) return a.res;
++  const { data, error } = await a.admin.from("tenants").select(Object.keys(MAX).join(",")).eq("id", a.tenantId).maybeSingle();
++  return error ? fail(error.message) : NextResponse.json({ details: data || {} });
++}
++
++export async function PUT(req) {
++  const body = await req.json().catch(() => ({}));
++  const a = await auth(req, body.tenant_id);
++  if (a.res) return a.res;
++  const row = {};
++  for (const [k, max] of Object.entries(MAX)) {
++    const v = String(body[k] ?? "").replace(/\s+/g, " ").trim();
++    const label = k.replace(/_/g, " ");
++    if (v.length > max || (v && RULES[k] && !RULES[k].test(v))) return fail(`Check the ${label}.`);
++    row[k] = v || null;
++  }
++  const { error } = await a.admin.from("tenants").update(row).eq("id", a.tenantId);
++  return error ? fail(error.message) : NextResponse.json({ ok: true });
++}
+diff --git a/app/api/settings/company/route.js b/app/api/settings/company/route.js
+index c7f4919..63643d7 100644
+--- a/app/api/settings/company/route.js
++++ b/app/api/settings/company/route.js
+@@ -9,7 +9,7 @@ import { COMPANY_CACHE_TAG } from "@/lib/companyPublic.server";
+ 
+ export const dynamic = "force-dynamic";
+ 
+-const MAX = { name: 120, proprietor: 120, address: 300, gstin: 15, pan: 10, email: 120, phone: 24, website: 160 };
++const MAX = { name: 120, proprietor: 120, address: 300, gstin: 15, pan: 10, email: 120, phone: 24, website: 160, billing_email: 120, sales_email: 120, admin_alert_email: 120 };
+ 
+ async function requireSuperAdmin(req) {
+   const supabase = getServiceSupabase();
+@@ -27,7 +27,7 @@ function validate(field, value) {
+   if (!value) return "";
+   if (field === "gstin" && !/^[0-9A-Z]{15}$/.test(value)) return "GSTIN must be 15 letters/digits.";
+   if (field === "pan" && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value)) return "PAN must look like ABCDE1234F.";
+-  if (field === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email address.";
++  if (field.endsWith("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email address.";
+   if (field === "phone" && !/^[0-9+()\-\s]{5,24}$/.test(value)) return "Phone may contain only digits, spaces, + - ( ).";
+   if (field === "website" && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(value)) return "Website must start with http:// or https://";
+   return "";
+diff --git a/app/api/signup/route.js b/app/api/signup/route.js
+index c03e3f9..cbe693b 100644
+--- a/app/api/signup/route.js
++++ b/app/api/signup/route.js
+@@ -12,6 +12,7 @@ import {
+   provisionVerifiedTenantAdmin,
+ } from "@/lib/signupHelpers";
+ import { rateLimit, clientIp } from "@/lib/rateLimit";
++import { POLICY_VERSION } from "@/lib/accountSecurity.server";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -97,7 +98,6 @@ export async function GET(req) {
+       email,
+       verified,
+       tenant_created: Boolean(profile?.tenant_id),
+-      tenant_id: profile?.tenant_id || null,
+     });
+   } catch (err) {
+     return NextResponse.json(
+@@ -258,6 +258,14 @@ export async function POST(req) {
+     const emailRedirectTo =
+       sameOriginUrl(body.email_redirect_to, reqOrigin);
+ 
++    const phone = String(body.phone || "").trim();
++    if (!/^[6-9]\d{9}$/.test(phone)) {
++      return NextResponse.json({ error: "Enter a valid 10-digit mobile number." }, { status: 400 });
++    }
++    if (body.consent !== true) {
++      return NextResponse.json({ error: "Please accept the Terms and Privacy policy." }, { status: 400 });
++    }
++
+     if (!companyName || !adminName || !adminEmail || !adminPassword) {
+       return NextResponse.json(
+         {
+@@ -314,6 +322,8 @@ export async function POST(req) {
+       full_name: adminName,
+       role: "tenant_admin",
+       pending_tenant_provisioning: true,
++      phone,
++      consent_version: POLICY_VERSION,
+     };
+ 
+     if (anonSupabase) {
+@@ -350,6 +360,7 @@ export async function POST(req) {
+           companyName,
+           adminName,
+           emailRedirectTo,
++          userMeta,
+         });
+         usedAdminFallback = true;
+         verificationMailRes = fallback.mailRes;
+@@ -363,6 +374,7 @@ export async function POST(req) {
+         companyName,
+         adminName,
+         emailRedirectTo,
++        userMeta,
+       });
+       usedAdminFallback = true;
+       verificationMailRes = fallback.mailRes;
+diff --git a/app/components/AccountGate.jsx b/app/components/AccountGate.jsx
+new file mode 100644
+index 0000000..3cd598b
+--- /dev/null
++++ b/app/components/AccountGate.jsx
+@@ -0,0 +1,57 @@
++"use client";
++// Full-screen step after login: forced password change and/or privacy consent.
++import { useEffect, useState } from "react";
++import { supabase } from "@/lib/supabaseClient";
++
++export default function AccountGate({ session }) {
++  const [need, setNeed] = useState(null);
++  const [pw, setPw] = useState("");
++  const [pw2, setPw2] = useState("");
++  const [agree, setAgree] = useState(false);
++  const [err, setErr] = useState("");
++  const userId = session?.user?.id;
++  const headers = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` });
++
++  useEffect(() => {
++    if (!userId) return;
++    fetch("/api/auth/password", { headers: headers(), cache: "no-store" })
++      .then((r) => (r.ok ? r.json() : null)).then(setNeed).catch(() => {});
++  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
++
++  if (!need || (!need.must_change && !need.needs_consent)) return null;
++
++  async function submit(e) {
++    e.preventDefault();
++    if (need.must_change && pw !== pw2) return setErr("Passwords do not match.");
++    const r = await fetch("/api/auth/password", {
++      method: "POST", headers: headers(),
++      body: JSON.stringify({ password: need.must_change ? pw : undefined, consent: need.needs_consent && agree }),
++    });
++    if (!r.ok) return setErr((await r.json().catch(() => ({}))).error || "Could not save.");
++    if (need.must_change) await supabase.auth.signOut(); // sign in again with the new password
++    window.location.reload();
++  }
++
++  return (
++    <div style={{ position: "fixed", inset: 0, zIndex: 100000, background: "#f3f5f8", display: "grid", placeItems: "center", padding: 16, overflowY: "auto" }}>
++      <form onSubmit={submit} style={{ background: "#fff", padding: 24, borderRadius: 10, width: "100%", maxWidth: 400, display: "grid", gap: 12 }}>
++        <h2 style={{ margin: 0 }}>{need.must_change ? "Set a new password" : "Privacy consent"}</h2>
++        {need.must_change && (
++          <>
++            <input type="password" placeholder="New password (min 8)" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
++            <input type="password" placeholder="Confirm password" minLength={8} required value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
++          </>
++        )}
++        {need.needs_consent && (
++          <label>
++            <input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />{" "}
++            I agree to the processing of my personal data as described in the <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.
++          </label>
++        )}
++        {err && <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>{err}</p>}
++        <button type="submit">Continue</button>
++        <button type="button" onClick={async () => { await supabase.auth.signOut(); window.location.reload(); }}>Sign out</button>
++      </form>
++    </div>
++  );
++}
+diff --git a/app/components/ChatInbox.jsx b/app/components/ChatInbox.jsx
+index 1601343..abe29ec 100644
+--- a/app/components/ChatInbox.jsx
++++ b/app/components/ChatInbox.jsx
+@@ -425,7 +425,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
+ }
+ 
+ const CSS = `
+-.ci-wrap{padding:12px;max-width:1200px;margin:0 auto}
++.ci-wrap{width:100%;padding:0}
+ .ci-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:10px}
+ .ci-title{margin:0;font-size:20px;color:#0f172a}
+ .ci-sub{font-size:13px;color:#64748b}
+@@ -478,8 +478,8 @@ const CSS = `
+ .ci-noresp:disabled{opacity:.5}
+ .ci-err{color:#b91c1c;font-size:13px}
+ .ci-ended{margin:0;padding:12px;text-align:center;color:#64748b;font-size:14px;border-top:1px solid #e2e8f0}
+-.ci-wrap{padding:6px 12px}.ci-top{align-items:center;gap:6px 10px;margin-bottom:6px}.ci-title{font-size:17px}
+-.ci-grid{height:calc(100dvh - var(--ci-y,160px) - 12px)}
++.ci-wrap{padding:0}.ci-top{align-items:center;gap:6px 10px;margin-bottom:6px}.ci-title{font-size:17px}
++.ci-grid{height:calc(100dvh - var(--ci-y,160px) - 28px)}
+ .ci-refresh,.ci-scope button{padding:4px 10px}
+ .ci-tabs{flex-wrap:nowrap;overflow-x:auto;margin-bottom:6px}.ci-tabs button{white-space:nowrap;padding:3px 11px;flex:none}
+ .ci-head{align-items:center;gap:8px;padding:5px 10px}.ci-who{gap:0}.ci-who>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+diff --git a/app/components/CookieNotice.jsx b/app/components/CookieNotice.jsx
+new file mode 100644
+index 0000000..ada169c
+--- /dev/null
++++ b/app/components/CookieNotice.jsx
+@@ -0,0 +1,18 @@
++"use client";
++import { useEffect, useState } from "react";
++import { usePathname } from "next/navigation";
++
++export default function CookieNotice() {
++  const [show, setShow] = useState(false);
++  const path = usePathname();
++  useEffect(() => {
++    try { setShow(!localStorage.getItem("cl_cookie_notice")); } catch { setShow(false); }
++  }, []);
++  if (!show || path?.startsWith("/embed")) return null;
++  return (
++    <div role="region" aria-label="Cookie notice" style={{ position: "fixed", left: 12, bottom: 12, right: 90, maxWidth: 520, zIndex: 99999, background: "#12284c", color: "#fff", borderRadius: 10, padding: 14, fontSize: 13, display: "flex", gap: 12, alignItems: "center" }}>
++      <span>We use only essential cookies and browser storage for sign in, security and chat. <a href="/cookies" style={{ color: "#fff", textDecoration: "underline" }}>Cookie policy</a></span>
++      <button type="button" onClick={() => { try { localStorage.setItem("cl_cookie_notice", "1"); } catch {} setShow(false); }}>OK</button>
++    </div>
++  );
++}
+diff --git a/app/components/SiteChatLoader.jsx b/app/components/SiteChatLoader.jsx
+new file mode 100644
+index 0000000..b3f140f
+--- /dev/null
++++ b/app/components/SiteChatLoader.jsx
+@@ -0,0 +1,20 @@
++"use client";
++// Loads the chat on website pages only and removes it when the visitor leaves them (sign in, sign up).
++import { useEffect } from "react";
++
++export default function SiteChatLoader({ chatKey }) {
++  useEffect(() => {
++    const s = document.createElement("script");
++    s.src = "/calllead-chat.js";
++    s.async = true;
++    s.dataset.key = chatKey;
++    document.body.appendChild(s);
++    return () => {
++      s.remove();
++      document.querySelectorAll("[data-calllead-chat]").forEach((el) => el.remove());
++      delete window.__callleadChatLoaded;
++      delete window.CallLeadChat;
++    };
++  }, [chatKey]);
++  return null;
++}
+diff --git a/app/components/SiteChatWidget.jsx b/app/components/SiteChatWidget.jsx
+index 0d5452f..b147b04 100644
+--- a/app/components/SiteChatWidget.jsx
++++ b/app/components/SiteChatWidget.jsx
+@@ -1,4 +1,4 @@
+-import Script from "next/script";
++import SiteChatLoader from "./SiteChatLoader";
+ 
+ // Our own marketing site is just another chat tenant: it loads the same script any customer pastes.
+ // Vercel env NEXT_PUBLIC_SITE_CHAT_KEY = that tenant's public key (new keys start with cl_; older ones start with s2c_ and still work). Redeploy after changing it.
+@@ -6,5 +6,5 @@ import Script from "next/script";
+ export default function SiteChatWidget() {
+   const key = String(process.env.NEXT_PUBLIC_SITE_CHAT_KEY || process.env.NEXT_PUBLIC_CHAT_KEY || process.env.SITE_CHAT_KEY || "").trim();
+   if (!key) return null;
+-  return <Script id="calllead-site-chat" src="/calllead-chat.js" data-key={key} strategy="afterInteractive" />;
++  return <SiteChatLoader chatKey={key} />;
+ }
+diff --git a/app/components/UserAccessPanel.jsx b/app/components/UserAccessPanel.jsx
+new file mode 100644
+index 0000000..34b79c2
+--- /dev/null
++++ b/app/components/UserAccessPanel.jsx
+@@ -0,0 +1,86 @@
++"use client";
++import { useCallback, useEffect, useState } from "react";
++import { safeJsonFetch } from "@/lib/crmHelpers";
++
++export default function UserAccessPanel({ session }) {
++  const [data, setData] = useState({ users: [], tenants: [] });
++  const [search, setSearch] = useState("");
++  const [edit, setEdit] = useState(null);
++  const [password, setPassword] = useState("");
++  const [mustChange, setMustChange] = useState(true);
++  const [tenantId, setTenantId] = useState("");
++  const [days, setDays] = useState("");
++  const [msg, setMsg] = useState("");
++
++  const call = useCallback((url, options = {}) => safeJsonFetch(url, {
++    cache: "no-store", ...options,
++    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` },
++  }), [session?.access_token]);
++
++  const load = useCallback(async (q = "") => {
++    const r = await call(`/api/auth/unlock?q=${encodeURIComponent(q)}`);
++    if (r.ok) setData(r.data);
++    else setMsg(r.data?.error || "Could not load users.");
++  }, [call]);
++  useEffect(() => { load(); }, [load]);
++
++  const tenant = data.tenants.find((t) => t.id === tenantId) || (data.tenants.length === 1 ? data.tenants[0] : null);
++
++  async function reactivate(e) {
++    e.preventDefault();
++    const r = await call("/api/auth/unlock", { method: "POST", body: JSON.stringify({ user_id: edit.id, password, must_change: mustChange }) });
++    setMsg(r.ok ? `${edit.full_name} is active. Give them the new password.` : r.data?.error || "Failed.");
++    if (r.ok) { setEdit(null); setPassword(""); load(search); }
++  }
++  async function saveDays() {
++    const r = await call("/api/auth/unlock", { method: "PUT", body: JSON.stringify({ tenant_id: tenant?.id, days: Number(days) }) });
++    setMsg(r.ok ? "Saved." : r.data?.error || "Failed.");
++    if (r.ok) { setDays(""); load(search); }
++  }
++
++  const row = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "8px 0" };
++  return (
++    <details style={{ background: "#fff", border: "1px solid var(--cl-line)", borderRadius: 8, padding: 12, margin: "12px 0" }}>
++      <summary style={{ cursor: "pointer", fontWeight: 700 }}>User access: blocked and inactive users</summary>
++      <form style={row} onSubmit={(e) => { e.preventDefault(); load(search); }}>
++        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search any user by name or email" />
++        <button type="submit">Search</button>
++      </form>
++      <div style={row}>
++        {data.tenants.length > 1 && (
++          <select value={tenantId} onChange={(e) => setTenantId(e.target.value)}>
++            <option value="">Choose tenant</option>
++            {data.tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
++          </select>
++        )}
++        <span>Inactive after {tenant ? tenant.inactive_after_days : "…"} days (0 = off)</span>
++        <input type="number" min="0" max="365" value={days} onChange={(e) => setDays(e.target.value)} placeholder="New value" style={{ width: 100 }} />
++        <button type="button" disabled={!tenant || days === ""} onClick={saveDays}>Save</button>
++      </div>
++      {msg && <p role="status">{msg}</p>}
++      <div style={{ overflowX: "auto" }}>
++        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
++          <thead><tr><th>Name</th><th>Email</th><th>Tenant</th><th>Status</th><th /></tr></thead>
++          <tbody>
++            {data.users.map((u) => (
++              <tr key={u.id}>
++                <td>{u.full_name}</td><td>{u.email}</td><td>{u.tenant_name}</td><td>{u.status}</td>
++                <td><button type="button" onClick={() => { setEdit(u); setPassword(""); }}>Set password and activate</button></td>
++              </tr>
++            ))}
++            {!data.users.length && <tr><td colSpan={5}>No blocked or inactive users.</td></tr>}
++          </tbody>
++        </table>
++      </div>
++      {edit && (
++        <form style={row} onSubmit={reactivate}>
++          <b>{edit.email}</b>
++          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password (min 8)" minLength={8} required autoComplete="new-password" />
++          <label><input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} /> Ask to change password at next login</label>
++          <button type="submit">Activate</button>
++          <button type="button" onClick={() => setEdit(null)}>Cancel</button>
++        </form>
++      )}
++    </details>
++  );
++}
+diff --git a/app/components/account-setup/CompanyDetailsTab.jsx b/app/components/account-setup/CompanyDetailsTab.jsx
+index 3cdd64e..a2e5a95 100644
+--- a/app/components/account-setup/CompanyDetailsTab.jsx
++++ b/app/components/account-setup/CompanyDetailsTab.jsx
+@@ -12,7 +12,10 @@ const FIELDS = [
+   { key: "address", label: "Address", env: "COMPANY_ADDRESS", wide: true },
+   { key: "gstin", label: "GSTIN", env: "COMPANY_GSTIN" },
+   { key: "pan", label: "PAN", env: "COMPANY_PAN" },
+-  { key: "email", label: "Email", env: "COMPANY_EMAIL" },
++  { key: "email", label: "Support email", env: "COMPANY_EMAIL" },
++  { key: "billing_email", label: "Billing email", env: "COMPANY_BILLING_EMAIL" },
++  { key: "sales_email", label: "Payments email", env: "COMPANY_SALES_EMAIL" },
++  { key: "admin_alert_email", label: "New sign-up alerts to", env: "ADMIN_ALERT_EMAIL" },
+   { key: "phone", label: "Phone", env: "COMPANY_PHONE" },
+   { key: "website", label: "Website", env: "COMPANY_WEBSITE" },
+ ];
+diff --git a/app/components/account-setup/KycVerificationTab.jsx b/app/components/account-setup/KycVerificationTab.jsx
+index 6889409..a6fdb99 100644
+--- a/app/components/account-setup/KycVerificationTab.jsx
++++ b/app/components/account-setup/KycVerificationTab.jsx
+@@ -2,6 +2,7 @@
+ 
+ import { useEffect, useMemo, useState } from "react";
+ import { resolveTenantNameFromRecord } from "@/app/components/account-setup/LicenseHistoryTab";
++import BillingDetailsForm from "@/app/components/billing/BillingDetailsForm";
+ import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
+ import { DEFAULT_DATE_FILTER, matchesDateFilter, dateFilterLabel, downloadRecords } from "@/lib/billingRecords";
+ 
+@@ -415,6 +416,9 @@ export default function KycVerificationTab({
+           </div>
+         </form>
+       )}
++      {(kycTenantId || selectedTenantScope || profile?.tenant_id) && (
++        <BillingDetailsForm session={session} tenantId={kycTenantId || selectedTenantScope || profile?.tenant_id} />
++      )}
+       {kycError && <div className="s8-card-25">{kycError}</div>}
+     </div>
+   );
+diff --git a/app/components/billing/BillingDetailsForm.jsx b/app/components/billing/BillingDetailsForm.jsx
+new file mode 100644
+index 0000000..2c4c300
+--- /dev/null
++++ b/app/components/billing/BillingDetailsForm.jsx
+@@ -0,0 +1,47 @@
++"use client";
++import { useEffect, useState } from "react";
++import { safeJsonFetch } from "@/lib/crmHelpers";
++
++const FIELDS = [
++  ["billing_contact_name", "Billing contact name"], ["billing_email", "Billing email"], ["billing_phone", "Billing mobile (10 digits)"],
++  ["billing_address", "Address"], ["billing_city", "City"], ["billing_state", "State"], ["billing_pincode", "PIN code"],
++  ["business_type", "Business type"], ["cin_udyam", "CIN / Udyam number (optional)"], ["signatory_name", "Authorised signatory (optional)"],
++];
++
++export default function BillingDetailsForm({ session, tenantId }) {
++  const [form, setForm] = useState({});
++  const [msg, setMsg] = useState("");
++  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` };
++
++  useEffect(() => {
++    let live = true;
++    setForm({});
++    setMsg("");
++    safeJsonFetch(`/api/billing/profile?tenant_id=${tenantId || ""}`, { headers, cache: "no-store" })
++      .then((r) => live && (r.ok ? setForm(r.data.details) : setMsg(r.data?.error || "Could not load.")));
++    return () => { live = false; };
++  }, [tenantId, session?.access_token]); // eslint-disable-line react-hooks/exhaustive-deps
++
++  async function save(e) {
++    e.preventDefault();
++    const r = await safeJsonFetch("/api/billing/profile", { method: "PUT", headers, body: JSON.stringify({ ...form, tenant_id: tenantId }) });
++    setMsg(r.ok ? "Billing details saved." : r.data?.error || "Could not save.");
++  }
++
++  return (
++    <form onSubmit={save} style={{ borderTop: "1px solid var(--cl-line)", marginTop: 16, paddingTop: 12 }}>
++      <h3 style={{ margin: "0 0 4px" }}>Billing details</h3>
++      <p style={{ margin: "0 0 10px", fontSize: 13 }}>Printed on your payment receipts. Empty fields are not shown.</p>
++      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
++        {FIELDS.map(([key, label]) => (
++          <label key={key} style={{ fontSize: 12, fontWeight: 600 }}>
++            {label}
++            <input value={form[key] || ""} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} style={{ width: "100%", marginTop: 4 }} />
++          </label>
++        ))}
++      </div>
++      <button type="submit" style={{ marginTop: 10 }}>Save billing details</button>
++      {msg && <span role="status" style={{ marginLeft: 10 }}>{msg}</span>}
++    </form>
++  );
++}
+diff --git a/app/layout.js b/app/layout.js
+index d877e6e..64e75e9 100644
+--- a/app/layout.js
++++ b/app/layout.js
+@@ -2,6 +2,7 @@ import "./globals.css";
+ import "./theme.css";
+ import { SITE } from "@/lib/siteConfig";
+ import { BRAND } from "@/lib/brand";
++import CookieNotice from "@/app/components/CookieNotice";
+ 
+ // Facts Google reads to learn the site name and the company behind it. Social page links come from the
+ // Vercel variable NEXT_PUBLIC_SOCIAL_LINKS (comma separated, https only).
+@@ -95,6 +96,7 @@ export default function RootLayout({ children }) {
+           <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(d).replace(/</g, "\\u003c") }} />
+         ))}
+         {children}
++        <CookieNotice />
+       </body>
+     </html>
+   );
+diff --git a/app/portal/page.js b/app/portal/page.js
+index 48f9b8e..cad1270 100644
+--- a/app/portal/page.js
++++ b/app/portal/page.js
+@@ -44,6 +44,8 @@ const CampaignsSection = dynamic(() => import("@/app/components/CampaignsSection
+ const ProspectBrowseSection = dynamic(() => import("@/app/components/prospects/ProspectBrowseSection"), { loading: sectionLoading });
+ const FollowUpsSection = dynamic(() => import("@/app/components/FollowUpsSection"), { loading: sectionLoading });
+ const ReportsSection = dynamic(() => import("@/app/components/ReportsSection"), { loading: sectionLoading });
++import AccountGate from "@/app/components/AccountGate";
++import UserAccessPanel from "@/app/components/UserAccessPanel";
+ const ChatInbox = dynamic(() => import("@/app/components/ChatInbox"), { loading: sectionLoading });
+ const ProfileSection = dynamic(() => import("@/app/components/ProfileSection"), { loading: sectionLoading });
+ 
+@@ -1933,12 +1935,20 @@ export default function HomePage() {
+     setDismissedExpiryAlert(false);
+     setSubmittingLogin(true);
+     try {
+-      const { error } = await supabase.auth.signInWithPassword({
+-        email: email.trim(),
+-        password,
+-        options: { captchaToken: captcha },
++      const res = await safeJsonFetch("/api/auth/login", {
++        method: "POST",
++        headers: { "Content-Type": "application/json" },
++        body: JSON.stringify({ email: email.trim(), password, captcha_token: captcha }),
+       });
+       setCaptchaRound((n) => n + 1);
++      if (!res.ok) {
++        setAuthError(res.data?.error || "Sign in failed.");
++        return;
++      }
++      const { error } = await supabase.auth.setSession({
++        access_token: res.data.access_token,
++        refresh_token: res.data.refresh_token,
++      });
+       if (error) {
+         setAuthError(error.message);
+         return;
+@@ -2108,6 +2118,7 @@ export default function HomePage() {
+ 
+   return (
+     <div className="cl-shell">
++      <AccountGate session={session} />
+       <ChannelHandoffHost />
+       {profile?.id && <MobileActionInbox userId={profile.id} />}
+       {dataLoading && (
+@@ -2686,6 +2697,11 @@ export default function HomePage() {
+         </SectionErrorBoundary>
+       )}
+ 
++      {["Profile", "Account Setup"].includes(effectiveActiveTab) &&
++        ["super_admin", "provisioning", "noc", "knock", "tenant_admin"].includes(profile.role) && (
++          <UserAccessPanel session={session} />
++        )}
++
+       {effectiveActiveTab === "Profile" && (
+         <SectionErrorBoundary>
+           <ProfileSection
+diff --git a/app/signup/page.js b/app/signup/page.js
+index 3d92f90..d1767e0 100644
+--- a/app/signup/page.js
++++ b/app/signup/page.js
+@@ -30,6 +30,8 @@ export default function SignupPage() {
+   const [adminName, setAdminName] = useState("");
+   const [adminEmail, setAdminEmail] = useState("");
+   const [adminPassword, setAdminPassword] = useState("");
++  const [phone, setPhone] = useState("");
++  const [consent, setConsent] = useState(false);
+ 
+   const [submitting, setSubmitting] = useState(false);
+   const [resending, setResending] = useState(false);
+@@ -190,6 +192,8 @@ export default function SignupPage() {
+           admin_name: cleanName,
+           admin_email: cleanEmail,
+           admin_password: adminPassword,
++          phone,
++          consent,
+           captcha_token: captcha,
+           email_redirect_to: redirectTo,
+         }),
+@@ -409,6 +413,18 @@ export default function SignupPage() {
+                   />
+                 </label>
+ 
++                <label className="au-label">
++                  Mobile number
++                  <input type="tel" inputMode="numeric" className="au-input" placeholder="10-digit mobile number" value={phone}
++                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
++                    pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number" required disabled={submitting} />
++                </label>
++
++                <label>
++                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required disabled={submitting} />{" "}
++                  I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and to the processing of my data as described in the <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.
++                </label>
++
+                 <Turnstile key={captchaRound} onToken={setCaptcha} />
+                 <button
+                   type="submit"
+diff --git a/docs/DOCUMENTATION.md b/docs/DOCUMENTATION.md
+index 9ec7ab6..5806934 100644
+--- a/docs/DOCUMENTATION.md
++++ b/docs/DOCUMENTATION.md
+@@ -1221,7 +1221,7 @@ Words used here: "Supabase" = the database/login service, "Vercel" = where the w
+ | 0.4 | Run `supabase/migrations/20261222_03_chat_no_response.sql` once if you have not (chat "No response" bucket). Safe to repeat. | Supabase > SQL Editor | [ ] |
+ | 0.5 | Super Admin > Account Setup > Company Details: set Company name to `CallLead Technologies Private Limited`, tick the logo places, **Save**. Fill GSTIN and PAN if you have them. | CRM | [ ] |
+ | 0.6 | Run `supabase/migrations/20261223_01_rebrand_stored_text.sql` as it is (preview). Read the Messages tab. If it lists the rows you expect, change `do_apply` to `true` and run again. This replaces S2C / Simple To Call / "CallLead Solutions" in saved chat answers, templates and company text. | Supabase > SQL Editor | [ ] |
+-| 0.7 | Chat answers still saying S2C come from the FAQ rows saved in the database, not from the code. After 0.6, also re-upload `doc/website-chat-faqs.csv` in Account Setup > Chat > FAQ with **"replace all"** (the file is already clean). | CRM | [ ] |
++| 0.7 | Chat answers still saying S2C come from the FAQ rows saved in the database, not from the code. After 0.6, also re-upload `docs/website-chat-faqs.csv` in Account Setup > Chat > FAQ with **"replace all"** (the file is already clean). | CRM | [ ] |
+ | 0.8 | GitHub > Actions > "Build Android APK" > run. Install the new APK on a test phone. App name, icon and setup screen should say CallLead. | GitHub + phone | [ ] |
+ | 0.9 | Run the full test (`doc/SYSTEM_TEST_GUIDE.md`) on the current Vercel address. Write down what fails; we fix those before moving anything. | all | [ ] |
+ 
+@@ -1676,7 +1676,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
+ | 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
+ | 9 | Chats in lead history ("Chat communication" with transcript) | Built (`chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
+ | 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
+-| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `doc/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`chat-step10.zip`); no SQL; waiting for owner setup and test |
++| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `docs/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`chat-step10.zip`); no SQL; waiting for owner setup and test |
+ | 10A | Website content: new home page (feature explorer, chat section, calculator, FAQ), features with Chat, use-cases, FAQ page; contact details read from Super Admin company details (no env vars); chat key env `NEXT_PUBLIC_SITE_CHAT_KEY` | Built (`chat-step10a.zip`); waiting for owner test. Screenshots still to add |
+ | 10B | SEO and structured data | Pending |
+ Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
+@@ -1738,7 +1738,7 @@ In-portal bell + sound on new assigned chat and new visitor message (`app/compon
+ Tests: chat assigned -> sound and badge; background tab -> desktop notification; app closed -> Android push opens the chat.
+ 
+ ### STEP 8 as built
+-Message fix: `chat_messages` may have an older layout, so saving and reading messages now goes through `lib/chatMessages.server.js` (drops missing columns, tries `message`/`content`/`text` for the body, reads any layout, returns the real database error as `detail`). `supabase/chat_messages_repair.sql` makes the table match (run once).
++Message fix: `chat_messages` may have an older layout, so saving and reading messages now goes through `lib/chatMessages.server.js` (drops missing columns, tries `message`/`content`/`text` for the body, reads any layout, returns the real database error as `detail`). `supabase/tools/chat_messages_repair.sql` makes the table match (run once).
+ Timeout: `lib/chatSweep.server.js`. An `assigned` chat with no agent reply after `reply_timeout_seconds` is claimed atomically, moved to the next free agent (excluding the agent who missed it and `transferred_from`; max 3 moves via `transfer_count`), with a system note and an Android push. If nobody else is free it stays with the same agent, a "Reply overdue" note is added once, and the bell turns red. Also assigns `waiting` chats (under 30 min old) as soon as an agent becomes available. No cron and no SQL: runs from the agent bell check (`agent/alerts`, every ~5 s) and the visitor status poll (`public/status`). pg_cron is optional later.
+ Supervisors (roles tenant_admin, admin, manager, supervisor, team_leader, team_lead): Chat tab shows a "My chats | All chats" switch; all-chats is read only (`agent/conversations?scope=all`, `agent/messages` allows reading any company chat). Company-wide, not limited by hierarchy.
+ Reports: `app/api/chat/reports/route.js` + `app/components/reports/ChatReport.jsx` (at the bottom of the Reports tab): chats, answered, not answered, moved, avg first reply, avg chat time, by agent and by day (India time), CSV download.
+@@ -1793,7 +1793,7 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
+ - No SQL. `app/components/SiteChatWidget.jsx` renders the normal script tag (`/calllead-chat.js`, `data-key`) on the marketing pages only (`app/(site)/layout.js`, one import and one line). The portal and signup pages do not get it.
+ - The key comes from the Vercel env var `NEXT_PUBLIC_SITE_CHAT_KEY` (the tenant's `cl_...` public key). Empty = nothing loads. Redeploy after setting it, because `NEXT_PUBLIC_` values are fixed at build time.
+ - The site's own host is always an allowed website. When the custom domain is bought, add it under Allowed websites in the Chat tab.
+-- FAQ file: `doc/website-chat-faqs.csv`, 164 questions about the product, price, trial, payments, security, campaigns, calling, messaging, Android app, reports and chat. Answers use only facts from the repo (pricing from `lib/pricing.js`). Re-check them whenever prices or features change.
++- FAQ file: `docs/website-chat-faqs.csv`, 164 questions about the product, price, trial, payments, security, campaigns, calling, messaging, Android app, reports and chat. Answers use only facts from the repo (pricing from `lib/pricing.js`). Re-check them whenever prices or features change.
+ - Full steps: `doc/WEBSITE_CHAT_SETUP.md`.
+ 
+ ---
+@@ -2272,10 +2272,10 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
+ ### Website chat
+ - The visitor form no longer has a hidden trap field (autofill could stop a visitor reaching an agent).
+ - `20261225_01_chat_pick_agent_any_session.sql` lets agents on the Android app receive chats and gives phone agents a 30 minute check-in grace.
+-- `supabase/check_chat_agents.sql` is a read-only check. The Vercel log line `chat start: no agent picked` gives the reason.
++- `supabase/tools/check_chat_agents.sql` is a read-only check. The Vercel log line `chat start: no agent picked` gives the reason.
+ 
+ ### Security
+-- Migration `20261224_01_security_lockdown.sql`; check with `supabase/check_lockdown.sql`.
++- Migration `20261224_01_security_lockdown.sql`; check with `supabase/tools/check_lockdown.sql`.
+ 
+ ### Screen changes
+ - Tapping a number in a list opens the calling page; only the number there dials. "Start Calling" opens the first lead and dials it.
+@@ -2283,3 +2283,39 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
+ - One shared calling page (`calling/CallingPage.jsx`) and contact actions (`ContactActions.jsx`).
+ - Compact chat, no Skip button, slim bottom bar, square header icons; the reminder panel closes after Open.
+ - `GET /api/leads` also accepts repeated `st`, `disp`, `disp2`, `cf`, plus `due_from`, `due_to` and `overdue`.
++
++---
++
++## Accounts, consent and billing (December 2026)
++
++- **Migration:** run `supabase/migrations/20261226_01_accounts_consent.sql` once, before deploying.
++- **Login:** `/api/auth/login` blocks an account after 3 wrong passwords. Attempts made directly against Supabase are not counted.
++- **Inactive:** agents, supervisors and team leaders not seen for `tenants.inactive_after_days` (default 30, 0 = off).
++- **Reactivate:** "User access" panel (Profile or Account Setup). Super admin, provisioning, NOC: all tenants. Tenant admin: own tenant. Only the super admin can change staff accounts.
++- **Super admin blocked and no second one:** in SQL run `update user_security set locked_at=null, failed_attempts=0 where user_id='<id>'; update auth.users set banned_until=null where id='<id>';`
++- **Consent:** stored in `consent_records`. Change `POLICY_VERSION` in `lib/accountSecurity.server.js` to ask everyone again.
++- **Emails:** Company Details, or env `COMPANY_EMAIL`, `COMPANY_BILLING_EMAIL`, `COMPANY_SALES_EMAIL`, `ADMIN_ALERT_EMAIL`.
++- **Billing details:** Account Setup > KYC.
++
++## CallLead SEO action plan
++
++### P0 (days 1-7)
++- Run `npm run build`, then deploy.
++- In Vercel, set NEXT_PUBLIC_APP_URL=https://www.calllead.in and redirect calllead.in to www (308).
++- Verify the site in Google Search Console (GOOGLE_SITE_VERIFICATION) and Bing (BING_SITE_VERIFICATION).
++- Submit /sitemap.xml. Run Rich Results Test and PageSpeed Insights (mobile and desktop).
++
++### P1 (days 8-30): new pages, each with its own real content
++| URL | H1 / title | Meta description | Link from |
++|---|---|---|---|
++| /telecalling-crm-india | Telecalling CRM for Indian sales teams | Manage leads, calls, follow-ups and reports for your Indian sales team with CallLead. | Home, footer |
++| /call-log-sync-crm | CRM with Android call log sync | See how CallLead adds phone calls to the right lead, and which permissions it needs. | Features, download |
++| /lead-distribution-software | Lead queue distribution software | Split leads into campaigns and assign them to telecallers from one screen. | Features |
++| /whatsapp-sms-crm | CRM to send WhatsApp and SMS from your phone | Send templated WhatsApp, SMS and email from the agent's phone without a paid gateway. | Home, features |
++| /follow-up-reminder-software | Follow-up reminder software for sales | Set callback dates, get alerts and keep every lead's history in one place. | Use cases |
++
++### P2 (days 31-90)
++- List on G2, Capterra and SoftwareSuggest; add IndiaMART or Justdial only if buyers there fit.
++- Create a Google Business Profile only if you meet Google's in-person contact rules.
++- Publish a call log sync guide and a telecalling ROI calculator. Share them on LinkedIn, Product Hunt and relevant communities.
++- Ask real customers for reviews. Do not buy links or reviews.
+diff --git a/doc/website-chat-faqs.csv b/docs/website-chat-faqs.csv
+similarity index 100%
+rename from doc/website-chat-faqs.csv
+rename to docs/website-chat-faqs.csv
+diff --git a/lib/accountSecurity.server.js b/lib/accountSecurity.server.js
+new file mode 100644
+index 0000000..2eef5fe
+--- /dev/null
++++ b/lib/accountSecurity.server.js
+@@ -0,0 +1,34 @@
++// SERVER ONLY. Login lock, inactivity and forced password change (table user_security).
++export const MAX_FAILED = 3;
++export const POLICY_VERSION = "2026-12";
++export const BAN_FOREVER = "876000h";
++const INACTIVITY_ROLES = new Set(["agent", "supervisor", "team_leader", "team_lead", "tl"]);
++const role = (p) => String(p?.role || "").trim().toLowerCase();
++
++export const LOCKED_MSG = "Your account is blocked after 3 wrong passwords. Contact your admin to reactivate it.";
++export const INACTIVE_MSG = "Your account is inactive because it was not used for a long time. Contact your admin to reactivate it.";
++
++export const MUST_CHANGE_MSG = "Change your password to continue.";
++
++export function isInactive(profile, sec, days) {
++  if (!INACTIVITY_ROLES.has(role(profile)) || !days) return false;
++  const last = new Date(sec?.last_seen_at || profile.created_at || Date.now()).getTime();
++  return Date.now() - last > days * 86400000;
++}
++
++// Returns "" when the user may continue. If the migration has not been run yet, nobody is blocked.
++export async function accessBlock(client, profile) {
++  const { data: sec, error } = await client.from("user_security").select("*").eq("user_id", profile.id).maybeSingle();
++  if (error) return "";
++  if (sec?.locked_at) return LOCKED_MSG;
++  if (INACTIVITY_ROLES.has(role(profile)) && profile.tenant_id) {
++    const { data: t } = await client.from("tenants").select("inactive_after_days").eq("id", profile.tenant_id).maybeSingle();
++    if (isInactive(profile, sec, t?.inactive_after_days ?? 30)) return INACTIVE_MSG;
++  }
++  return sec?.must_change_password ? MUST_CHANGE_MSG : "";
++}
++
++export async function touchUser(client, userId, extra = {}) {
++  const now = new Date().toISOString();
++  await client.from("user_security").upsert({ user_id: userId, last_seen_at: now, updated_at: now, ...extra }, { onConflict: "user_id" });
++}
+diff --git a/lib/billingRecords.js b/lib/billingRecords.js
+index 2405373..3af0067 100644
+--- a/lib/billingRecords.js
++++ b/lib/billingRecords.js
+@@ -358,7 +358,7 @@ table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td
+     ${row("Name", company.name)}${row("Proprietor", company.proprietor)}${row("Address", company.address)}${row("GSTIN", company.gstin)}${row("PAN", company.pan)}${row("Email", company.email)}${row("Phone", company.phone)}
+    </table></div>
+    <div class="card"><h3>Customer details</h3><table>
+-    ${row("Customer", desc.tenantName)}${row("Legal name", t.legal_name)}${row("PAN", pan)}${row("GSTIN", gstin)}${row("Email", t.billing_email)}${row("Phone", t.billing_phone)}${row("Address", [t.billing_address, t.billing_state].filter(Boolean).join(", "))}
++    ${row("Customer", desc.tenantName)}${row("Legal name", t.legal_name)}${row("PAN", pan)}${row("GSTIN", gstin)}${row("Email", t.billing_email)}${row("Phone", t.billing_phone)}${row("Address", [t.billing_address, t.billing_city, t.billing_state, t.billing_pincode].filter(Boolean).join(", "))}
+    </table></div>
+   </div>
+   <div class="grid" style="margin-top:18px">
+@@ -423,7 +423,7 @@ export function receiptPdfModel(desc, company = {}) {
+       ["GSTIN", gstin],
+       ["Email", t.billing_email],
+       ["Phone", t.billing_phone],
+-      ["Address", [t.billing_address, t.billing_state].filter(Boolean).join(", ")],
++      ["Address", [t.billing_address, t.billing_city, t.billing_state, t.billing_pincode].filter(Boolean).join(", ")],
+     ]),
+     licenseRows: rows([
+       ["Users (seats) added", String(desc.users ?? "")],
+diff --git a/lib/companyDetails.server.js b/lib/companyDetails.server.js
+index 57c2de5..afc0540 100644
+--- a/lib/companyDetails.server.js
++++ b/lib/companyDetails.server.js
+@@ -7,7 +7,7 @@ import { BRAND, normalizeLogoPlaces } from "@/lib/brand";
+ 
+ const env = (k, d = "") => String(process.env[k] ?? d).trim();
+ 
+-export const COMPANY_FIELDS = ["name", "proprietor", "address", "gstin", "pan", "email", "phone", "website"];
++export const COMPANY_FIELDS = ["name", "proprietor", "address", "gstin", "pan", "email", "phone", "website", "billing_email", "sales_email", "admin_alert_email"];
+ 
+ // Env / built-in values only (no database). Still used where no database client is at hand.
+ export function getCompanyDetails() {
+@@ -18,7 +18,10 @@ export function getCompanyDetails() {
+     address: env("COMPANY_ADDRESS", dest.neft.branch ? `${dest.neft.branch}, India` : ""),
+     gstin: env("COMPANY_GSTIN"),
+     pan: env("COMPANY_PAN"),
+-    email: env("COMPANY_EMAIL"),
++    email: env("COMPANY_EMAIL") || "support@calllead.in",
++    billing_email: env("COMPANY_BILLING_EMAIL") || "billing@calllead.in",
++    sales_email: env("COMPANY_SALES_EMAIL") || "sales@calllead.in",
++    admin_alert_email: env("ADMIN_ALERT_EMAIL") || "admin@calllead.in",
+     phone: env("COMPANY_PHONE", dest.upi.upiNumber),
+     website: env("COMPANY_WEBSITE", BRAND.url),
+   };
+diff --git a/lib/licenseReminders.js b/lib/licenseReminders.js
+index d25c57c..65ce25e 100644
+--- a/lib/licenseReminders.js
++++ b/lib/licenseReminders.js
+@@ -130,6 +130,8 @@ export async function loadExpiryOverview(supabase, now = Date.now()) {
+   return { items, summary };
+ }
+ 
++const salesEmail = String(process.env.COMPANY_SALES_EMAIL || "sales@calllead.in").trim();
++
+ function buildEmail({ tenantName, adminName, seats, endsAt, stage }) {
+   const appUrl = String(process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+   const link = appUrl ? `${appUrl}/portal` : "";
+@@ -141,13 +143,14 @@ function buildEmail({ tenantName, adminName, seats, endsAt, stage }) {
+   const lead = final
+     ? `Your license will expire within the next 24 hours (on ${when}).`
+     : `Your license will expire in ${stage} days (on ${when}).`;
+-  const text = `Hello ${adminName || "there"},\n\n${lead}\nSeats: ${seats}\n\nPlease renew from Account Setup > Payment to avoid any interruption to calling.${link ? `\n${link}` : ""}\n\nThank you,\nCallLead`;
++  const text = `Hello ${adminName || "there"},\n\n${lead}\nSeats: ${seats}\n\nPlease renew from Account Setup > Payment to avoid any interruption to calling.${link ? `\n${link}` : ""}\n\nPayment questions: ${salesEmail}\n\nThank you,\nCallLead`;
+   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0f172a;line-height:1.6">
+ <p>Hello ${esc(adminName || "there")},</p>
+ <p><strong>${esc(lead)}</strong></p>
+ <p>Company: ${esc(tenantName)}<br/>Seats: ${esc(seats)}</p>
+ <p>Please renew from <em>Account Setup &rarr; Payment</em> to avoid any interruption to calling.</p>
+ ${link ? `<p><a href="${esc(link)}" style="background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open portal</a></p>` : ""}
++<p>Payment questions: <a href="mailto:${esc(salesEmail)}">${esc(salesEmail)}</a></p>
+ <p>Thank you,<br/>CallLead</p></div>`;
+   return { subject, text, html };
+ }
+diff --git a/lib/signupHelpers.js b/lib/signupHelpers.js
+index 5bf1116..5144e50 100644
+--- a/lib/signupHelpers.js
++++ b/lib/signupHelpers.js
+@@ -1,3 +1,5 @@
++import { getCompanyDetailsAsync } from "@/lib/companyDetails.server";
++import { touchUser } from "@/lib/accountSecurity.server";
+ import { createClient } from "@supabase/supabase-js";
+ import { supabaseConfig } from "@/lib/supabaseConfig";
+ import { BRAND } from "@/lib/brand";
+@@ -185,11 +187,18 @@ export async function sendWelcomeCredentialsEmail({
+   adminName,
+   companyName,
+   loginUrl,
++  company = {},
+ }) {
+   const platformName = "CallLead";
+   const safeLoginUrl =
+     clean(loginUrl) || `${String(process.env.NEXT_PUBLIC_APP_URL || BRAND.url).replace(/\/$/, "")}/`;
+   const subject = `Workspace Ready — ${platformName} (${companyName})`;
++  const contacts = [
++    ["Help and support", company.email],
++    ["Billing and invoices", company.billing_email],
++    ["Payments", company.sales_email],
++    ["Notifications such as payment reminders come from", getBrevoConfig().senderEmail],
++  ].filter(([, v]) => v);
+ 
+   const textBody = [
+     `Workspace Ready — ${platformName}`,
+@@ -201,6 +210,8 @@ export async function sendWelcomeCredentialsEmail({
+     `Login URL: ${safeLoginUrl}`,
+     `Username / Email: ${toEmail}`,
+     ``,
++    ...contacts.map(([k, v]) => `${k}: ${v}`),
++    ``,
+     `=== PLATFORM QUICK GUIDE (${platformName}) ===`,
+     `1. Sign In & Profile: Open ${safeLoginUrl}, sign in with your email and password, and update your details anytime under Profile.`,
+     `2. Create Users: Go to Account Setup to add team members and assign roles (Tenant Admin, Supervisor, Team Lead, Agent).`,
+@@ -259,6 +270,11 @@ export async function sendWelcomeCredentialsEmail({
+             </div>
+           </div>
+ 
++          <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 20px; margin-bottom: 24px; font-size: 14px; line-height: 1.8;">
++            <strong>Our contact details</strong><br>
++            ${contacts.map(([k, v]) => `${escapeHtml(k)}: <a href="mailto:${escapeHtml(v)}">${escapeHtml(v)}</a>`).join("<br>")}
++          </div>
++
+           <h2 style="margin: 0 0 12px; font-size: 17px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+             Platform User Guide — Getting Started
+           </h2>
+@@ -306,13 +322,14 @@ export async function sendWelcomeCredentialsEmail({
+ 
+ export async function createUnconfirmedAuthUserAndSendLink(
+   adminSupabase,
+-  { email, password, companyName, adminName, emailRedirectTo }
++  { email, password, companyName, adminName, emailRedirectTo, userMeta = {} }
+ ) {
+   const { error: createErr } = await adminSupabase.auth.admin.createUser({
+     email,
+     password,
+     email_confirm: false,
+     user_metadata: {
++      ...userMeta,
+       company_name: companyName,
+       full_name: adminName,
+       role: "tenant_admin",
+@@ -462,19 +479,13 @@ export async function provisionVerifiedTenantAdmin(
+     .maybeSingle();
+ 
+   if (existingProfile?.tenant_id) {
+-    const emailResult = await sendWelcomeCredentialsEmail({
+-      toEmail: email,
+-      adminName,
+-      companyName,
+-      loginUrl,
+-    });
+     return {
+       alreadyProvisioned: true,
+       tenantId: existingProfile.tenant_id,
+       companyName,
+       adminName,
+       email,
+-      emailResult,
++      emailResult: null,
+     };
+   }
+ 
+@@ -520,6 +531,22 @@ export async function provisionVerifiedTenantAdmin(
+     tenant_id: tenant.id,
+     is_active: true,
+     telephony_type: "mobile",
++    phone_number: meta.phone || null,
++  });
++
++  await supabase.from("tenants").update({ billing_email: email, billing_phone: meta.phone || null }).eq("id", tenant.id);
++  await touchUser(supabase, authUser.id);
++  if (meta.consent_version) {
++    await supabase.from("consent_records").insert({ user_id: authUser.id, email, policy_version: meta.consent_version, source: "signup" });
++  }
++
++  const company = await getCompanyDetailsAsync(supabase);
++  const alert = [`New sign up`, `Company: ${companyName}`, `Admin: ${adminName}`, `Email: ${email}`, `Mobile: ${meta.phone || "-"}`, `Time: ${now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`];
++  await sendBrevoTransactionalEmail({
++    toEmail: company.admin_alert_email,
++    subject: `New account created - ${companyName}`,
++    textContent: alert.join("\n"),
++    htmlContent: `<p>${alert.map(escapeHtml).join("<br>")}</p>`,
+   });
+ 
+   if (supabase?.auth?.admin?.updateUserById) {
+@@ -542,6 +569,7 @@ export async function provisionVerifiedTenantAdmin(
+     adminName,
+     companyName,
+     loginUrl,
++    company,
+   });
+ 
+   return {
+diff --git a/lib/supabaseServer.js b/lib/supabaseServer.js
+index 3b860c0..42db5f9 100644
+--- a/lib/supabaseServer.js
++++ b/lib/supabaseServer.js
+@@ -1,3 +1,4 @@
++import { accessBlock, MUST_CHANGE_MSG } from "@/lib/accountSecurity.server";
+ import crypto from "crypto";
+ import { createClient } from "@supabase/supabase-js";
+ import { supabaseConfig } from "./supabaseConfig";
+@@ -93,7 +94,10 @@ async function lookupCaller(client, token) {
+     return { error: "Your account is inactive. Please contact your administrator.", status: 403 };
+   }
+ 
+-  return { user: userData.user, profile, status: 200 };
++  const block = await accessBlock(client, profile);
++  if (block && block !== MUST_CHANGE_MSG) return { error: block, status: 403 };
++
++  return { user: userData.user, profile, status: 200, mustChange: block === MUST_CHANGE_MSG };
+ }
+ 
+ export async function getCallerProfile(req, supabaseAdmin = null) {
+@@ -103,7 +107,10 @@ export async function getCallerProfile(req, supabaseAdmin = null) {
+     return requestCallerCache.get(req);
+   }
+ 
+-  const remember = (res) => {
++  const remember = (value) => {
++    // Until the password is changed, only the sign-in routes (/api/auth/...) work.
++    const authRoute = String(req?.url || "").includes("/api/auth/");
++    const res = value?.mustChange && !authRoute ? { error: MUST_CHANGE_MSG, status: 403 } : value;
+     if (req && typeof req === "object") requestCallerCache.set(req, res);
+     return res;
+   };
+diff --git a/next.config.js b/next.config.js
+index 1db91fd..6d808a6 100644
+--- a/next.config.js
++++ b/next.config.js
+@@ -111,14 +111,6 @@ const nextConfig = {
+           { key: "Cache-Control", value: "public, max-age=300, must-revalidate" },
+         ],
+       },
+-      {
+-        // Old address of the chat widget: a small loader that pulls in calllead-chat.js.
+-        source: "/s2c-chat.js",
+-        headers: [
+-          { key: "Access-Control-Allow-Origin", value: "*" },
+-          { key: "Cache-Control", value: "public, max-age=300, must-revalidate" },
+-        ],
+-      },
+       {
+         source: "/downloads/version.json",
+         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
+diff --git a/public/calllead-chat.js b/public/calllead-chat.js
+index 1e50dd9..333e446 100644
+--- a/public/calllead-chat.js
++++ b/public/calllead-chat.js
+@@ -63,7 +63,7 @@
+       ".again{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left;display:none}.again.on{display:block}" +
+       ".agent{border:0;background:none;color:" + col + ";font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 10px 8px;text-align:left}" +
+       ".form{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;align-self:stretch}" +
+-      ".form input{border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px}.form .hp{position:absolute;left:-9999px;opacity:0}" +
++      ".form input:not([type=checkbox]){border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px}.form .hp{position:absolute;left:-9999px;opacity:0}" +
+       ".sug{display:none;flex-direction:column;gap:4px;padding:6px 8px 0;background:#fff;border-top:1px solid #e2e8f0}.sug.on{display:flex}.sug button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}.sug button:hover{border-color:" + col + "}" +
+       ".err{color:#b91c1c;font-size:12px}.form button{background:" + col + ";color:#fff;border:0;border-radius:8px;padding:9px;cursor:pointer;font-size:14px}" +
+       "</style>" +
+@@ -176,6 +176,8 @@
+         '<input name="name" placeholder="Your name" maxlength="80" required>' +
+         '<input name="phone" placeholder="Mobile number" inputmode="tel" maxlength="16" required>' +
+         (cfg.ask_email ? '<input name="email" type="email" placeholder="Email (optional)" maxlength="120">' : "") +
++        '<label style="font-size:12px"><input type="checkbox" name="consent" required> I agree that my details are used to contact me (' +
++        '<a href="' + api.replace("/api/chat/public", "") + '/privacy" target="_blank" rel="noopener">Privacy policy</a>)</label>' +
+         '<div class="err"></div><button>Connect me to an agent</button>';
+       f.onsubmit = function (e) {
+         e.preventDefault();
+@@ -196,6 +198,7 @@
+       if (poll || !saved.convo) return;
+       agentBtn.style.display = "none"; againBtn.className = "again on"; input.placeholder = PH_AGENT;
+       poll = setInterval(function () {
++        if (!host.isConnected) { clearInterval(poll); return; } // widget was removed (left the website pages)
+         http("GET", "/status?key=" + encodeURIComponent(key) + "&id=" + saved.convo + "&token=" + saved.token + (lastAt ? "&after=" + encodeURIComponent(lastAt) : "")).then(function (r) {
+           if (r.__status === 404) { resetChat(); return; }
+           (r.messages || []).forEach(function (m) {
+diff --git a/public/s2c-chat.js b/public/s2c-chat.js
+deleted file mode 100644
+index 1d0a0ab..0000000
+--- a/public/s2c-chat.js
++++ /dev/null
+@@ -1,13 +0,0 @@
+-/* Old address of the CallLead chat widget. Websites that already embed it keep working:
+-   this file just loads /calllead-chat.js with the same settings. New embeds should use calllead-chat.js. */
+-(function () {
+-  var me = document.currentScript;
+-  if (!me || !me.getAttribute("data-key")) return;
+-  var s = document.createElement("script");
+-  s.src = new URL("calllead-chat.js", me.src).href;
+-  ["data-key", "data-api", "data-embedded"].forEach(function (a) {
+-    if (me.hasAttribute(a)) s.setAttribute(a, me.getAttribute(a));
+-  });
+-  s.async = true;
+-  document.head.appendChild(s);
+-})();
+diff --git a/supabase/migrations/20261226_01_accounts_consent.sql b/supabase/migrations/20261226_01_accounts_consent.sql
+new file mode 100644
+index 0000000..759a14c
+--- /dev/null
++++ b/supabase/migrations/20261226_01_accounts_consent.sql
+@@ -0,0 +1,59 @@
++-- Logo options, login lock / inactivity / forced password change, consent records, billing details.
++-- Safe to run more than once.
++alter table public.company_settings add column if not exists logo_places jsonb;
++alter table public.company_settings add column if not exists billing_email text;
++alter table public.company_settings add column if not exists sales_email text;
++alter table public.company_settings add column if not exists admin_alert_email text;
++
++-- Server-only (RLS on, no policies): users cannot clear their own lock from the browser.
++create table if not exists public.user_security (
++  user_id uuid primary key references auth.users(id) on delete cascade,
++  failed_attempts integer not null default 0,
++  locked_at timestamptz,
++  last_seen_at timestamptz,
++  must_change_password boolean not null default false,
++  updated_at timestamptz not null default now()
++);
++alter table public.user_security enable row level security;
++
++create table if not exists public.consent_records (
++  id bigint generated by default as identity primary key,
++  user_id uuid references auth.users(id) on delete cascade,
++  email text,
++  policy_version text not null,
++  source text not null,
++  created_at timestamptz not null default now()
++);
++alter table public.consent_records enable row level security;
++create index if not exists consent_records_user on public.consent_records (user_id);
++
++-- The inactivity clock starts today for existing users, so nobody is shut out on day one.
++insert into public.user_security (user_id, last_seen_at)
++select p.id, now() from public.profiles p join auth.users u on u.id = p.id
++on conflict (user_id) do nothing;
++
++create or replace function public.record_failed_login(p_user uuid) returns integer
++language sql security definer set search_path = public as $$
++  insert into user_security (user_id, failed_attempts) values (p_user, 1)
++  on conflict (user_id) do update set failed_attempts = user_security.failed_attempts + 1, updated_at = now()
++  returning failed_attempts;
++$$;
++revoke all on function public.record_failed_login(uuid) from public, anon, authenticated;
++grant execute on function public.record_failed_login(uuid) to service_role;
++
++alter table public.tenants add column if not exists inactive_after_days integer not null default 30;
++alter table public.tenants add column if not exists billing_city text;
++alter table public.tenants add column if not exists billing_pincode text;
++alter table public.tenants add column if not exists billing_contact_name text;
++alter table public.tenants add column if not exists cin_udyam text;
++alter table public.tenants add column if not exists signatory_name text;
++
++-- Existing customers: take billing email / mobile from their first tenant admin where empty.
++update public.tenants t set
++  billing_email = coalesce(nullif(t.billing_email, ''), a.email),
++  billing_phone = coalesce(nullif(t.billing_phone, ''), case when a.phone_number ~ '^[6-9][0-9]{9}$' then a.phone_number end)
++from (select distinct on (tenant_id) tenant_id, email, phone_number from public.profiles
++      where role = 'tenant_admin' order by tenant_id, created_at) a
++where a.tenant_id = t.id;
++
++notify pgrst, 'reload schema';
+diff --git a/supabase/schema_full.sql b/supabase/schema_full.sql
+index 763abec..55aca8f 100644
+--- a/supabase/schema_full.sql
++++ b/supabase/schema_full.sql
+@@ -1896,3 +1896,64 @@ end $x$;
+ analyze;
+ 
+ analyze;
++
++-- ===== 20261226_01_accounts_consent =====
++-- Logo options, login lock / inactivity / forced password change, consent records, billing details.
++-- Safe to run more than once.
++alter table public.company_settings add column if not exists logo_places jsonb;
++alter table public.company_settings add column if not exists billing_email text;
++alter table public.company_settings add column if not exists sales_email text;
++alter table public.company_settings add column if not exists admin_alert_email text;
++
++-- Server-only (RLS on, no policies): users cannot clear their own lock from the browser.
++create table if not exists public.user_security (
++  user_id uuid primary key references auth.users(id) on delete cascade,
++  failed_attempts integer not null default 0,
++  locked_at timestamptz,
++  last_seen_at timestamptz,
++  must_change_password boolean not null default false,
++  updated_at timestamptz not null default now()
++);
++alter table public.user_security enable row level security;
++
++create table if not exists public.consent_records (
++  id bigint generated by default as identity primary key,
++  user_id uuid references auth.users(id) on delete cascade,
++  email text,
++  policy_version text not null,
++  source text not null,
++  created_at timestamptz not null default now()
++);
++alter table public.consent_records enable row level security;
++create index if not exists consent_records_user on public.consent_records (user_id);
++
++-- The inactivity clock starts today for existing users, so nobody is shut out on day one.
++insert into public.user_security (user_id, last_seen_at)
++select p.id, now() from public.profiles p join auth.users u on u.id = p.id
++on conflict (user_id) do nothing;
++
++create or replace function public.record_failed_login(p_user uuid) returns integer
++language sql security definer set search_path = public as $$
++  insert into user_security (user_id, failed_attempts) values (p_user, 1)
++  on conflict (user_id) do update set failed_attempts = user_security.failed_attempts + 1, updated_at = now()
++  returning failed_attempts;
++$$;
++revoke all on function public.record_failed_login(uuid) from public, anon, authenticated;
++grant execute on function public.record_failed_login(uuid) to service_role;
++
++alter table public.tenants add column if not exists inactive_after_days integer not null default 30;
++alter table public.tenants add column if not exists billing_city text;
++alter table public.tenants add column if not exists billing_pincode text;
++alter table public.tenants add column if not exists billing_contact_name text;
++alter table public.tenants add column if not exists cin_udyam text;
++alter table public.tenants add column if not exists signatory_name text;
++
++-- Existing customers: take billing email / mobile from their first tenant admin where empty.
++update public.tenants t set
++  billing_email = coalesce(nullif(t.billing_email, ''), a.email),
++  billing_phone = coalesce(nullif(t.billing_phone, ''), case when a.phone_number ~ '^[6-9][0-9]{9}$' then a.phone_number end)
++from (select distinct on (tenant_id) tenant_id, email, phone_number from public.profiles
++      where role = 'tenant_admin' order by tenant_id, created_at) a
++where a.tenant_id = t.id;
++
++notify pgrst, 'reload schema';
+diff --git a/supabase/chat_messages_repair.sql b/supabase/tools/chat_messages_repair.sql
+similarity index 100%
+rename from supabase/chat_messages_repair.sql
+rename to supabase/tools/chat_messages_repair.sql
+diff --git a/supabase/check_chat_agents.sql b/supabase/tools/check_chat_agents.sql
+similarity index 100%
+rename from supabase/check_chat_agents.sql
+rename to supabase/tools/check_chat_agents.sql
+diff --git a/supabase/check_lockdown.sql b/supabase/tools/check_lockdown.sql
+similarity index 100%
+rename from supabase/check_lockdown.sql
+rename to supabase/tools/check_lockdown.sql
