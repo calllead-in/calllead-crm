@@ -1,0 +1,203 @@
+/* Former inline style={{}} objects. ":root … :not(#_)" keeps them above other rules, as inline styles were. */
+:root .ix-1:not(#_){margin-bottom:14px}
+:root .ix-2:not(#_){height:38px;width:auto}
+:root .ix-3:not(#_){background:#fff;border-radius:10px;padding:6px 10px;display:inline-flex}
+:root .ix-4:not(#_){height:34px;width:auto}
+:root .ix-5:not(#_){display:block}
+:root .ix-6:not(#_){justify-content:center}
+:root .ix-7:not(#_){max-width:560px;margin:0 auto}
+:root .ix-8:not(#_){display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:8px}
+:root .ix-9:not(#_){display:block;width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:1rem;margin-top:6px;background:#fff}
+:root .ix-10:not(#_){margin-top:14px}
+:root .ix-11:not(#_){max-width:640px;margin:16px auto 0}
+:root .ix-12:not(#_){max-width:760px}
+:root .ix-13:not(#_){position:fixed;inset:0;z-index:100000;background:#f3f5f8;display:grid;place-items:center;padding:16px;overflow-y:auto}
+:root .ix-14:not(#_){background:#fff;padding:24px;border-radius:10px;width:100%;max-width:400px;display:grid;gap:12px}
+:root .ix-15:not(#_){margin:0}
+:root .ix-16:not(#_){color:#b91c1c;margin:0}
+:root .ix-17:not(#_){flex:1;min-width:180px}
+:root .ix-18:not(#_){display:block;font-weight:400;font-size:12px;margin-top:2px;opacity:0.85}
+:root .ix-19:not(#_){background:#2563eb;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none}
+:root .ix-20:not(#_){background:transparent;border:1px solid #94a3b8;border-radius:8px;padding:6px 10px;cursor:pointer}
+:root .ix-21:not(#_){margin-left:auto}
+:root .ix-22:not(#_){display:inline-flex;align-items:center;gap:6px}
+:root .ix-23:not(#_){font-size:12px;color:#b91c1c}
+:root .ix-24:not(#_){margin-bottom:6px}
+:root .ix-25:not(#_){margin-bottom:8px}
+:root .ix-26:not(#_){position:fixed;left:12px;bottom:12px;right:90px;max-width:520px;z-index:99999;background:#12284c;color:#fff;border-radius:10px;padding:14px;font-size:14px;display:flex;gap:12px;align-items:center}
+:root .ix-27:not(#_){color:#fff;text-decoration:underline}
+:root .ix-28:not(#_){display:flex;justify-content:flex-end;margin:0 0 12px}
+:root .ix-29:not(#_){padding:6px 12px;border:1px dashed #b45309;border-radius:999px;background:#fffbeb;color:#451a03;font-weight:600;cursor:pointer}
+:root .ix-30:not(#_){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 16px;border:1px dashed #b45309;border-radius:10px;background:#fffbeb;color:#451a03}
+:root .ix-31:not(#_){user-select:all}
+:root .ix-32:not(#_){display:flex;flex-wrap:wrap;gap:8px}
+:root .ix-33:not(#_){padding:8px 16px;border:0;border-radius:8px;background:#92400e;color:#fff;font-weight:600;cursor:pointer}
+:root .ix-34:not(#_){padding:8px 16px;border:1px solid #92400e;border-radius:8px;background:transparent;color:#92400e;font-weight:600;cursor:pointer}
+:root .ix-35:not(#_){position:fixed;inset:0;background:rgba(15, 23, 42, 0.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+:root .ix-36:not(#_){background:#ffffff;border-radius:12px;width:100%;max-width:760px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(15, 23, 42, 0.25)}
+:root .ix-37:not(#_){display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e2e8f0}
+:root .ix-38:not(#_){margin:0;font-size:20px;color:#0f172a}
+:root .ix-39:not(#_){margin:2px 0 0;font-size:14px;color:#64748b}
+:root .ix-40:not(#_){border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+:root .ix-41:not(#_){display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+:root .ix-42:not(#_){padding:16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+:root .ix-43:not(#_){border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;background:#ffffff}
+:root .ix-44:not(#_){margin:0 0 8px;font-size:16px;color:#1e293b}
+:root .ix-45:not(#_){margin:0;padding-left:18px;color:#334155;line-height:1.6;font-size:14px}
+:root .ix-46:not(#_){height:30px;width:auto;display:block}
+:root .ix-47:not(#_){color:#166534}
+:root .ix-48:not(#_){background:#fff;padding:6px;border-radius:8px;border:1px solid #e2e8f0}
+:root .ix-49:not(#_){display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+:root .ix-50:not(#_){text-decoration:none}
+:root .ix-51:not(#_){display:flex;gap:6px}
+:root .ix-52:not(#_){flex:1}
+:root .ix-53:not(#_){margin-top:4px;font-size:12px;color:#166534;font-weight:600}
+:root .ix-54:not(#_){color:#64748b;font-weight:400}
+:root .ix-55:not(#_){margin-top:6px;font-size:12px;color:#991b1b;max-width:260px;white-space:normal}
+:root .ix-56:not(#_){color:#64748b}
+:root .ix-57:not(#_){font-weight:600}
+:root .ix-58:not(#_){margin-top:16px}
+:root .ix-59:not(#_){display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+:root .ix-60:not(#_){cursor:pointer}
+:root .ix-61:not(#_){display:none}
+:root .ix-62:not(#_){margin:12px 0;padding:12px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px}
+:root .ix-63:not(#_){margin:8px 0;display:flex;gap:16px;flex-wrap:wrap}
+:root .ix-64:not(#_){margin:14px 0;padding:12px;border:1px dashed #cbd5e1;border-radius:10px}
+:root .ix-65:not(#_){margin-top:6px}
+:root .ix-66:not(#_){margin-top:8px}
+:root .ix-67:not(#_){display:grid;gap:8px}
+:root .ix-68:not(#_){display:grid;gap:6px}
+:root .ix-69:not(#_){font-weight:700}
+:root .ix-70:not(#_){white-space:pre-wrap;margin:4px 0}
+:root .ix-71:not(#_){font-size:12px;color:#64748b}
+:root .ix-72:not(#_){display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+:root .ix-73:not(#_){margin:10px 0}
+:root .ix-74:not(#_){margin:0 0 4px;font-weight:600}
+:root .ix-75:not(#_){font-family:monospace;font-size:12px}
+:root .ix-76:not(#_){margin:8px 0 12px}
+:root .ix-77:not(#_){font-weight:600;margin-bottom:6px}
+:root .ix-78:not(#_){margin-top:8px;display:grid;gap:6px}
+:root .ix-79:not(#_){display:flex;gap:10px;align-items:center;font-size:14px}
+:root .ix-80:not(#_){min-width:160px}
+:root .ix-81:not(#_){color:#64748b;min-width:100px}
+:root .ix-82:not(#_){color:#b45309}
+:root .ix-83:not(#_){overflow-x:auto}
+:root .ix-84:not(#_){width:100%;border-collapse:collapse;font-size:14px}
+:root .ix-85:not(#_){text-align:left;color:#475569}
+:root .ix-86:not(#_){border-top:1px solid #e2e8f0}
+:root .ix-87:not(#_){border-top:1px solid #e2e8f0;padding-top:10px}
+:root .ix-88:not(#_){margin:2px 0 0}
+:root .ix-89:not(#_){display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+:root .ix-90:not(#_){display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;margin-top:14px}
+:root .ix-91:not(#_){width:100%;margin-top:4px}
+:root .ix-92:not(#_){font-weight:400;color:#64748b}
+:root .ix-93:not(#_){margin-top:22px;padding-top:16px;border-top:1px solid #e2e8f0}
+:root .ix-94:not(#_){font-size:14px;font-weight:700}
+:root .ix-95:not(#_){margin-top:4px}
+:root .ix-96:not(#_){display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:8px}
+:root .ix-97:not(#_){height:40px;width:auto;border:1px solid #e2e8f0;border-radius:8px;padding:6px;background:#fff}
+:root .ix-98:not(#_){display:flex;gap:16px;flex-wrap:wrap}
+:root .ix-99:not(#_){display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+:root .ix-100:not(#_){margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+:root .ix-101:not(#_){opacity:0.6}
+:root .ix-102:not(#_){margin-top:8px;font-size:12px}
+:root .ix-103:not(#_){width:110px}
+:root .ix-104:not(#_){border-top:1px solid var(--cl-line);margin-top:16px;padding-top:12px}
+:root .ix-105:not(#_){margin:0 0 4px}
+:root .ix-106:not(#_){margin:0 0 10px;font-size:14px}
+:root .ix-107:not(#_){display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px}
+:root .ix-108:not(#_){font-size:12px;font-weight:600}
+:root .ix-109:not(#_){margin-top:10px}
+:root .ix-110:not(#_){margin-left:10px}
+:root .ix-111:not(#_){margin-top:12px}
+:root .ix-112:not(#_){color:#b91c1c;border-color:#fecaca}
+:root .ix-113:not(#_){margin-top:12px;border:1px solid #fecaca;background:#fef2f2;border-radius:10px;padding:12px;display:grid;gap:8px;font-size:14px}
+:root .ix-114:not(#_){color:#7f1d1d}
+:root .ix-115:not(#_){display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+:root .ix-116:not(#_){font-size:14px}
+:root .ix-117:not(#_){display:inline-flex;gap:8px;align-items:center;font-size:14px}
+:root .ix-118:not(#_){position:relative;display:inline-block}
+:root .ix-119:not(#_){position:absolute;right:0;top:110%;z-index:20;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;width:260px;box-shadow:0 8px 24px rgba(15,23,42,.15);display:grid;gap:8px;font-size:14px}
+:root .ix-120:not(#_){width:100%}
+:root .ix-121:not(#_){display:flex;gap:8px}
+:root .ix-122:not(#_){gap:6px}
+:root .ix-123:not(#_){margin-bottom:0}
+:root .ix-124:not(#_){margin:12px 0}
+:root .ix-125:not(#_){color:#b91c1c}
+:root .ix-126:not(#_){color:var(--cl-muted,#52607a);font-size:12px}
+:root .ix-127:not(#_){white-space:pre-wrap}
+:root .ix-128:not(#_){margin:6px 0;padding:8px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px}
+:root .ix-129:not(#_){width:38px}
+:root .ix-130:not(#_){position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;display:grid;place-items:center;padding:12px}
+:root .ix-131:not(#_){background:#fff;border-radius:12px;width:min(860px,100%);max-height:90vh;display:flex;flex-direction:column;padding:16px;gap:10px}
+:root .ix-132:not(#_){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+:root .ix-133:not(#_){margin:0;flex:1}
+:root .ix-134:not(#_){font-weight:400;font-size:14px}
+:root .ix-135:not(#_){padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px}
+:root .ix-136:not(#_){border:1px solid #fecaca;background:#fef2f2;border-radius:8px;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+:root .ix-137:not(#_){flex:1;min-width:200px}
+:root .ix-138:not(#_){padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:110px}
+:root .ix-139:not(#_){font-size:14px;background:#f1f5f9;padding:6px 10px;border-radius:8px}
+:root .ix-140:not(#_){overflow:auto;border:1px solid #e2e8f0;border-radius:8px}
+:root .ix-141:not(#_){text-align:left;background:#f8fafc}
+:root .ix-142:not(#_){padding:8px;width:30px}
+:root .ix-143:not(#_){padding:8px}
+:root .ix-144:not(#_){padding:16px;text-align:center;color:#64748b}
+:root .ix-145:not(#_){display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+:root .ix-146:not(#_){font-weight:700;font-size:16px}
+:root .ix-147:not(#_){font-size:12px;color:#64748b;margin-top:2px}
+:root .ix-148:not(#_){display:flex;gap:8px;align-items:center}
+:root .ix-149:not(#_){text-align:right;font-size:12px;color:#475569}
+:root .ix-150:not(#_){font-size:16px}
+:root .ix-151:not(#_){display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 4px}
+:root .ix-152:not(#_){display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#334155}
+:root .ix-153:not(#_){padding:20px;color:#64748b;font-size:14px}
+:root .ix-154:not(#_){width:100%;min-width:480px;height:auto}
+:root .ix-155:not(#_){text-align:left;color:#475569;border-bottom:1px solid #e2e8f0}
+:root .ix-156:not(#_){padding:6px 8px}
+:root .ix-157:not(#_){padding:6px 8px;white-space:nowrap}
+:root .ix-158:not(#_){border-bottom:1px solid #f1f5f9}
+:root .ix-159:not(#_){padding:6px 8px;font-weight:600}
+:root .ix-160:not(#_){font-size:12px;color:#64748b;margin-top:8px}
+:root .ix-161:not(#_){background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;min-width:120px}
+:root .ix-162:not(#_){font-size:20px;font-weight:700;color:#0f172a}
+:root .ix-163:not(#_){border-collapse:collapse;width:100%}
+:root .ix-164:not(#_){margin-top:24px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px}
+:root .ix-165:not(#_){display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+:root .ix-166:not(#_){padding:6px 12px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;cursor:pointer}
+:root .ix-167:not(#_){padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+:root .ix-168:not(#_){color:#b91c1c;font-size:14px}
+:root .ix-169:not(#_){display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+:root .ix-170:not(#_){margin:8px 0;font-size:14px}
+:root .ix-171:not(#_){margin:14px 0 8px;font-size:14px}
+:root .ix-172:not(#_){font-size:12px;color:#64748b;margin-top:10px}
+:root .ix-173:not(#_){padding:16px;font-family:sans-serif}
+:root .ix-174:not(#_){padding:16px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-size:14px}
+:root .ix-175:not(#_){padding:24px;font-family:system-ui, -apple-system, sans-serif}
+:root .ix-176:not(#_){display:grid;place-items:center;min-height:70vh;gap:14px;text-align:center}
+:root .ix-177:not(#_){width:54px;height:54px;border-radius:50%;border:5px solid #e2e8f0;border-top-color:#2563eb;animation:clspin 0.9s linear infinite}
+:root .ix-178:not(#_){font-size:20px;font-weight:700;color:#0f172a}
+:root .ix-179:not(#_){font-size:14px;color:#64748b}
+:root .ix-180:not(#_){max-width:400px;width:calc(100% - 32px);margin:clamp(16px, 8vh, 64px) auto;padding:24px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;font-family:system-ui, -apple-system, sans-serif}
+:root .ix-181:not(#_){margin-top:0;margin-bottom:4px}
+:root .ix-182:not(#_){margin-top:0;margin-bottom:16px;font-size:14px;color:#64748b}
+:root .ix-183:not(#_){display:grid;gap:12px}
+:root .ix-184:not(#_){padding:8px 10px;border-radius:6px;border:1px solid #cbd5e1}
+:root .ix-185:not(#_){background:none;border:none;color:#2563eb;cursor:pointer;font-size:14px;text-align:left;padding:0}
+:root .ix-186:not(#_){color:#166534;margin-top:12px;font-size:14px}
+:root .ix-187:not(#_){color:#b91c1c;margin-top:12px;font-size:14px}
+:root .ix-188:not(#_){position:fixed;top:0;left:0;right:0;height:3px;background:#dbeafe;z-index:9999;overflow:hidden}
+:root .ix-189:not(#_){width:40%;height:100%;background:#2563eb;animation:clbar 1.1s ease-in-out infinite}
+:root .ix-190:not(#_){padding:12px 16px;margin-bottom:16px;border-radius:10px;border:1px solid #ef4444;background:#fef2f2;color:#991b1b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px;font-weight:700}
+:root .ix-191:not(#_){padding:6px 14px;border-radius:7px;border:1px solid #991b1b;background:#dc2626;color:#ffffff;font-weight:700;font-size:12px;cursor:pointer}
+:root .ix-192:not(#_){padding:12px 16px;margin-bottom:16px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px;font-weight:600}
+:root .ix-193:not(#_){padding:6px 12px;border-radius:7px;border:1px solid #1d4ed8;background:#2563eb;color:#ffffff;font-weight:700;font-size:12px;cursor:pointer}
+:root .ix-194:not(#_){padding:6px 12px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-weight:700;font-size:12px;cursor:pointer}
+:root .ix-195:not(#_){padding:10px 14px;margin-bottom:16px;border-radius:8px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:14px;font-weight:600}
+:root .ix-196:not(#_){max-width:860px;margin:24px auto;padding:0 16px;font-family:system-ui, sans-serif}
+:root .ix-197:not(#_){padding:8px 16px}
+:root .ix-198:not(#_){margin:14px 0}
+:root .ix-199:not(#_){display:flex;gap:10px;padding:4px 0;border-bottom:1px solid #e2e8f0;font-size:14px}
+:root .ix-200:not(#_){flex:1;color:#475569}
+:root .ix-201:not(#_){margin-top:28px}
+:root .ix-202:not(#_){padding:8px;width:260px}

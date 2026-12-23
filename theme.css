@@ -1,0 +1,47 @@
+/* CallLead theme: quiet chrome, navy + one action blue. Loaded after globals.css. No web fonts, no JS. */
+:root{--cl-ink:#101c36;--cl-muted:#52607a;--cl-line:#dde3ec;--cl-line-strong:#c3ccda;--cl-bg:#f3f5f8;--cl-brand:#1f5fbf;--cl-brand-soft:#e8f0fb;--cl-navy:#12284c;--cl-radius:8px;--cl-shadow:0 1px 2px rgba(16,28,54,.07)}
+body{color:var(--cl-ink);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--cl-brand);outline-offset:2px}
+
+/* Portal */
+.cl-hdr{border-bottom:3px solid var(--cl-navy);box-shadow:none}
+.cl-tabs{gap:4px}
+.cl-tab{border-radius:6px;font-weight:600}
+.cl-tab[aria-current="page"]{background:var(--cl-navy);border-color:var(--cl-navy);color:#fff;box-shadow:none}
+.cl-shell table th{background:#eef1f6;color:var(--cl-muted);font-weight:600;text-transform:none;letter-spacing:0}
+.cl-shell table tbody tr:hover{background:var(--cl-brand-soft)}
+.cl-shell :is(input,select,textarea){border-radius:6px}
+.cl-shell button{border-radius:6px}
+
+/* Website */
+.site{--ink:#101c36;--mut:#48566f;--line:#dde3ec;--soft:#f3f5f8;--brand:#1f5fbf;--brand2:#1f5fbf;--dark:#12284c}
+.site .eyebrow{text-transform:none;letter-spacing:0;font-size:.95rem}
+.site .btn{border-radius:8px}
+.site .btn.p{background:var(--brand);box-shadow:none}
+.site .btn.p:hover{background:#184c99}
+.site :is(.card,details){border-radius:10px;box-shadow:none}
+.site .grad{background:none;color:inherit;-webkit-text-fill-color:currentColor}
+.site .hero{background:var(--dark);color:#fff}
+.site .hero :is(h1,.eyebrow){color:#fff}
+.site .hero :is(.lead,.trust,.trust li){color:#c9d4e8}
+.site .hero .btn:not(.p){background:transparent;border-color:#5a6d92;color:#fff}
+.site .hero .stat{background:#fff;color:var(--ink);box-shadow:none}
+.site .hero .stat span{color:var(--mut)}
+.site .hero .phone{box-shadow:0 24px 48px -20px rgba(0,0,0,.6)}
+.site .hero .phone .btn,.site .hero .phone .card{color:var(--ink)}
+.site .cta{background:var(--dark)}
+.site .sec{padding:56px 0}
+.site .sec~.sec{content-visibility:auto;contain-intrinsic-size:auto 600px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* One scale for the portal. Text: 12, 14, 16, 20, 24 px. Icons: 20 px (32 px on empty screens). */
+.cl-tab svg,.cl-ib svg,.cl-bnav-btn svg,.cl-shell button svg{width:20px;height:20px;flex:none}
+.cp-empty-icon svg{width:32px;height:32px}
+.cl-shell{font-size:14px}
+.cl-shell h1,.cl-shell h2{font-size:20px}
+.cl-shell h3,.cl-shell h4{font-size:16px}
+@media (max-width: 767px){
+  .cl-shell button{min-height:40px;font-size:14px}
+  .cl-shell :is(input:not([type="checkbox"]):not([type="radio"]),select){min-height:40px;font-size:16px}
+  .cl-shell textarea{font-size:16px}
+}
