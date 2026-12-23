@@ -936,6 +936,7 @@ export default function FollowUpsSection({
               return (
                 <tr
                   key={l.id}
+                  data-timing={badge.label}
                   className={`fux-tr${isLeadHidden ? " is-hidden" : ""}`}
                 >
                   <td data-label="Lead">

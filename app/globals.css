@@ -2609,3 +2609,47 @@ button, input, select, textarea, summary { font-family: inherit; }
   body:has(.cl-bnav) :is(.cl-pop, .tx-modal-back, .pb-drawer) :is(.pc-actions, .dl-actions, .cw-actions, .pe-actions, .pf-actions, .pb-bulk) { bottom: 0; }
   html body:has(.cl-bnav):has(.pc-actions, .dl-actions, .cw-actions) .fux-float { bottom: calc(var(--cl-bnav-h) + 54px); }
 }
+
+/* ---------- Calling page: fast wrap-up ---------- */
+.cl-callpage { font-size: 14px; }
+.cl-callpage :is(.cw-kv, .cw-kv-mid, .cw-label, .cw-label-2) { font-size: 14px; }
+/* Dispositions as large one-tap tiles */
+.cl-callpage .cw-radios { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.cl-callpage .cw-radio { display: flex; min-height: 48px; padding: 6px 10px; border: 1px solid var(--cl-line-strong); border-radius: 8px; background: var(--cl-surface); font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.cl-callpage .cw-radio input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--cl-brand); }
+.cl-callpage .cw-radio:has(input:checked) { border-color: var(--cl-brand); background: var(--cl-brand-soft); box-shadow: inset 0 0 0 1px var(--cl-brand); }
+.cl-callpage .cw-radio:has(input:focus-visible) { outline: 2px solid var(--cl-brand); outline-offset: 2px; }
+/* Quick follow-up times */
+.cl-callpage .cw-chips { gap: 8px; margin-top: 8px; }
+.cl-callpage .cw-chip { min-height: 40px; padding: 4px 14px; border-radius: 999px; font-size: 13px; }
+/* One main action; the others stay quiet */
+.cl-callpage .cw-actions button { min-height: 44px; font-size: 14px; }
+.cl-callpage .cw-actions .cw-btn-save { flex: 2 1 0; background: var(--cl-brand); border-color: var(--cl-brand); color: #fff; }
+.cl-callpage .cw-actions .cw-btn-stop { background: var(--cl-surface); border: 1px solid var(--cl-brand); color: var(--cl-brand); }
+.cl-callpage .cw-actions .cw-btn-cancel { background: var(--cl-surface); border: 1px solid var(--cl-line-strong); color: var(--cl-muted); }
+
+/* ---------- Prospects and Follow-Ups: easier to scan ---------- */
+.pb-overdue { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; border: 1px solid #fecaca; background: #fef2f2; color: var(--cl-danger); font-size: 12px; font-weight: 700; }
+.fux-tr[data-timing="Overdue"] > td:first-child { box-shadow: inset 4px 0 0 var(--cl-danger); }
+.fux-tr[data-timing="Due Today"] > td:first-child { box-shadow: inset 4px 0 0 #d97706; }
+@media (max-width: 767px) {
+  .pb-table td.pb-td-name { font-size: 16px; }
+  .pb-table .cl-phonebtn { min-height: 44px; padding: 0 18px; font-size: 15px; background: var(--cl-brand); border-color: var(--cl-brand); color: #fff; }
+  .pb-acts .cp-btn { min-height: 44px; }
+  /* Follow-up card: coloured edge for overdue / today, label beside value, large actions */
+  .fux-table tr.fux-tr { overflow: hidden; }
+  .fux-table tr.fux-tr > td:first-child { box-shadow: none; }
+  .fux-table tr.fux-tr[data-timing="Overdue"] { border-left: 4px solid var(--cl-danger); }
+  .fux-table tr.fux-tr[data-timing="Due Today"] { border-left: 4px solid #d97706; }
+  .fux-table .fux-lead { font-size: 16px; }
+  .fux-table td[data-label]:not([data-label="Lead"], [data-label="Actions"]) { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: right; }
+  .fux-table td[data-label]:not([data-label="Lead"], [data-label="Actions"])::before { flex: none; text-align: left; }
+  /* Badge and date stack on the right instead of squeezing side by side. */
+  .fux-table td[data-label="Follow-Up Schedule"] { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+  .fux-table td[data-label="Follow-Up Schedule"]::before { margin-right: auto; }
+  .fux-table td[data-label="Follow-Up Schedule"] .fux-meta-3 { flex: 1 0 100%; }
+  .fux-table td[data-label="Lead"]::before, .fux-table td[data-label="Actions"]::before { content: none; }
+  .fux-table td[data-label="Actions"] .fux-row-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fux-table td[data-label="Actions"] button { min-height: 44px; font-size: 14px; }
+  .fux-table td[data-label="Actions"] .fux-btn-done { grid-column: 1 / -1; background: var(--cl-brand); border-color: var(--cl-brand); }
+}

@@ -1051,7 +1051,12 @@ export default function ProspectBrowseSection({
                   <td className="pb-td-name" data-label="Customer">
                     <strong className="pb-strong">{lead.name || "—"}</strong>
                     {lead.email && <div className="pb-sub">{lead.email}</div>}
-                    {followUpLabel && <div className="pb-sub pb-sub--fu">Follow-up: {followUpLabel}</div>}
+                    {followUpLabel && (
+                      <div className="pb-sub pb-sub--fu">
+                        {new Date(lead.follow_up_at).getTime() < Date.now() && <span className="pb-overdue">Overdue</span>}
+                        Follow-up: {followUpLabel}
+                      </div>
+                    )}
                   </td>
                   <td data-label="Phone">
                     {canCall && lead.phone ? (
