@@ -8,6 +8,7 @@ import {
   normalizeSecondaryList,
   tenantPayloadExtra,
 } from "./settingsHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 function splitNames(text) {
   const seen = new Set();
@@ -366,7 +367,7 @@ export default function DispositionsSection({
   async function handleDeleteDisposition(disp) {
     if (!effectiveCanManage || !disp?.id || !campaign?.id || locked) return;
     const confirmed =
-      typeof window === "undefined" ? true : window.confirm(`Delete disposition "${disp.name}"?`);
+      await confirmDialog(`Delete disposition "${disp.name}"?`);
     if (!confirmed) return;
 
     setSaving(true);

@@ -9,6 +9,7 @@ import {
   renderTemplateWithPlaceholders,
   tenantPayloadExtra,
 } from "./settingsHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 function insertAtCursor(fieldEl, currentValue, token) {
   const text = String(currentValue || "");
@@ -259,7 +260,7 @@ export default function EmailTemplatesSection({
   async function handleDeleteEmailTemplate(tpl) {
     if (!effectiveCanManage || !tpl?.id) return;
     const confirmed =
-      typeof window === "undefined" ? true : window.confirm(`Delete Email template "${tpl.name}"?`);
+      await confirmDialog(`Delete Email template "${tpl.name}"?`);
     if (!confirmed) return;
 
     const params = new URLSearchParams({ id: tpl.id });

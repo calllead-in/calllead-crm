@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatApi } from "@/lib/chatClient";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const LIST_MS = 4000;
 const MSG_MS = 2500;
@@ -191,7 +192,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true, t
     const text = noResp
       ? "Mark this chat as NO RESPONSE? If the customer writes again, it continues as a new chat."
       : "End this chat? The customer will see that the chat has ended.";
-    if (typeof window !== "undefined" && !window.confirm(text)) return;
+    if (!(await confirmDialog(text))) return;
     setBusy(true);
     setErr("");
     const r = await chatApi("/api/chat/agent/end", "POST", { id: selected.id, ...(noResp ? { reason } : {}) }).catch(() => null);

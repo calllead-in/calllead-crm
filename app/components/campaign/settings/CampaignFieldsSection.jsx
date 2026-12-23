@@ -8,6 +8,7 @@ import {
   tenantPayloadExtra,
   toKey,
 } from "./settingsHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 export default function CampaignFieldsSection({
   session,
@@ -318,7 +319,7 @@ export default function CampaignFieldsSection({
   async function handleDeleteCampaignField(field) {
     if (!effectiveCanManage || !field?.id || !campaign?.id) return;
     const confirmed =
-      typeof window === "undefined" ? true : window.confirm(`Delete campaign field "${field.label}"?`);
+      await confirmDialog(`Delete campaign field "${field.label}"?`);
     if (!confirmed) return;
 
     if (session?.access_token) {

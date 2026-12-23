@@ -3,6 +3,7 @@
 import { Fragment, useState, useMemo } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { hasPermission } from "@/lib/accessControl";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 function LicensePeriodBadge({ period }) {
   const nowMs = Date.now();
@@ -226,8 +227,7 @@ export default function TenantsSection({ session, profile, tenants, onReload, on
   async function handleDeleteTenant(tenantId) {
     if (!session?.access_token) return;
     if (
-      typeof window !== "undefined" &&
-      !window.confirm("Delete this tenant and its users permanently?")
+      !(await confirmDialog("Delete this tenant and its users permanently?"))
     ) {
       return;
     }

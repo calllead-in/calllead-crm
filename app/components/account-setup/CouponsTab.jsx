@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { couponLabel } from "@/lib/coupons";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 // Super Admin: percent-off promo codes with a start/end date, a rupee cap and one use per tenant.
 const CAP_OPTIONS = [
@@ -122,7 +123,7 @@ export default function CouponsTab({ session, isSuperAdmin, tenants = [], onNoti
   }
 
   async function remove(c) {
-    if (typeof window !== "undefined" && !window.confirm(`Delete coupon ${c.code}?`)) return;
+    if (!(await confirmDialog(`Delete coupon ${c.code}?`))) return;
     setBusy(true);
     const res = await safeJsonFetch(`/api/coupons?id=${encodeURIComponent(c.id)}`, { method: "DELETE", headers: headers() });
     if (!res.ok) setError(res.data?.error || "Could not delete the coupon.");

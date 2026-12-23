@@ -4,6 +4,7 @@ import { cleanApproverDisplay, formatApprover } from "@/lib/approverLabel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
 import { DEFAULT_DATE_FILTER, matchesDateFilter, downloadRecords, fullAddress } from "@/lib/billingRecords";
+import { confirmDialog, promptDialog } from "@/lib/confirmDialog";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -162,7 +163,7 @@ export default function LicenseHistoryTab({
   const sendAllPending = useCallback(async () => {
     const pending = (remote?.items || []).filter((i) => i.state === "needs" && (emailOverride[i.license_period_id] || i.recipient?.email));
     if (pending.length === 0) return;
-    if (typeof window !== "undefined" && !window.confirm(`Send today's reminder to ${pending.length} tenant(s)?`)) return;
+    if (!(await confirmDialog(`Send today's reminder to ${pending.length} tenant(s)?`))) return;
     let ok = 0;
     for (const rem of pending) {
       if (await sendReminder(rem)) ok += 1;
@@ -170,10 +171,10 @@ export default function LicenseHistoryTab({
     onNotify?.(`Reminders sent: ${ok} of ${pending.length}.`);
   }, [remote, emailOverride, sendReminder, onNotify]);
 
-  const editEmail = (rem) => {
+  const editEmail = async (rem) => {
     const id = String(rem.license_period_id);
     const current = emailOverride[id] || rem.recipient?.email || "";
-    const next = typeof window !== "undefined" ? window.prompt("Send the reminder to this email:", current) : null;
+    const next = await promptDialog("Send the reminder to this email:", current);
     if (next === null) return;
     setEmailOverride((m) => ({ ...m, [id]: next.trim() }));
   };

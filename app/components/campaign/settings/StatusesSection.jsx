@@ -4,6 +4,7 @@ import { useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { STATUS_TYPES } from "@/lib/dispositionConfig";
 import { buildAuthHeaders } from "./settingsHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const TYPE_LABEL = {
   open: "Open",
@@ -108,9 +109,7 @@ export default function StatusesSection({
   async function handleDelete(s) {
     if (busy) return;
     const ok =
-      typeof window === "undefined"
-        ? true
-        : window.confirm(
+      await confirmDialog(
             `Delete status "${s.name}"? Leads already on this status keep the name.`
           );
     if (!ok) return;

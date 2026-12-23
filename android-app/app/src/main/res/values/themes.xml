@@ -1,9 +1,11 @@
 <resources>
-    <style name="Theme.CallLead" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="Theme.CallLead" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorPrimary">#0F2846</item>
         <item name="colorPrimaryDark">#0F2846</item>
         <item name="colorAccent">#F97316</item>
         <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="27">true</item>
     </style>
     <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

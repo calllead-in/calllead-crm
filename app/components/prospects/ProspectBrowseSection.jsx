@@ -10,6 +10,7 @@ import LeadFilterPanel, { FilterChips } from "@/app/components/filters/LeadFilte
 import { emptyFilters, buildOptions, resolve, addParams, matchLead, chipsFor } from "@/lib/leadFilters";
 import RecycleBinModal from "./RecycleBinModal";
 import { exportCampaignCsv, downloadLeadRowsCsv } from "@/lib/campaignCsv";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const ALLOCATABLE_ROLES = new Set([
   "agent",
@@ -712,8 +713,7 @@ export default function ProspectBrowseSection({
           return;
         }
       } else if (
-        typeof window !== "undefined" &&
-        !window.confirm(`Delete ${selectedIds.length} selected prospect(s)? They move to the Recycle Bin and an admin can restore them.`)
+        !(await confirmDialog(`Delete ${selectedIds.length} selected prospect(s)? They move to the Recycle Bin and an admin can restore them.`))
       ) {
         return;
       }

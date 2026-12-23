@@ -2573,3 +2573,27 @@ button, input, select, textarea, summary { font-family: inherit; }
   .rpt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rpt-menu > div { left: 0; right: auto; }
 }
+
+/* ---------- Confirm / prompt dialog ---------- */
+.cl-dialog { width: min(420px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--cl-line); border-radius: var(--cl-radius); background: var(--cl-surface); color: var(--cl-ink); }
+.cl-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.cl-dialog p { margin: 0 0 14px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.cl-dialog input { width: 100%; box-sizing: border-box; min-height: 44px; margin-bottom: 14px; padding: 0 10px; font-size: 16px; border: 1px solid var(--cl-line-strong); border-radius: 8px; }
+.cl-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cl-dialog-actions button { min-height: 44px; padding: 0 16px; border: 1px solid var(--cl-line-strong); border-radius: 8px; background: var(--cl-surface); color: var(--cl-ink); font-weight: 600; cursor: pointer; }
+.cl-dialog-actions button.is-primary { background: var(--cl-brand); border-color: var(--cl-brand); color: #fff; }
+.cl-dialog-actions button.is-danger { background: var(--cl-danger); border-color: var(--cl-danger); color: #fff; }
+
+/* ---------- Phone bottom navigation ---------- */
+.cl-bnav { display: none; }
+@media (max-width: 767px) {
+  .cl-hdr .cl-tabs { display: none; }
+  .cl-shell { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .cl-bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1300; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--cl-surface); border-top: 1px solid var(--cl-line); }
+  .cl-bnav-btn { flex: 1; min-width: 0; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 2px; border: 0; background: transparent; color: var(--cl-muted); font-size: 11px; font-weight: 600; cursor: pointer; }
+  .cl-bnav-btn span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl-bnav-btn[aria-current="page"] { color: var(--cl-brand); background: var(--cl-brand-soft); }
+  .cl-bnav-btn[aria-disabled="true"] { opacity: 0.55; }
+  .cl-bnav-sheet { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 8px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; background: var(--cl-surface); border: 1px solid var(--cl-line); border-radius: var(--cl-radius); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.2); }
+  .fux-float, .fux-panel, .cl-handoff-toast, .cl-act-stack { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+}

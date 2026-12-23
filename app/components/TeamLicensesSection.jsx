@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { buildHierarchyOptions, normalizeTelephonyType } from "@/lib/hierarchy";
 import { useUserStatus, UserStatusSelect, InactiveDaysSetting } from "@/app/components/account-setup/UserStatus";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const STATUS_BADGE = {
   active: { bg: "#dcfce7", fg: "#166534", label: "Active" },
@@ -377,8 +378,7 @@ export default function TeamLicensesSection({
       return;
     }
     if (
-      typeof window !== "undefined" &&
-      !window.confirm(`Permanently delete user "${u.full_name || u.email}"?`)
+      !(await confirmDialog(`Permanently delete user "${u.full_name || u.email}"?`))
     ) {
       return;
     }

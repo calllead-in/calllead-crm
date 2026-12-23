@@ -9,6 +9,7 @@ import {
   renderTemplateWithPlaceholders,
   tenantPayloadExtra,
 } from "./settingsHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 function insertAtCursor(textareaEl, currentValue, token) {
   const text = String(currentValue || "");
@@ -228,7 +229,7 @@ export default function SmsTemplatesSection({
   async function handleDeleteSmsTemplate(tpl) {
     if (!effectiveCanManage || !tpl?.id) return;
     const confirmed =
-      typeof window === "undefined" ? true : window.confirm(`Delete SMS template "${tpl.name}"?`);
+      await confirmDialog(`Delete SMS template "${tpl.name}"?`);
     if (!confirmed) return;
 
     const params = new URLSearchParams({ id: tpl.id });

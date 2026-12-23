@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { FAQ_LIMITS, SAMPLE_FAQ_CSV, matchFaq, parseFaqCsv } from "@/lib/chatFaq";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const EMPTY = { question: "", answer: "", keywords: "" };
 
@@ -72,8 +73,8 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
   };
   const saveEdit = () => run("PATCH", { body: { id: editId, ...edit } }, "FAQ updated.", () => setEditId(""));
   const toggle = (f) => run("PATCH", { body: { id: f.id, is_active: !f.is_active } });
-  const remove = (f) => {
-    if (typeof window !== "undefined" && !window.confirm("Delete this FAQ?")) return;
+  const remove = async (f) => {
+    if (!(await confirmDialog("Delete this FAQ?"))) return;
     run("DELETE", { query: `id=${f.id}` }, "FAQ deleted.");
   };
 

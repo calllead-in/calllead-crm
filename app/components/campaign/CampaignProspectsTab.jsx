@@ -7,6 +7,7 @@ import {
   buildLeadCsvSample,
   getTenantSampleUserIds,
 } from "@/lib/leadSampleHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 function toKey(raw) {
   return String(raw || "")
@@ -561,10 +562,9 @@ export default function CampaignProspectsTab({
   async function handleStopImport(entry) {
     if (!entry?.id) return;
     if (
-      typeof window !== "undefined" &&
-      !window.confirm(
+      !(await confirmDialog(
         `Stop importing "${entry.fileName}"? Rows already imported are kept. You can upload the file again later (no duplicates).`
-      )
+      ))
     ) {
       return;
     }
@@ -614,10 +614,9 @@ export default function CampaignProspectsTab({
     );
     if (
       recentSame &&
-      typeof window !== "undefined" &&
-      !window.confirm(
+      !(await confirmDialog(
         `"${stagedName}" with ${csvRawRows.length} rows was already imported in the last 24 hours. Import it again?`
-      )
+      ))
     ) {
       return;
     }

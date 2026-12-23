@@ -1,5 +1,8 @@
 package com.calllead.crm
 
+import android.widget.ProgressBar
+import android.widget.FrameLayout
+import android.view.View
 import android.Manifest
 import android.app.DownloadManager
 import android.content.ContentValues
@@ -43,6 +46,8 @@ import java.util.concurrent.Executors
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
+    private lateinit var progress: ProgressBar
+    private lateinit var offline: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
     private val exec = Executors.newSingleThreadExecutor()
     private val baseHost: String = Uri.parse(BuildConfig.API_BASE_URL).host ?: ""
@@ -72,9 +77,9 @@ class MainActivity : AppCompatActivity() {
         // Slim bar above the CRM: "Sync Call Logs" button + last-synced time.
         val density = resources.displayMetrics.density
         syncLabel = TextView(this).apply { textSize = 12f; setTextColor(0xFF475569.toInt()) }
+        syncLabel.textSize = 13f
         syncBtn = Button(this).apply {
-            text = "Sync Call Logs"; isAllCaps = false; textSize = 12f
-            minHeight = 0; minimumHeight = 0
+            text = "Sync Call Logs"; isAllCaps = false; textSize = 14f
             setOnClickListener { syncCallLogs(auto = false) }
         }
         val bar = LinearLayout(this).apply {
@@ -83,13 +88,43 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(0xFFF1F5F9.toInt())
             setPadding((12 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
             addView(syncLabel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(syncBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (36 * density).toInt()))
+            addView(syncBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+        }
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            visibility = View.GONE
+        }
+        // Shown over the page when it cannot be loaded (no internet, server unreachable).
+        offline = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setBackgroundColor(Color.WHITE)
+            isClickable = true
+            val pad = (24 * density).toInt()
+            setPadding(pad, pad, pad, pad)
+            visibility = View.GONE
+            addView(TextView(context).apply {
+                text = "Cannot open CallLead.\nCheck your internet connection."
+                textSize = 16f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(0xFF0F172A.toInt())
+                setPadding(0, 0, 0, pad)
+            })
+            addView(Button(context).apply {
+                text = "Retry"; isAllCaps = false; textSize = 16f
+                setOnClickListener { web.reload() }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+        }
+        val page = FrameLayout(this).apply {
+            addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(offline, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
             addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (4 * density).toInt()))
+            addView(page, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         refreshSyncBar()
         setContentView(root)
@@ -125,11 +160,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                offline.visibility = View.GONE
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) offline.visibility = View.VISIBLE
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 handler.postDelayed({ linkDevice() }, 1500)    // the page may have just signed the user in
             }
         }
         web.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                progress.progress = newProgress
+                progress.visibility = if (newProgress < 100) View.VISIBLE else View.GONE
+            }
+
             override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = cb

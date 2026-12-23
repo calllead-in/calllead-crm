@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import CampaignSettingsTab from "@/app/components/campaign/CampaignSettingsTab";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 // Global Settings (Super Admin). This is the SAME screen tenants use inside a
 // campaign (Lead Status, Disposition, Campaign Field, Create Form, WhatsApp /
@@ -83,10 +84,9 @@ export default function GlobalCampaignDefaultsTab({
 
   async function handleReset() {
     if (
-      typeof window !== "undefined" &&
-      !window.confirm(
+      !(await confirmDialog(
         "Replace everything in Global Settings with the industry-standard preset? Existing campaigns are not affected."
-      )
+      ))
     )
       return;
     setBusy(true);

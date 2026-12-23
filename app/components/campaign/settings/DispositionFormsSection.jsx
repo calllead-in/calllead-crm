@@ -9,6 +9,7 @@ import {
   tenantPayloadExtra,
   toKey,
 } from "./settingsHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 function TypeOptions() {
   return (
@@ -272,7 +273,7 @@ export default function DispositionFormsSection({
   async function handleDeleteForm(fm) {
     if (!effectiveCanManage || !fm?.id || !campaign?.id) return;
     const confirmed =
-      typeof window === "undefined" ? true : window.confirm(`Delete form "${fm.name}"?`);
+      await confirmDialog(`Delete form "${fm.name}"?`);
     if (!confirmed) return;
 
     if (session?.access_token) {

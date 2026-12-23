@@ -34,6 +34,12 @@ const TAB_ICONS = {
   Profile: "👤",
 };
 
+const PHONE_ORDER = ["Dialer", "Prospects", "Follow-Ups", "Chat", "Campaigns", "Reports"];
+const phoneRank = (tab) => {
+  const i = PHONE_ORDER.indexOf(tab);
+  return i < 0 ? PHONE_ORDER.length : i;
+};
+
 function initialsOf(profile) {
   const source = (profile?.full_name || profile?.email || "U").trim();
   const parts = source.split(/[\s@._-]+/).filter(Boolean);
@@ -57,6 +63,7 @@ export default function PortalHeader({
   }, []);
   const [signingOut, setSigningOut] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const stripRef = useRef(null);
   // Logo on/off is set by the Super Admin (Account Setup > Company Details). Shown by default until the answer arrives.
   const [logoPlaces, setLogoPlaces] = useState(DEFAULT_LOGO_PLACES);
@@ -94,6 +101,31 @@ export default function PortalHeader({
     } finally {
       setSigningOut(false);
     }
+  }
+
+  // Phones use a bottom bar: up to 5 items, the rest go under "More".
+  const ordered = [...(tabs || [])].sort((a, b) => phoneRank(a) - phoneRank(b));
+  const mainTabs = ordered.length > 5 ? ordered.slice(0, 4) : ordered;
+  const moreTabs = ordered.slice(mainTabs.length);
+
+  function bottomButton(tab) {
+    const isLocked = disabledSet.has(tab);
+    return (
+      <button
+        key={tab}
+        type="button"
+        className="cl-bnav-btn"
+        aria-current={activeTab === tab ? "page" : undefined}
+        aria-disabled={isLocked}
+        onClick={() => {
+          setMoreOpen(false);
+          onSelectTab?.(tab);
+        }}
+      >
+        <span aria-hidden="true">{isLocked ? "🔒" : TAB_ICONS[tab] || "•"}</span>
+        <span>{tab}</span>
+      </button>
+    );
   }
 
   return (
@@ -170,6 +202,23 @@ export default function PortalHeader({
           })}
         </nav>
       </header>
+
+      <nav className="cl-bnav" aria-label="Workspace sections">
+        {moreOpen && moreTabs.length > 0 && <div className="cl-bnav-sheet">{moreTabs.map(bottomButton)}</div>}
+        {mainTabs.map(bottomButton)}
+        {moreTabs.length > 0 && (
+          <button
+            type="button"
+            className="cl-bnav-btn"
+            aria-expanded={moreOpen}
+            aria-current={moreTabs.includes(activeTab) ? "page" : undefined}
+            onClick={() => setMoreOpen((v) => !v)}
+          >
+            <span aria-hidden="true">⋯</span>
+            <span>More</span>
+          </button>
+        )}
+      </nav>
 
       <HelpGuideModal
         open={helpOpen}
