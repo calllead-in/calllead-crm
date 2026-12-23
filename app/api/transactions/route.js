@@ -4,6 +4,7 @@ import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { checkCoupon, couponLabel } from "@/lib/coupons";
 import { computeLicenseQuote, PRICING_SLABS } from "@/lib/pricing";
 import { getCompanyDetailsAsync } from "@/lib/companyDetails.server";
+import { sendPaymentMail } from "@/lib/paymentMail.server";
 import { approverFromProfile, cleanApproverDisplay, personName, roleLabel } from "@/lib/approverLabel";
 
 export const dynamic = "force-dynamic";
@@ -211,6 +212,9 @@ async function findRenewalBase(supabase, tenantId, seatsAdded) {
   }
 }
 
+// Sent with each payment so receipts have the customer's details for every role.
+const BILLING_KEYS = ["legal_name", "billing_contact_name", "billing_email", "billing_phone", "billing_address", "billing_city", "billing_state", "billing_pincode", "gstin", "pan_number"];
+
 async function enrichTransactions(supabase, rows = []) {
   const tenantIds = [...new Set((rows || []).map((r) => r.tenant_id).filter(Boolean))];
   const profileIds = [
@@ -222,11 +226,13 @@ async function enrichTransactions(supabase, rows = []) {
   ];
 
   const tenantMap = new Map();
+  const billingMap = new Map();
   if (tenantIds.length > 0) {
     const { data: tRows } = await supabase.from("tenants").select("*").in("id", tenantIds);
     for (const t of tRows || []) {
       const picked = pickTenantNameFromRow(t);
       if (picked) tenantMap.set(String(t.id), picked);
+      billingMap.set(String(t.id), Object.fromEntries(BILLING_KEYS.filter((k) => t[k]).map((k) => [k, t[k]])));
     }
   }
 
@@ -291,6 +297,7 @@ async function enrichTransactions(supabase, rows = []) {
       tracking_id: trackingId,
       receipt_number: trackingId,
       tenant_name: tenantName,
+      billing: billingMap.get(String(resolvedTenantId)) || {},
       approved_by_display: approvedByDisplay || null,
       approved_by_name: approvedByName || null,
       approved_by_role: approvedByRole || null,
@@ -674,6 +681,7 @@ export async function POST(req) {
     }
 
     const [enrichedTx] = await enrichTransactions(supabase, [createdTx]);
+    await sendPaymentMail(supabase, enrichedTx, false);
     return NextResponse.json({ ok: true, transaction: enrichedTx, quote }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
@@ -909,6 +917,7 @@ export async function PATCH(req) {
 
     claimedTxId = null;
     const [enrichedApproved] = await enrichTransactions(supabase, [approvedTx]);
+    await sendPaymentMail(supabase, enrichedApproved, true);
     return NextResponse.json({ ok: true, transaction: enrichedApproved, license_update: grant });
   } catch (err) {
     if (claimedTxId) {

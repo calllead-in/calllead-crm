@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getAnonSupabase } from "@/lib/signupHelpers";
 import { rateLimit, clientIp } from "@/lib/rateLimit";
-import { MAX_FAILED, BAN_FOREVER, LOCKED_MSG, INACTIVE_MSG, accessBlock, touchUser } from "@/lib/accountSecurity.server";
+import { MAX_FAILED, BAN_FOREVER, LOCKED_MSG, MUST_CHANGE_MSG, accessBlock, blockedMessage, touchUser } from "@/lib/accountSecurity.server";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export async function POST(req) {
       .ilike("email", email.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
     if (profile) {
       const { data: sec } = await admin.from("user_security").select("locked_at").eq("user_id", profile.id).maybeSingle();
-      if (sec?.locked_at) return fail(LOCKED_MSG, 423);
+      if (sec?.locked_at) return fail(await blockedMessage(admin, profile, LOCKED_MSG), 423);
     }
 
     const anon = getAnonSupabase();
@@ -35,14 +35,14 @@ export async function POST(req) {
       if (count >= MAX_FAILED) {
         await admin.from("user_security").update({ locked_at: new Date().toISOString() }).eq("user_id", profile.id);
         await admin.auth.admin.updateUserById(profile.id, { ban_duration: BAN_FOREVER });
-        return fail(LOCKED_MSG, 423);
+        return fail(await blockedMessage(admin, profile, LOCKED_MSG), 423);
       }
       return fail(error.message);
     }
 
     if (profile) {
       const block = await accessBlock(admin, profile);
-      if (block === INACTIVE_MSG) return fail(block, 403);
+      if (block && block !== MUST_CHANGE_MSG) return fail(block, 403);
       await touchUser(admin, profile.id, { failed_attempts: 0 });
     }
     return NextResponse.json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });

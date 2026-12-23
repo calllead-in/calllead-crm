@@ -163,6 +163,7 @@ export default function ReportsSection({
   session = null,
   campaignStatuses = [],
   onLeadPatched,
+  chatTenantId = "",
 }) {
   const todayIstYmd = getTodayIstYmd();
 
@@ -2409,7 +2410,7 @@ export default function ReportsSection({
           statusEditError={statusEditError}
         />
       )}
-      <ChatReport />
+      <ChatReport key={chatTenantId} tenantId={chatTenantId} />
     </section>
   );
 }

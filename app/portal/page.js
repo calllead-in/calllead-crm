@@ -22,7 +22,7 @@ import {
   buildIngestCurlSample,
 } from "@/lib/leadSampleHelpers";
 import PortalHeader from "@/app/components/PortalHeader";
-import { fetchChatAccess } from "@/lib/chatClient";
+import { chatApi, fetchChatAccess } from "@/lib/chatClient";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
 import AppUpdateBanner from "@/app/components/AppUpdateBanner";
 import { isChunkLoadError, reloadOnceForChunkError, installChunkErrorListener } from "@/lib/chunkReload";
@@ -45,7 +45,6 @@ const ProspectBrowseSection = dynamic(() => import("@/app/components/prospects/P
 const FollowUpsSection = dynamic(() => import("@/app/components/FollowUpsSection"), { loading: sectionLoading });
 const ReportsSection = dynamic(() => import("@/app/components/ReportsSection"), { loading: sectionLoading });
 import AccountGate from "@/app/components/AccountGate";
-import UserAccessPanel from "@/app/components/UserAccessPanel";
 const ChatInbox = dynamic(() => import("@/app/components/ChatInbox"), { loading: sectionLoading });
 const ProfileSection = dynamic(() => import("@/app/components/ProfileSection"), { loading: sectionLoading });
 
@@ -803,18 +802,29 @@ export default function HomePage() {
   // "Chat" tab: only for people who may take website chats (chat on, allowed role, member of the chat campaign).
   const [chatAccess, setChatAccess] = useState({ agent: false, supervisor: false });
   const chatTabOn = chatAccess.agent || chatAccess.supervisor;
+  // Super Admin only views the chats of the tenant picked in the top bar.
+  const isChatViewer = profile?.role === "super_admin";
+  const chatTenantId = isChatViewer ? selectedTenantScope : "";
   useEffect(() => {
     if (!profile?.id) return undefined;
     let alive = true;
     const supervisorRole = ["tenant_admin", "admin", "manager", "supervisor", "team_leader", "team_lead"].includes(String(profile?.role || "").toLowerCase());
-    const check = () =>
-      fetchChatAccess()
-        .then((a) => alive && setChatAccess({ agent: a.eligible, supervisor: a.enabled && supervisorRole }))
+    if (isChatViewer) setChatAccess({ agent: false, supervisor: false });
+    const check = () => {
+      if (!isChatViewer) {
+        return fetchChatAccess()
+          .then((a) => alive && setChatAccess({ agent: a.eligible, supervisor: a.enabled && supervisorRole }))
+          .catch(() => {});
+      }
+      if (!chatTenantId) return null;
+      return chatApi(`/api/chat/settings?tenant_id=${encodeURIComponent(chatTenantId)}`)
+        .then((r) => alive && setChatAccess({ agent: false, supervisor: Boolean(r?.ok && r.data?.settings?.enabled) }))
         .catch(() => {});
+    };
     check();
     const t = setInterval(check, 120000);
     return () => { alive = false; clearInterval(t); };
-  }, [profile?.id]);
+  }, [profile?.id, isChatViewer, chatTenantId]);
   const headerTabs = useMemo(() => {
     if (!chatTabOn || hasZeroLicenseForTenantAdmin || baseAllowedTabs.includes("Chat")) return baseAllowedTabs;
     const out = [...baseAllowedTabs];
@@ -2687,20 +2697,16 @@ export default function HomePage() {
               setReportsWallboardMode((prev) => !prev)
             }
             inactivityTimeoutMinutes={effectiveInactivityMinutes}
+            chatTenantId={chatTenantId}
           />
         </SectionErrorBoundary>
       )}
 
       {effectiveActiveTab === "Chat" && chatTabOn && (
         <SectionErrorBoundary>
-          <ChatInbox profile={profile} agent={chatAccess.agent} supervisor={chatAccess.supervisor} />
+          <ChatInbox key={chatTenantId} tenantId={chatTenantId} profile={profile} agent={chatAccess.agent} supervisor={chatAccess.supervisor} />
         </SectionErrorBoundary>
       )}
-
-      {["Profile", "Account Setup"].includes(effectiveActiveTab) &&
-        ["super_admin", "provisioning", "noc", "knock", "tenant_admin"].includes(profile.role) && (
-          <UserAccessPanel session={session} />
-        )}
 
       {effectiveActiveTab === "Profile" && (
         <SectionErrorBoundary>

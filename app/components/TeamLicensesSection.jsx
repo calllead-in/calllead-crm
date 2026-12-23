@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { buildHierarchyOptions, normalizeTelephonyType } from "@/lib/hierarchy";
+import { useUserStatus, UserStatusSelect, InactiveDaysSetting } from "@/app/components/account-setup/UserStatus";
 
 const STATUS_BADGE = {
   active: { bg: "#dcfce7", fg: "#166534", label: "Active" },
@@ -38,6 +39,11 @@ export default function TeamLicensesSection({
   onNotify,
 }) {
   const isSuperAdmin = profile?.role === "super_admin";
+  const isPlatformAccess = ["super_admin", "noc", "knock", "provisioning"].includes(profile?.role);
+  const statusTenantId = isPlatformAccess ? selectedTenantScope : profile?.role === "tenant_admin" ? profile.tenant_id : "";
+  const access = useUserStatus(session, statusTenantId, onNotify);
+  const { reload: reloadStatuses } = access;
+  useEffect(() => { reloadStatuses(); }, [teamUsers.length, reloadStatuses]); // new users need a status
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showLicenseHistory, setShowLicenseHistory] = useState(false);
@@ -358,6 +364,7 @@ export default function TeamLicensesSection({
       setNewPasswordByUser((prev) => ({ ...prev, [u.id]: "" }));
       setUnlockedPwUserIds((prev) => ({ ...prev, [u.id]: false }));
       onNotify?.(`Password reset for ${u.full_name || u.email}.`);
+      await access.reload();
     } finally {
       setResettingUserId(null);
     }
@@ -599,6 +606,7 @@ export default function TeamLicensesSection({
       )}
 
       <div className="s8-card-17">
+        {statusTenantId && <InactiveDaysSetting access={access} />}
         <div className="s8-bar-4">
           <div className="s8-row-8">
             <button
@@ -760,12 +768,16 @@ export default function TeamLicensesSection({
                         )}
                       </td>
                       <td className="s8-cell-7">
-                        <span
-                          className="s8-text-13"
-                          style={{ "--s8-background": badge.bg, "--s8-color": badge.fg }}
-                        >
-                          {badge.label}
-                        </span>
+                        {active && statusTenantId && String(u.id) !== String(profile?.id) ? (
+                          <UserStatusSelect userId={u.id} access={access} />
+                        ) : (
+                          <span
+                            className="s8-text-13"
+                            style={{ "--s8-background": badge.bg, "--s8-color": badge.fg }}
+                          >
+                            {badge.label}
+                          </span>
+                        )}
                       </td>
                       <td className="s8-cell-7">
                         <div className="s8-div-4">

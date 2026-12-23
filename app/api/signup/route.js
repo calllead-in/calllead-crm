@@ -12,6 +12,7 @@ import {
   provisionVerifiedTenantAdmin,
 } from "@/lib/signupHelpers";
 import { rateLimit, clientIp } from "@/lib/rateLimit";
+import { configuredAppUrl } from "@/lib/appUrl";
 import { POLICY_VERSION } from "@/lib/accountSecurity.server";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,9 @@ async function gmailAliasExists(supabase, email) {
   }
   return false;
 }
+
+// Supabase's own mailer failed (SMTP setting): send the link through Brevo instead.
+const isMailerError = (message) => /error sending (confirmation|magic link)/i.test(String(message || ""));
 
 const TOO_MANY = { error: "Too many attempts. Please try again in a few minutes." };
 
@@ -225,8 +229,16 @@ export async function POST(req) {
         );
       }
 
-      const origin = new URL(req.url).origin;
-      const loginUrl = sameOriginUrl(body.login_url, origin) || `${origin}/portal`;
+      // Never taken from the browser: the welcome email must always show the public address.
+      const loginUrl = configuredAppUrl() || "https://www.calllead.in";
+
+      // The number is held in auth metadata. A repeat signup for an unconfirmed email does not
+      // overwrite it, so the copy kept by the signup page fills the gap.
+      const pendingPhone = String(body.phone || "").trim();
+      const meta = authUser.user_metadata || {};
+      if (!meta.phone && /^[6-9]\d{9}$/.test(pendingPhone)) {
+        authUser.user_metadata = { ...meta, phone: pendingPhone };
+      }
 
       const provisioned = await provisionVerifiedTenantAdmin(
         supabase,
@@ -348,11 +360,19 @@ export async function POST(req) {
             data: userMeta,
           },
         });
-        if (resendErr) {
+        if (resendErr && !isMailerError(resendErr.message)) {
           return NextResponse.json({ error: safeMsg(resendErr) }, { status: 400 });
         }
-        verificationMailRes = { sent: true, provider: "supabase-auth-resend" };
-      } else if (isKeyError(signUpErr.message)) {
+        if (resendErr) {
+          const fallback = await createUnconfirmedAuthUserAndSendLink(supabase, {
+            email: adminEmail, password: adminPassword, companyName, adminName, emailRedirectTo, userMeta,
+          });
+          usedAdminFallback = true;
+          verificationMailRes = fallback.mailRes;
+        } else {
+          verificationMailRes = { sent: true, provider: "supabase-auth-resend" };
+        }
+      } else if (isKeyError(signUpErr.message) || isMailerError(signUpErr.message)) {
         const fallback = await createUnconfirmedAuthUserAndSendLink(supabase, {
           email: adminEmail,
           password: adminPassword,

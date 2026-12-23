@@ -76,7 +76,6 @@ export default function TransactionSection({
   onReloadWorkspace,
   onNotify,
 }) {
-  const showAddress = tenants.some((t) => fullAddress(t));
   const [usersCount, setUsersCount] = useState("1");
   const [durationMonths, setDurationMonths] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
@@ -1018,7 +1017,6 @@ export default function TransactionSection({
                   </th>
                 )}
                 <th className="s8-cell-7">Tenant</th>
-                {showAddress && <th className="s8-cell-7">Billing Address</th>}
                 <th className="s8-cell-7">Transaction Date</th>
                 <th className="s8-cell-7">Tracking / Receipt ID</th>
                 <th className="s8-cell-7">Users / Duration</th>
@@ -1065,9 +1063,6 @@ export default function TransactionSection({
                       <td className="s8-cell-10">
                         {getTenantLabel(tx, tenants)}
                       </td>
-                      {showAddress && (
-                        <td className="s8-cell-7">{fullAddress(tenants.find((t) => String(t.id) === String(tx.tenant_id)))}</td>
-                      )}
                       <td className="s8-cell-11">{fmtTxDate(getTxDate(tx))}</td>
                       <td className="s8-cell-9">
                         {trackingId}
@@ -1348,6 +1343,16 @@ export default function TransactionSection({
             <div>
               <strong>Tenant:</strong> {getTenantLabel(activeInvoiceTx, tenants)}
             </div>
+            {[
+              ["Contact person", activeInvoiceTx.billing?.billing_contact_name],
+              ["Email", activeInvoiceTx.billing?.billing_email],
+              ["Mobile", activeInvoiceTx.billing?.billing_phone],
+              ["Billing address", fullAddress(activeInvoiceTx.billing)],
+            ].filter(([, v]) => v).map(([k, v]) => (
+              <div key={k}>
+                <strong>{k}:</strong> {v}
+              </div>
+            ))}
             <div>
               <strong>Tracking / Receipt ID:</strong> <code>{getTrackingId(activeInvoiceTx)}</code>
             </div>

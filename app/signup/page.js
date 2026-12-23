@@ -59,8 +59,6 @@ export default function SignupPage() {
     }
     setCheckingVerify(true);
     try {
-      const loginUrl =
-        typeof window !== "undefined" ? `${window.location.origin}/portal` : "/portal";
       const res = await safeJsonFetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -70,7 +68,7 @@ export default function SignupPage() {
           company_name: signupData.company_name,
           admin_name: signupData.admin_name,
           admin_password: signupData.admin_password,
-          login_url: loginUrl,
+          phone: signupData.phone,
         }),
       });
       setCaptchaRound((n) => n + 1);
@@ -93,7 +91,7 @@ export default function SignupPage() {
         company_name: signupData.company_name,
         admin_name: signupData.admin_name,
         username: res.data.username || signupData.admin_email,
-        login_url: res.data.login_url || loginUrl,
+        login_url: res.data.login_url,
         credentials_email_sent: Boolean(res.data.credentials_email_sent),
         email_reason: res.data?.email_status?.reason || "",
         message:
@@ -211,6 +209,7 @@ export default function SignupPage() {
         admin_name: cleanName,
         admin_email: cleanEmail,
         admin_password: "",
+        phone,
       };
       setPendingSignup(nextPending);
       setResendCooldown(DEFAULT_RESEND_COOLDOWN_SEC);

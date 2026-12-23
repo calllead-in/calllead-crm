@@ -47,6 +47,7 @@ export default async function Privacy() {
             <li>We process your account data with your consent, to provide the service, secure your account and bill you.</li>
             <li>Data we also collect: mobile number, billing and KYC details (PAN, GSTIN, address, documents), and sign-in records.</li>
             <li>You may ask to see, correct or erase your data, nominate another person, or withdraw consent. Withdrawal may stop the service.</li>
+            <li>When you accept this policy on our website we record the time, policy version, page, IP address, browser type, a random browser ID and, if you are signed in, your account.</li>
             <li>Billing records are kept as long as the law requires.</li>
             <li>We use service providers for hosting, database, email and bot protection.</li>
           </ul>

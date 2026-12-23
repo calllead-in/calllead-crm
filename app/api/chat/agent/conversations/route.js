@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { agentWho, isChatSupervisor, chatScopeAgentIds } from "@/lib/chatAgent.server";
+import { chatViewer, isChatSupervisor, chatScopeAgentIds } from "@/lib/chatAgent.server";
 import { chatTimeoutSeconds, isOverdue } from "@/lib/chatSweep.server";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +11,10 @@ const ts = (v) => (v ? new Date(v).getTime() || 0 : 0);
 // Default: the agent's own chats. ?scope=all (supervisors only): every chat of the company.
 // Open chats plus those ended in the last 24 hours, and the company's quick-reply answers.
 export async function GET(req) {
-  const w = await agentWho(req);
+  const w = await chatViewer(req);
   if (w.error) return w.error;
   const { supabase, profile } = w;
-  const scopeAll = new URL(req.url).searchParams.get("scope") === "all";
+  const scopeAll = w.viewOnly || new URL(req.url).searchParams.get("scope") === "all";
   if (scopeAll && !isChatSupervisor(profile)) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
 
   const scopeIds = scopeAll ? await chatScopeAgentIds(supabase, profile) : null;

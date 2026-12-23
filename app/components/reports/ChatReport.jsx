@@ -12,7 +12,7 @@ const fmtSec = (s) => {
 };
 
 // Website chat report (supervisors and admins). Shows nothing for people who may not see it.
-export default function ChatReport() {
+export default function ChatReport({ tenantId = "" }) {
   const [from, setFrom] = useState(() => istDay(Date.now() - 6 * 86400000));
   const [to, setTo] = useState(() => istDay(Date.now()));
   const [data, setData] = useState(null);
@@ -23,13 +23,13 @@ export default function ChatReport() {
   const load = useCallback(async () => {
     setBusy(true);
     setErr("");
-    const r = await chatApi(`/api/chat/reports?from=${from}&to=${to}`).catch(() => null);
+    const r = await chatApi(`/api/chat/reports?from=${from}&to=${to}${tenantId ? `&tenant_id=${tenantId}` : ""}`).catch(() => null);
     setBusy(false);
     if (!r) return;
     if (r.status === 403 || r.status === 401) { setDenied(true); return; }
     if (r.ok) setData(r.data);
     else setErr(r.data?.error || "Could not load the chat report.");
-  }, [from, to]);
+  }, [from, to, tenantId]);
 
   useEffect(() => { load(); }, [load]);
 

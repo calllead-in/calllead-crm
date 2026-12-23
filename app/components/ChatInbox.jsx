@@ -20,7 +20,7 @@ function fmtTime(v) {
 }
 
 // Agent chat inbox: my chats on the left, the open chat on the right (one at a time on a phone).
-export default function ChatInbox({ profile, supervisor = false, agent = true }) {
+export default function ChatInbox({ profile, supervisor = false, agent = true, tenantId = "" }) {
   const [convos, setConvos] = useState([]);
   const [faqs, setFaqs] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -66,7 +66,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     if (listBusy.current) return; // one request at a time, so slow replies never pile up
     listBusy.current = true;
     let r = null;
-    try { r = await chatApi(`/api/chat/agent/conversations${scope === "all" ? "?scope=all" : ""}`); } catch { r = null; }
+    try { r = await chatApi(`/api/chat/agent/conversations?scope=${scope}${tenantId ? `&tenant_id=${tenantId}` : ""}`); } catch { r = null; }
     listBusy.current = false;
     if (r?.ok) {
       setConvos(r.data.conversations || []);
@@ -79,7 +79,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
       // Do not fail silently: the list would look frozen.
       setListErr(r ? `Could not refresh the chat list${r.data?.error ? `: ${r.data.error}` : ""} (status ${r.status}).` : "Could not refresh the chat list (not signed in or no network).");
     }
-  }, [scope]);
+  }, [scope, tenantId]);
 
   // Show a chat as ended straight away (the server has ended it), without waiting for the next refresh.
   function markEnded(id, to = "closed") {
@@ -134,7 +134,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
   const loadMessages = useCallback(async () => {
     const id = selectedRef.current;
     if (!id) return;
-    const qs = `id=${encodeURIComponent(id)}${afterRef.current ? `&after=${encodeURIComponent(afterRef.current)}` : ""}`;
+    const qs = `id=${encodeURIComponent(id)}${tenantId ? `&tenant_id=${tenantId}` : ""}${afterRef.current ? `&after=${encodeURIComponent(afterRef.current)}` : ""}`;
     if (msgBusy.current) return;
     msgBusy.current = true;
     let r = null;
@@ -143,7 +143,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true })
     if (!r || id !== selectedRef.current) return;
     if (r.ok) { mergeMessages(r.data.messages || []); setErr((e) => (e.startsWith("Could not load") ? "" : e)); }
     else setErr(`${r.data?.error || "Could not load messages."}${r.data?.detail ? ` (${r.data.detail})` : ""}`);
-  }, [mergeMessages]);
+  }, [mergeMessages, tenantId]);
 
   loadMessagesRef.current = loadMessages;
 

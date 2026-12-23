@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { agentWho, isChatSupervisor, chatScopeAgentIds } from "@/lib/chatAgent.server";
+import { chatViewer, isChatSupervisor, chatScopeAgentIds } from "@/lib/chatAgent.server";
 import { fetchChatMessages } from "@/lib/chatMessages.server";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ function range(url) {
 
 // Chat report for supervisors: totals, per-agent and per-day numbers for a date range (India time).
 export async function GET(req) {
-  const w = await agentWho(req);
+  const w = await chatViewer(req);
   if (w.error) return w.error;
   const { supabase, profile } = w;
   if (!isChatSupervisor(profile)) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
