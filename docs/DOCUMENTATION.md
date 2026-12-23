@@ -1180,7 +1180,7 @@ within 3 working days and will tell you when a fix is released.
 - Secrets (Supabase secret key, Brevo, Firebase, cron and webhook secrets) live only in server environment
   variables. Only the Supabase publishable key reaches the browser.
 - Row Level Security is enabled on every database table; browser access is limited to the tables that have policies.
-- Security headers and a Content-Security-Policy are set in `next.config.js`; `middleware.js` enforces HTTPS,
+- Security headers and a Content-Security-Policy are set in `next.config.js`; `proxy.js` enforces HTTPS,
   blocks cross-site API calls and oversized requests.
 - Rate limits (`lib/rateLimit.js`) protect signup, coupon checks, uploads and the public chat.
 - Database error details are logged on the server and never returned to the browser (`lib/apiError.js`).

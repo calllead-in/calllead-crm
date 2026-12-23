@@ -5,7 +5,7 @@ const isProd = process.env.NODE_ENV === "production";
 // Optional: ANALYZE=true npm run build   (dev dependency; skipped if not installed)
 let withBundleAnalyzer = (config) => config;
 try {
-  withBundleAnalyzer = require("@next/bundle-analyzer")({ enabled: process.env.ANALYZE === "true" });
+  withBundleAnalyzer = (await import("@next/bundle-analyzer")).default({ enabled: process.env.ANALYZE === "true" });
 } catch {
   /* not installed (e.g. production install without dev dependencies) */
 }
@@ -119,4 +119,4 @@ const nextConfig = {
   },
 };
 
-module.exports = withBundleAnalyzer(nextConfig);
+export default withBundleAnalyzer(nextConfig);
