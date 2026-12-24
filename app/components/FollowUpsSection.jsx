@@ -4,6 +4,7 @@ import { isClosedStatusLike } from "@/lib/dispositionConfig";
 import { useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { confirmDialog } from "@/lib/confirmDialog";
+import CallingPage from "@/app/components/calling/CallingPage";
 import { canRoleMakeCalls, isTenantAdminRole } from "@/lib/hierarchy";
 
 function maskPhone(phone) {
@@ -77,6 +78,7 @@ export default function FollowUpsSection({
   const [savingId, setSavingId] = useState(null);
 
   const [editingLeadId, setEditingLeadId] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [editName, setEditName] = useState("");
   const [editDisposition, setEditDisposition] = useState("");
   const [editFollowUpAt, setEditFollowUpAt] = useState("");
@@ -568,239 +570,102 @@ export default function FollowUpsSection({
       });
     }
 
-    detail = (
-      <section key={`call:${activeCallLead.id}`} className="fux-stack-16">
-        <div
-          className="fux-bar-2"
-        >
-          <div className="fux-row-10">
-            <button
-              type="button"
-              onClick={closeSinglePageCallView}
-              className="fux-btn-white"
-            >
-              ← Back to Follow-Ups
-            </button>
-            <div>
-              <h3 className="fux-title-2">
-                Call Workspace — {activeCallLead.name || "Unnamed Prospect"}
-              </h3>
-              <div className="fux-sub-2">
-                Campaign: <strong>{projectNameById[activeCallLead.project_id] || "—"}</strong> ·
-                Scheduled Follow-Up:{" "}
-                <strong>{new Date(activeCallLead.follow_up_at).toLocaleString()}</strong>
-              </div>
-            </div>
-          </div>
+    const phoneText = hidePhone ? maskPhone(activeCallLead.phone) : activeCallLead.phone;
+    const saving = savingId === activeCallLead.id;
 
-          <div className="fux-row">
-            <button
-              type="button"
-              onClick={() => setHideComments((prev) => !prev)}
-              className={`fux-btn-toggle${hideComments ? " is-on" : ""}`}
-            >
+    detail = (
+      <CallingPage
+        key={`call:${activeCallLead.id}`}
+        leadId={activeCallLead.id}
+        busy={saving}
+        barInfo={
+          <>
+            Follow-up call · <strong>{activeCallLead.name || "Unnamed Prospect"}</strong>
+            <button type="button" onClick={() => setHideComments((prev) => !prev)} className="cw-btn-soft">
               {hideComments ? "Show Comment" : "Hide Comment"}
             </button>
-
-            <button
-              type="button"
-              onClick={() => toggleHideLead(activeCallLead.id)}
-              className={`fux-btn-toggle is-blue${isLeadHidden ? " is-on" : ""}`}
-            >
+            <button type="button" onClick={() => toggleHideLead(activeCallLead.id)} className="cw-btn-soft">
               {isLeadHidden ? "Unhide Prospect" : "Hide Prospect"}
             </button>
-          </div>
-        </div>
-
-        <div
-          className="fux-cols"
-        >
-          <div
-            className="fux-card"
-          >
-            <strong className="fux-strong">Prospect &amp; Call Summary</strong>
-
-            <div className="fux-info">
-              <div>
-                <span className="fux-muted">Phone: </span>
-                <strong className="fux-strong">
-                  {hidePhone ? maskPhone(activeCallLead.phone) : activeCallLead.phone || "—"}
-                </strong>
-              </div>
-              {activeCallLead.email && (
-                <div>
-                  <span className="fux-muted">Email: </span>
-                  <span>{activeCallLead.email}</span>
-                </div>
-              )}
-              <div>
-                <span className="fux-muted">Assigned Agent: </span>
-                <span>
-                  {assignee ? assignee.full_name || assignee.email || assignee.user_id : "Unassigned"}
-                </span>
-              </div>
-              <div>
-                <span className="fux-muted">Current Disposition: </span>
-                <strong>{activeCallLead.disposition || "No Disposition"}</strong>
-              </div>
-            </div>
-
-            {!hideComments ? (
-              <div
-                className="fux-note"
-              >
-                <div className="fux-note-head">
-                  Previous Discussion / Notes
-                </div>
-                {activeCallLead.notes ? (
-                  <div className="fux-prewrap">{activeCallLead.notes}</div>
-                ) : (
-                  <span className="fux-faint">No previous notes recorded.</span>
-                )}
-              </div>
-            ) : (
-              <div
-                className="fux-hint"
-              >
-                Comment / notes hidden by agent preference.
-              </div>
-            )}
-          </div>
-
-          <div
-            className="fux-card-2"
-          >
-            <strong className="fux-strong">
-              Capture Call Outcome &amp; Relevant Discussion
-            </strong>
-
-            <div className="fux-grid-2">
-              <label className="fux-field-2">
-                <span>Disposition</span>
-                <select
-                  value={callDisposition}
-                  onChange={(e) => {
-                    setCallDisposition(e.target.value);
-                    setCallSubDisposition("");
-                  }}
-                  className="fux-control-2"
-                >
-                  <option value="">Select disposition...</option>
-                  {campaignDispositions.map((d) => (
-                    <option key={d.id || d.name} value={d.name}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {secondaryOpts.length > 0 && (
-                <label className="fux-field-2">
-                  <span>Sub-Disposition</span>
-                  <select
-                    value={callSubDisposition}
-                    onChange={(e) => setCallSubDisposition(e.target.value)}
-                    className="fux-control-2"
-                  >
-                    <option value="">Select option...</option>
-                    {secondaryOpts.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
-              <label className="fux-field-2">
-                <span>Next Follow-Up (Optional)</span>
-                <input
-                  type="datetime-local"
-                  value={nextFollowUpAt}
-                  onChange={(e) => setNextFollowUpAt(e.target.value)}
-                  className="fux-control-5"
-                />
-              </label>
-            </div>
-
-            {dynamicFields.length > 0 && (
-              <div
-                className="fux-grid-box"
-              >
-                {dynamicFields.map((ff) => {
-                  const fieldKey = ff.key || ff.label;
-                  const val = formResponses[fieldKey] ?? "";
-                  const opts = Array.isArray(ff.options) ? ff.options : [];
-                  return (
-                    <label
-                      key={fieldKey}
-                      className="fux-field-2"
-                    >
-                      <span>{ff.label || fieldKey}</span>
-                      {ff.field_type === "select" && opts.length > 0 ? (
-                        <select
-                          value={val}
-                          onChange={(e) =>
-                            setFormResponses((prev) => ({ ...prev, [fieldKey]: e.target.value }))
-                          }
-                          className="fux-control-6"
-                        >
-                          <option value="">Select...</option>
-                          {opts.map((o) => (
-                            <option key={o} value={o}>
-                              {o}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          type={ff.field_type === "number" ? "number" : ff.field_type === "date" ? "date" : "text"}
-                          value={val}
-                          onChange={(e) =>
-                            setFormResponses((prev) => ({ ...prev, [fieldKey]: e.target.value }))
-                          }
-                          className="fux-control-6"
-                        />
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-
-            <label className="fux-field-2">
-              <span>Discussion / Call Notes</span>
-              <textarea
-                rows={4}
-                placeholder="Write relevant call discussion, objection, commitment, or next steps..."
-                value={callNotes}
-                onChange={(e) => setCallNotes(e.target.value)}
-                className="fux-textarea"
-              />
-            </label>
-
-            <div className="fux-row-end-2">
-              <button
-                type="button"
-                disabled={savingId === activeCallLead.id}
-                onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: false })}
-                className="fux-btn-save-2"
-              >
-                {savingId === activeCallLead.id ? "Saving..." : "Save Call & Discussion"}
+          </>
+        }
+        backLabel="← Back to Follow-Ups"
+        onBack={closeSinglePageCallView}
+        title={activeCallLead.name || "Unnamed Prospect"}
+        nameValue={activeCallLead.name || ""}
+        followUpLabel={activeCallLead.follow_up_at ? new Date(activeCallLead.follow_up_at).toLocaleString() : ""}
+        detailsOpen={detailsOpen}
+        onToggleDetails={() => setDetailsOpen((v) => !v)}
+        detailRows={[
+          ["Campaign", projectNameById[activeCallLead.project_id] || "—"],
+          ["Email", activeCallLead.email || "—"],
+          ["Assigned Agent", assignee ? assignee.full_name || assignee.email || assignee.user_id : "Unassigned"],
+          ["Current Disposition", activeCallLead.disposition || "No Disposition"],
+        ]}
+        mask={maskPhone}
+        hidePhone={hidePhone}
+        primaryPhone={activeCallLead.phone}
+        renderContact={() => (
+          <>
+            <strong>{phoneText}</strong>
+            {onDialLead && (
+              <button type="button" onClick={() => onDialLead(activeCallLead)} className="cw-btn-blue">
+                Call again
               </button>
-
-              <button
-                type="button"
-                disabled={savingId === activeCallLead.id}
-                onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: true })}
-                className="fux-btn-cancel-2"
-              >
-                Save &amp; Mark Completed
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
+            )}
+          </>
+        )}
+        callNote={
+          !hideComments && activeCallLead.notes ? (
+            <div className="fux-prewrap">Previous notes: {activeCallLead.notes}</div>
+          ) : null
+        }
+        radioName="follow_up_disposition"
+        dispositions={campaignDispositions}
+        disposition={callDisposition}
+        onDisposition={(name) => {
+          setCallDisposition(name);
+          setCallSubDisposition("");
+        }}
+        secondaryOptions={secondaryOpts}
+        secondary={callSubDisposition}
+        onSecondary={setCallSubDisposition}
+        forms={
+          dynamicFields.length
+            ? [{
+                id: "follow-up-fields",
+                name: "Details",
+                fields: dynamicFields.map((ff) => ({
+                  ...ff,
+                  key: ff.key || ff.label,
+                  field_type: ff.field_type === "select" && !ff.options?.length ? "text" : ff.field_type,
+                })),
+              }]
+            : []
+        }
+        formValues={formResponses}
+        onFormValue={(key, value) => setFormResponses((prev) => ({ ...prev, [key]: value }))}
+        showFollowUp
+        followUpRequired={false}
+        followUp={nextFollowUpAt}
+        minFollowUp={toLocalDateTimeInputValue(new Date())}
+        onFollowUp={setNextFollowUpAt}
+        onQuickFollowUp={(hours) => setNextFollowUpAt(toLocalDateTimeInputValue(Date.now() + hours * 3600000))}
+        remark={callNotes}
+        onRemark={setCallNotes}
+        remarkRows={4}
+        history={null}
+        actions={
+          <>
+            <button type="button" disabled={saving} onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: false })} className="cw-btn-save">
+              {saving ? "Saving..." : "Save Call & Discussion"}
+            </button>
+            <button type="button" disabled={saving} onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: true })} className="cw-btn-cancel">
+              Save &amp; Mark Completed
+            </button>
+          </>
+        }
+      />
     );
   }
 

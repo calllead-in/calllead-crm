@@ -85,6 +85,7 @@ export default function CallingPage({
   showFollowUp, followUp, minFollowUp, onFollowUp, onQuickFollowUp, remark, onRemark,
   // history and bottom bar
   history = [], expandedIds = {}, onToggleHistory, error, actions,
+  followUpRequired = true, remarkRows,
 }) {
   const isPhone = (key, label) => key === "phone" || String(label || "").toLowerCase().includes("phone");
 
@@ -139,7 +140,7 @@ export default function CallingPage({
                 ) : (
                   <div className="cw-inline-10">
                     <span>{nameValue || "—"}</span>
-                    <button type="button" onClick={() => onEditName(true)} className="cw-btn-mini">edit</button>
+                    {onEditName && <button type="button" onClick={() => onEditName(true)} className="cw-btn-mini">edit</button>}
                   </div>
                 )}
               </div>
@@ -158,7 +159,7 @@ export default function CallingPage({
               </div>
 
               <div className="cw-section">
-                <div className="cw-sub">Custom Fields</div>
+                {onFieldChange && <div className="cw-sub">Custom Fields</div>}
                 {fields.map((cf, i) => {
                   const key = cf.field_key || cf.key || `custom_${i}`;
                   const locked = hidePhone && isPhone(key, cf.label);
@@ -190,7 +191,7 @@ export default function CallingPage({
                     </div>
                   );
                 })}
-                {fields.length === 0 && <div className="cw-muted">No custom fields configured for this campaign.</div>}
+                {onFieldChange && fields.length === 0 && <div className="cw-muted">No custom fields configured for this campaign.</div>}
 
                 {Object.keys(savedForm).length > 0 && (
                   <details className="cw-section-dashed">
@@ -211,9 +212,11 @@ export default function CallingPage({
         <div className="cw-stack-8">
           <div className="cw-bar-plain">
             <strong className="cw-title">Call</strong>
+            {onToggleAddNumber && (
             <button type="button" aria-expanded={addingNumber} onClick={onToggleAddNumber} className="cw-btn-soft-dark">
               {addingNumber ? "Close Secondary Number" : "+ Add Another Number"}
             </button>
+            )}
           </div>
 
           <div className="cw-call-row">
@@ -324,7 +327,7 @@ export default function CallingPage({
           {showFollowUp && (
             <div className={`cw-callback${error ? " is-invalid" : ""}`}>
               <label className="cw-label-2">
-                Future Follow-Up Date &amp; Time * (Current or Future Only)
+                {followUpRequired ? "Future Follow-Up Date & Time * (Current or Future Only)" : "Next follow-up date & time (optional)"}
                 <input type="datetime-local" min={minFollowUp} value={followUp} onChange={(e) => onFollowUp(e.target.value)} className="cw-control-2" />
               </label>
               <div className="cw-chips">
@@ -336,12 +339,16 @@ export default function CallingPage({
           )}
           <label className="cw-label-2">
             Remark
-            <input type="text" placeholder="Enter call remark..." value={remark} onChange={(e) => onRemark(e.target.value)} className="cw-control-3" />
+            {remarkRows ? (
+              <textarea rows={remarkRows} placeholder="Enter call remark..." value={remark} onChange={(e) => onRemark(e.target.value)} className="cw-control-3" />
+            ) : (
+              <input type="text" placeholder="Enter call remark..." value={remark} onChange={(e) => onRemark(e.target.value)} className="cw-control-3" />
+            )}
           </label>
         </div>
 
         {/* keyed by lead so it closes again when the next lead opens */}
-        <History key={leadId} items={history} expandedIds={expandedIds} onToggle={onToggleHistory} />
+        {history && <History key={leadId} items={history} expandedIds={expandedIds} onToggle={onToggleHistory} />}
         <LeadChatHistory leadId={leadId} />
 
         {error && <div role="alert" className="cw-error">{error}</div>}
