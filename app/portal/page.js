@@ -1934,15 +1934,23 @@ export default function HomePage() {
       .then((res) => {
         if (!res.ok) return;
         const tenantName = res.data?.profile?.tenant_name || "";
+        const tenantLogo = res.data?.profile?.tenant_logo || "";
         setProfile((prev) => {
           if (!prev || prev.id !== profile.id) return prev;
-          const next = { ...prev, tenant_name: tenantName };
+          const next = { ...prev, tenant_name: tenantName, tenant_logo: tenantLogo };
           profileRef.current = next;
           return next;
         });
       })
       .catch(() => {});
   }, [profile?.id, profile?.tenant_name, session?.access_token]);
+
+  // Tenant Settings was saved: fetch the company name and logo again.
+  useEffect(() => {
+    const refresh = () => setProfile((prev) => (prev ? { ...prev, tenant_name: undefined } : prev));
+    window.addEventListener("tenant:changed", refresh);
+    return () => window.removeEventListener("tenant:changed", refresh);
+  }, []);
 
   async function handleForgotPassword() {
     setAuthError("");

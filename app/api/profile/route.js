@@ -19,14 +19,18 @@ export async function GET(req) {
       );
     }
 
-    // Company name for the header. A failed lookup only hides the name.
+    // Company name and logo for the header. A failed lookup only hides them.
     let tenantName = "";
+    let tenantLogo = "";
     if (caller.profile.tenant_id) {
-      const { data: tenant } = await supabase.from("tenants").select("name").eq("id", caller.profile.tenant_id).maybeSingle();
+      const find = (cols) => supabase.from("tenants").select(cols).eq("id", caller.profile.tenant_id).maybeSingle();
+      let { data: tenant, error } = await find("name, logo_data");
+      if (error) ({ data: tenant } = await find("name")); // logo column not added yet
       tenantName = tenant?.name || "";
+      tenantLogo = tenant?.logo_data || "";
     }
 
-    return NextResponse.json({ ok: true, profile: { ...caller.profile, tenant_name: tenantName } });
+    return NextResponse.json({ ok: true, profile: { ...caller.profile, tenant_name: tenantName, tenant_logo: tenantLogo } });
   } catch (err) {
     return NextResponse.json(
       { error: safeMsg(err, "Failed to load profile.") },

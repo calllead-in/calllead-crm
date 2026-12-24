@@ -20,6 +20,7 @@ const GlobalCampaignDefaultsTab = dynamic(() => import("@/app/components/account
 const LicenseHistoryTab = dynamic(() => import("@/app/components/account-setup/LicenseHistoryTab"), { loading: tabLoading });
 const CompanyDetailsTab = dynamic(() => import("@/app/components/account-setup/CompanyDetailsTab"), { loading: tabLoading });
 const ChatSettingsTab = dynamic(() => import("@/app/components/account-setup/ChatSettingsTab"), { loading: tabLoading });
+const TenantSettingsTab = dynamic(() => import("@/app/components/account-setup/TenantSettingsTab"), { loading: tabLoading });
 const CouponsTab = dynamic(() => import("@/app/components/account-setup/CouponsTab"), { loading: tabLoading });
 const KycVerificationTab = dynamic(() => import("@/app/components/account-setup/KycVerificationTab"), { loading: tabLoading });
 const GlobalStaffAccessTab = dynamic(() => import("@/app/components/account-setup/GlobalStaffAccessTab"), { loading: tabLoading });
@@ -121,6 +122,7 @@ export default function AccountSetupSection({
     if ((isSuperAdmin || isGlobalStaff) && mode === "tenant") {
       return [
         { id: "user_config", label: "Tenant User Configuration" },
+        ...(isSuperAdmin ? [{ id: "tenant_settings", label: "Tenant Settings" }] : []),
         ...(isSuperAdmin || hasPermission(profile, "view_activity_tracker")
           ? [{ id: "activity_tracker", label: "Activity Tracker" }]
           : []),
@@ -175,7 +177,7 @@ export default function AccountSetupSection({
       { id: "license_history", label: "License History" },
       { id: "payment", label: "Payment" },
       { id: "kyc", label: "KYC" },
-      ...(["tenant_admin", "admin"].includes(normalizedRole) ? [{ id: "chat", label: "Chat" }] : []),
+      ...(["tenant_admin", "admin"].includes(normalizedRole) ? [{ id: "chat", label: "Chat" }, { id: "tenant_settings", label: "Tenant Settings" }] : []),
     ];
   }, [
     isSuperAdmin,
@@ -1096,6 +1098,16 @@ export default function AccountSetupSection({
         scopedTenantId
           ? <ChatSettingsTab key={scopedTenantId} tenantId={scopedTenantId} session={session} onNotify={onNotify} />
           : <p>Pick a tenant in the top bar to manage its chat.</p>
+      )}
+
+      {activeSubTab === "tenant_settings" && mode === "tenant" && (isSuperAdmin || ["tenant_admin", "admin"].includes(normalizedRole)) && (
+        <TenantSettingsTab
+          key={isSuperAdmin ? selectedTenantScope : profile?.tenant_id}
+          session={session}
+          tenantId={String((isSuperAdmin ? selectedTenantScope : profile?.tenant_id) || "")}
+          onNotify={onNotify}
+          onSaved={onReload}
+        />
       )}
 
       {activeSubTab === "coupons" && isSuperAdmin && (

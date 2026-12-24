@@ -141,7 +141,11 @@ export default function PortalHeader({
             </div>
           )}
           {profile?.tenant_name && (
-            <div className="cl-tenant" title={profile.tenant_name}>{profile.tenant_name}</div>
+            <div className="cl-tenant" title={profile.tenant_name}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {profile.tenant_logo && <img src={profile.tenant_logo} alt="" style={{ display: "block", maxWidth: "100%", maxHeight: 40, marginBottom: 4 }} />}
+              {profile.tenant_name}
+            </div>
           )}
           <span className="cl-avatar" aria-hidden="true">
             {initialsOf(profile)}
