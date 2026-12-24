@@ -2,7 +2,7 @@
 // The one calling page. Prospects, Pending Calls and Dialer all use it, so change the layout here only.
 // It only draws the screen: loading, saving and call logic stay in each parent.
 // Each parent passes its own contact row (renderContact) and bottom buttons (actions).
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CallSourceBadge from "@/app/components/CallSourceBadge";
 import LeadChatHistory from "@/app/components/prospects/LeadChatHistory";
 
@@ -88,8 +88,25 @@ export default function CallingPage({
 }) {
   const isPhone = (key, label) => key === "phone" || String(label || "").toLowerCase().includes("phone");
 
+  // Keys 1-9 pick a disposition, except while typing or in a dialog.
+  const rootRef = useRef(null);
+  useEffect(() => {
+    function onKey(e) {
+      if (busy || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) return;
+      if (e.target.closest?.('input:not([type="radio"]), textarea, select, [contenteditable="true"]')) return;
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      const radio = rootRef.current?.querySelectorAll('.cw-radios input[type="radio"]')[Number(e.key) - 1];
+      if (!radio || !radio.offsetParent) return;
+      e.preventDefault();
+      radio.click();
+      radio.focus();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy]);
+
   return (
-    <section className="cw-stack-14 cl-callpage" aria-busy={busy}>
+    <section ref={rootRef} className="cw-stack-14 cl-callpage" aria-busy={busy}>
       <div className="cw-bar">
         <div className="cl-barinfo">{barInfo}</div>
         <button type="button" onClick={onBack} disabled={busy} className="cw-btn-ghost-lg">

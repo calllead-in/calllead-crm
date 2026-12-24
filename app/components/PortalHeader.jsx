@@ -1,6 +1,7 @@
 "use client";
 
 import HeaderIcon from "@/app/components/HeaderIcon";
+import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import HelpGuideModal from "@/app/components/HelpGuideModal";
@@ -89,6 +90,7 @@ export default function PortalHeader({
 
   async function handleLogout() {
     if (signingOut) return;
+    if (document.documentElement.dataset.clCall && !(await confirmDialog("A call timer is running. Sign out without saving this call?"))) return;
     setSigningOut(true);
     try {
       // Must run while the login token still exists, so the server can close

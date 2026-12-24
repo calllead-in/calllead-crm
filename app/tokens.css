@@ -32,3 +32,17 @@
 
 /* Dense tables with a mouse */
 @media (pointer:fine){.cl-shell table :is(th,td){padding-block:7px}}
+
+/* Core views: sticky table headers inside their own scroll area */
+@media (min-width:768px){
+  .rpt-table-wrap,.fux-table-wrap,.pc-tablewrap,.pb-tablewrap{max-height:70vh;overflow:auto}
+  :is(.rpt-table-wrap,.fux-table-wrap,.pc-tablewrap,.pb-tablewrap) thead th{position:sticky;top:0;z-index:2;background:#eef1f6}
+}
+
+/* Call screen: larger disposition targets, numbered for keys 1-9 */
+.cl-callpage .cw-radios{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));counter-reset:disp}
+.cl-callpage .cw-radios .cw-radio{min-height:44px;padding:0 10px;border:1px solid var(--cl-line);border-radius:var(--cl-control)}
+.cl-callpage .cw-radio:has(input:checked){border-color:var(--cl-brand);background:#e8f0fb;font-weight:600}
+@media (pointer:fine){
+  .cl-callpage .cw-radios .cw-radio:nth-child(-n+9)::after{counter-increment:disp;content:counter(disp);margin-left:auto;color:var(--cl-muted);font-size:12px}
+}
