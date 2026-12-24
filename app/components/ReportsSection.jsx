@@ -33,6 +33,7 @@ import {
 } from "@/app/components/reports/reportHelpers";
 import AgentTrackingTab from "@/app/components/reports/AgentTrackingTab";
 import AgentDurationReport from "@/app/components/reports/AgentDurationReport";
+import EmailSchedules from "@/app/components/reports/EmailSchedules";
 import AgentReportTab from "@/app/components/reports/AgentReportTab";
 import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 import ReportTablesAndExports from "@/app/components/reports/ReportTablesAndExports";
@@ -2330,6 +2331,10 @@ export default function ReportsSection({
           </div>
         ))}
       </div>
+      )}
+
+      {activeReportTab === "scheduled_exports" && ["super_admin", "tenant_admin", "admin"].includes(role) && (
+        <EmailSchedules key={chatTenantId} session={session} tenantId={chatTenantId} defaultEmail={profile?.email || ""} />
       )}
 
       {activeReportTab === "channel_sends" ? (

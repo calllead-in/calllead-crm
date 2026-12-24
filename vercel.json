@@ -2,5 +2,5 @@
 "framework": "nextjs",
 "buildCommand": "npm run build",
 "regions": ["bom1"],
-"crons": [{ "path": "/api/cron/license-expiry-reminders", "schedule": "30 4 * * *" }]
+"crons": [{ "path": "/api/cron/license-expiry-reminders", "schedule": "30 4 * * *" }, { "path": "/api/cron/report-emails", "schedule": "30 3 * * *" }]
 }

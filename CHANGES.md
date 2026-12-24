@@ -1,3 +1,8 @@
+# Changes (24 Dec 2026): Emailed reports. Run `supabase/migrations/20261231_01_report_emails.sql`.
+1. Reports > Scheduled Exports: admins can email a daily, weekly or monthly Excel report to up to 5 addresses.
+2. Needs `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `CRON_SECRET`. Cron: `/api/cron/report-emails` (daily, about 9 AM IST).
+3. Optional `supabase/tools/report_email_timer.sql` sends at the chosen time.
+
 # Changes (24 Dec 2026): Agent Reports. Run `supabase/migrations/20261230_01_agent_reports.sql`.
 1. Reports > Agent Reports: login, calls, AHT, voicemail, non-call, wrap, follow-up SLA, utilisation leaderboard, CSV (`/api/reports/agents`).
 2. Migration adds `call_logs.disposed_at`, `follow_ups.closed_at` and two triggers. History starts when it is run.

@@ -180,7 +180,7 @@ export default function ReportTablesAndExports({
       <div className="rpt-block">
         <h4 className="rpt-heading-3">Scheduled &amp; Multi-Sheet Report Exports</h4>
         <p className="rpt-text-6">
-          Save recurring export schedules (capturing your current 1-month max filter view) or run an immediate Multi-Sheet (.xls) / Transaction + Form CSV export.
+          Downloads to this computer only, when you click Run &amp; Download. These do not run on their own.
         </p>
 
         <form

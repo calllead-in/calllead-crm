@@ -3,14 +3,13 @@ import { safeMsg } from "@/lib/apiError";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
 import { GLOBAL_STAFF_ROLES, hasPermission } from "@/lib/accessControl";
-import { fetchAllRows } from "@/lib/fetchAllRows";
 import { csvCell } from "@/lib/campaignCsv";
-import { pairCalls, buildAgentRows } from "@/lib/agentReport";
+import { buildAgentRows } from "@/lib/agentReport";
+import { loadAgentReportData } from "@/lib/agentReportData.server";
 
 export const dynamic = "force-dynamic";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_RANGE_MS = 32 * DAY_MS;
+const MAX_RANGE_MS = 32 * 24 * 60 * 60 * 1000;
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
 const hms = (s) =>
@@ -73,47 +72,9 @@ export async function GET(req) {
       .filter((p) => !HIERARCHY_ADMIN_ROLES.has(p.role) && !GLOBAL_STAFF_ROLES.has(p.role))
       .filter((p) => (!allowed || allowed.has(String(p.id))) && (!userId || String(p.id) === userId))
       .map((p) => ({ id: String(p.id), name: p.full_name || p.email || String(p.id), role: p.role || "" }));
-    const ids = agents.map((a) => a.id);
-    const page = (query) => fetchAllRows((a, b) => query().range(a, b));
-    const none = { data: [] };
-
-    // Calls are read a little wider than the range: phones sync late, and a follow-up can be completed afterwards.
-    const [callsRes, sessionsRes, followRes] = await Promise.all([
-      page(() =>
-        supabase.from("call_logs").select("*").eq("tenant_id", tenantId)
-          .gte("created_at", iso(from - DAY_MS)).lte("created_at", iso(Math.min(Date.now(), to + 7 * DAY_MS)))
-          .order("created_at", { ascending: true }).order("id", { ascending: true })
-      ),
-      ids.length
-        ? page(() =>
-            supabase.from("user_session_logs")
-              .select("id, user_id, status, logged_in_at, last_seen_at, ended_at")
-              .eq("tenant_id", tenantId).in("user_id", ids)
-              .lte("logged_in_at", iso(to)).or(`ended_at.is.null,ended_at.gte."${iso(from)}"`)
-              .order("logged_in_at", { ascending: true }).order("id", { ascending: true })
-          )
-        : none,
-      page(() => {
-        let q = supabase.from("follow_ups")
-          .select("id, lead_id, agent_id, project_id, scheduled_at, created_at, closed_at")
-          .eq("tenant_id", tenantId).gte("scheduled_at", iso(from)).lte("scheduled_at", iso(to))
-          .order("scheduled_at", { ascending: true }).order("id", { ascending: true });
-        if (campaignId) q = q.eq("project_id", campaignId);
-        return q;
-      }),
-    ]);
-    const failed = callsRes.error || sessionsRes.error;
-    if (failed) return NextResponse.json({ error: safeMsg(failed) }, { status: 400 });
-
-    const rows = buildAgentRows({
-      agents,
-      calls: pairCalls(callsRes.data),
-      sessions: sessionsRes.data,
-      followUps: followRes.error ? null : followRes.data, // null until the migration is run
-      from,
-      to,
-      campaignId,
-    });
+    const data = await loadAgentReportData(supabase, { tenantId, ids: agents.map((a) => a.id), from, to, campaignId });
+    if (data.error) return NextResponse.json({ error: safeMsg(data.error) }, { status: 400 });
+    const rows = buildAgentRows({ ...data, agents, from, to, campaignId });
 
     if (wantsCsv) {
       const lines = [CSV.map(([h]) => csvCell(h)).join(",")].concat(
@@ -127,7 +88,7 @@ export async function GET(req) {
         },
       });
     }
-    return NextResponse.json({ rows, follow_ups_ready: !followRes.error });
+    return NextResponse.json({ rows, follow_ups_ready: data.followUps !== null });
   } catch (err) {
     return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
