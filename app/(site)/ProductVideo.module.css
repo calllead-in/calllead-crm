@@ -1,0 +1,4 @@
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+.title { text-align: center; margin-bottom: 20px; }
+.video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #13284b; }
+.note { text-align: center; font-size: 13px; opacity: 0.7; margin-top: 8px; }

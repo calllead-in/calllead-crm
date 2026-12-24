@@ -5,6 +5,7 @@ import { PRICING_SLABS, formatINR } from "@/lib/pricing";
 import { FEATURE_TABS, USE_CASES, SITE_FAQ } from "@/lib/siteContent";
 import FeatureExplorer from "./FeatureExplorer";
 import OpenChatButton from "./OpenChatButton";
+import ProductVideo from "./ProductVideo";
 import PricingCalculator from "./pricing/PricingCalculator";
 
 export const metadata = {
@@ -71,6 +72,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <ProductVideo />
 
       <section className="sec">
         <div className="wrap center">
