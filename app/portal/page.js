@@ -1927,6 +1927,23 @@ export default function HomePage() {
     [allowedTabs, handleOpenFollowUpLead, recordUserActivity]
   );
 
+  // The login load reads the profile row directly, so fetch the company name for the header.
+  useEffect(() => {
+    if (!profile?.id || profile.tenant_name !== undefined || !session?.access_token) return;
+    safeJsonFetch("/api/profile", { cache: "no-store", headers: { Authorization: `Bearer ${session.access_token}` } })
+      .then((res) => {
+        if (!res.ok) return;
+        const tenantName = res.data?.profile?.tenant_name || "";
+        setProfile((prev) => {
+          if (!prev || prev.id !== profile.id) return prev;
+          const next = { ...prev, tenant_name: tenantName };
+          profileRef.current = next;
+          return next;
+        });
+      })
+      .catch(() => {});
+  }, [profile?.id, profile?.tenant_name, session?.access_token]);
+
   async function handleForgotPassword() {
     setAuthError("");
     setResetNotice("");

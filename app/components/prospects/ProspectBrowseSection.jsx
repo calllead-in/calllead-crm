@@ -193,6 +193,8 @@ export default function ProspectBrowseSection({
   const [serverRows, setServerRows] = useState([]);
   const [serverTotal, setServerTotal] = useState(0);
   const [serverFailed, setServerFailed] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [serverLoaded, setServerLoaded] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectAllMatching, setSelectAllMatching] = useState(false);
   const [bulkProgress, setBulkProgress] = useState("");
@@ -484,8 +486,8 @@ export default function ProspectBrowseSection({
     const p = new URLSearchParams();
     p.set("paged", "1");
     if (isSuperAdmin && selectedTenantScope) p.set("tenant_id", String(selectedTenantScope));
-    const projs = (activeProjects || []).map((x) => x?.id).filter(Boolean);
-    const picked = f.campaignIds.length ? f.campaignIds : projs;
+    // "All campaigns" sends no campaign list: the server already limits rows by role and tenant.
+    const picked = f.campaignIds;
     if (picked.length === 1) p.set("project_id", String(picked[0]));
     else if (picked.length > 1) p.set("project_ids", picked.slice(0, 200).join(","));
     addParams(p, f, resolved);
@@ -509,12 +511,18 @@ export default function ProspectBrowseSection({
           setServerRows(res.data.leads);
           setServerTotal(Number(res.data.total) || 0);
           setServerFailed(false);
+          setServerError("");
         } else {
           setServerFailed(true);
+          setServerError(res.data?.error || "Server did not respond.");
         }
+        setServerLoaded(true);
       })
       .catch(() => {
-        if (!off) setServerFailed(true);
+        if (off) return;
+        setServerFailed(true);
+        setServerError("Network error.");
+        setServerLoaded(true);
       });
     return () => {
       off = true;
@@ -1145,9 +1153,15 @@ export default function ProspectBrowseSection({
             {visibleLeads.length === 0 && (
               <tr className="pb-tr-note">
                 <td colSpan={isAgent ? "9" : "10"} className="pb-empty">
-                  {isAgent
-                    ? "No prospects are currently allocated to you in this campaign."
-                    : "No prospects match the active filters."}
+                  {!serverLoaded
+                    ? "Loading prospects…"
+                    : serverFailed
+                    ? `Could not load prospects: ${serverError} Press Refresh to try again.`
+                    : activeFilterCount > 0
+                    ? "No prospects match the active filters."
+                    : isAgent
+                    ? "No prospects are currently allocated to you."
+                    : "No prospects found."}
                 </td>
               </tr>
             )}
