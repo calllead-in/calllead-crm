@@ -86,11 +86,15 @@ export function UserStatusSelect({ userId, access }) {
 export function InactiveDaysSetting({ access }) {
   const [value, setValue] = useState("");
   return (
-    <form className="s8-row-8" onSubmit={async (e) => { e.preventDefault(); if (await access.saveDays(value)) setValue(""); }}>
-      <span>Deactivate after {access.days ?? "…"} days without activity (0 = off). Agents, team leaders and supervisors only.</span>
-      <input type="number" min="0" max="365" required value={value} onChange={(e) => setValue(e.target.value)}
-        placeholder="New value" aria-label="Deactivate after days" className="s8-control-8 ix-103" />
-      <button type="submit" className="s8-btn-16">Save</button>
+    <form className="dd-form" onSubmit={async (e) => { e.preventDefault(); if (await access.saveDays(value)) setValue(""); }}>
+      <label className="dd-row">
+        Deactivate after
+        <input type="number" min="0" max="365" required value={value} onChange={(e) => setValue(e.target.value)}
+          placeholder={access.days ?? "…"} aria-label="Deactivate after days" className="dd-input" />
+        days idle
+      </label>
+      <button type="submit" className="s8-btn-3">Save</button>
+      <span className="dd-help">Now: {access.days ?? "…"} (0 = off). Agents, team leaders and supervisors only.</span>
     </form>
   );
 }

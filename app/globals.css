@@ -2661,3 +2661,22 @@ button, input, select, textarea, summary { font-family: inherit; }
 .dl-bar { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .dl-bar-page { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; }
 .dl-bar .dl-start { margin-left: auto; }
+
+/* Session & inactivity cards: keep each panel as short as its controls */
+.s8-card-8 { align-content: start; }
+.s8-override .s8-control-2 { width: 0; min-width: 120px; }
+.dd-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.dd-row { display: flex; gap: 8px; align-items: center; }
+.dd-row .dd-input { width: 72px; flex: none; padding: 7px 8px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; }
+.dd-help { flex-basis: 100%; font-size: 12px; color: #64748b; }
+
+/* Agent report */
+.ar-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.ar-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.ar-note { font-size: 12px; color: #64748b; }
+.ar-error { font-size: 13px; font-weight: 600; color: #991b1b; }
+.ar-wrap { overflow-x: auto; }
+.ar-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ar-table th, .ar-table td { padding: 7px 9px; text-align: left; white-space: nowrap; border-bottom: 1px solid #e2e8f0; }
+.ar-table th { font-size: 12px; color: #475569; }
+.ar-table th:nth-child(2), .ar-table td:nth-child(2) { position: sticky; left: 0; background: #fff; font-weight: 600; }

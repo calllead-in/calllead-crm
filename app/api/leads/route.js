@@ -1248,10 +1248,14 @@ export async function PATCH(req) {
       if (!phoneCheck.valid) return { error: { message: phoneCheck.reason } };
       const logTenantId = logLead.tenant_id || tenantId || null;
       const logProjectId = logLead.project_id || callLogInput.project_id || null;
-      const customFields =
-        callLogInput.custom_fields && typeof callLogInput.custom_fields === "object"
+      // Kept on the call itself so reports can count e.g. Voicemail (it is often a secondary disposition).
+      const secondary = String(patch?.secondary_disposition || "").trim().slice(0, 200);
+      const customFields = {
+        ...(callLogInput.custom_fields && typeof callLogInput.custom_fields === "object"
           ? callLogInput.custom_fields
-          : {};
+          : {}),
+        ...(secondary ? { secondary_disposition: secondary } : {}),
+      };
       const payload = {
         phone: phoneCheck.normalized,
         status: callLogInput.status || "connected",
@@ -1297,6 +1301,7 @@ export async function PATCH(req) {
               disposition: payload.disposition,
               status: payload.status,
               ...(payload.notes ? { notes: payload.notes } : {}),
+              ...(secondary ? { custom_fields: customFields } : {}),
               // the phone's call-log duration is authoritative; the laptop timer only fills a gap
               ...(Number(linked.duration_seconds) > 0 ? {} : { duration_seconds: payload.duration_seconds }),
             })

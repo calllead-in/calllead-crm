@@ -33,6 +33,7 @@ import {
 } from "@/app/components/reports/reportHelpers";
 import AgentTrackingTab from "@/app/components/reports/AgentTrackingTab";
 import AgentDurationReport from "@/app/components/reports/AgentDurationReport";
+import AgentReportTab from "@/app/components/reports/AgentReportTab";
 import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassification";
 import ReportTablesAndExports from "@/app/components/reports/ReportTablesAndExports";
 import ChannelSendsReport from "@/app/components/reports/ChannelSendsReport";
@@ -2030,6 +2031,7 @@ export default function ReportsSection({
       id: "agent",
       label: isAgentRole ? "My Performance" : `Team & Agent Detail (${agentBreakdown.length})`,
     },
+    { id: "agent_reports", label: isAgentRole ? "My Agent Report" : "Agent Reports" },
     { id: "duration", label: isAgentRole ? "My Call Duration" : "Agent Duration & AHT" },
     { id: "in_out", label: `Inbound / Outbound (${inOutBreakdown.length})` },
     { id: "source", label: `Source-Wise (${sourceBreakdown.length})` },
@@ -2332,6 +2334,15 @@ export default function ReportsSection({
           rangeStart={activeRange.start}
           rangeEnd={activeRange.end}
           userById={userById}
+        />
+      ) : activeReportTab === "agent_reports" ? (
+        <AgentReportTab
+          session={session}
+          tenantId={chatTenantId}
+          rangeStart={activeRange.start}
+          rangeEnd={activeRange.end}
+          userId={selectedUserId}
+          projectId={selectedProjectId}
         />
       ) : activeReportTab === "duration" ? (
         <AgentDurationReport

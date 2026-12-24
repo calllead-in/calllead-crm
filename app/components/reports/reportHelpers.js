@@ -221,7 +221,7 @@ export function extractCustomFormEntries(callRow = {}, linkedLead = null) {
   return entries;
 }
 
-function triggerDownload(blob, filename) {
+export function triggerDownload(blob, filename) {
   if (!guardDownload()) return;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

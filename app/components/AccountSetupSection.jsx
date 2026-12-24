@@ -742,7 +742,7 @@ export default function AccountSetupSection({
                     2. Individual User Override (Optional)
                   </strong>
                   <div
-                    className="s8-row-5"
+                    className="s8-row-5 s8-override"
                   >
                     <select aria-label="User for auto-logout time"
                       value={selectedUserIdForTimeout}
