@@ -57,3 +57,18 @@
 .cl-shell table :is(th,td){border:0;border-bottom:1px solid var(--cl-line);vertical-align:middle}
 .cl-shell table th{font-size:12px;color:var(--cl-muted);background:#eef1f6;white-space:nowrap}
 .cl-shell table tbody tr:last-child td{border-bottom:0}
+
+/* Campaigns: one dense list; actions beside the name on wide screens */
+.cl-shell ul:has(>.cp-item){gap:0;border:1px solid var(--cl-line);border-radius:var(--cl-radius);background:#fff;overflow:hidden}
+.cl-shell .cp-item{margin:0;border:0;border-bottom:1px solid var(--cl-line);border-radius:0;box-shadow:none;padding:10px 14px}
+.cl-shell .cp-item:last-child{border-bottom:0}
+.cl-shell .cp-item:hover{background:#f7f9fc}
+@media (min-width:900px){
+  .cl-shell .cp-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}
+  .cl-shell .cp-item .cp-actions{margin:0;padding:0;border:0;justify-content:flex-end}
+  .cl-shell .cp-item .cp-actions .cp-btn{flex:none}
+}
+/* Campaign tabs stay in view (only where the left rail leaves the top free) */
+@media (min-width:1024px) and (min-height:600px){
+  .cl-shell .cp-tabs{position:sticky;top:0;z-index:20;background:var(--cl-bg)}
+}

@@ -1373,7 +1373,20 @@ export default function CampaignsSection({
         </span>
       </div>
 
-      <div role="tablist" className="cp-tabs">
+      <div
+        role="tablist"
+        aria-label="Campaign sections"
+        className="cp-tabs"
+        onKeyDown={(e) => {
+          const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          const i = tabs.findIndex((t) => t.id === activeCampaignTab);
+          const next = (i + step + tabs.length) % tabs.length;
+          setActiveCampaignTab(tabs[next].id);
+          e.currentTarget.children[next]?.focus();
+        }}
+      >
         {tabs.map((tab) => {
           const isSelected = activeCampaignTab === tab.id;
           return (
@@ -1383,6 +1396,7 @@ export default function CampaignsSection({
               role="tab"
               className="cp-tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveCampaignTab(tab.id)}
             >
               <span>{tab.label}</span>
