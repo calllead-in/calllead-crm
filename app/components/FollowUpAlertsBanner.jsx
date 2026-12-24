@@ -1,5 +1,6 @@
 "use client";
 
+import HeaderIcon from "@/app/components/HeaderIcon";
 import { isClosedStatusLike } from "@/lib/dispositionConfig";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canRoleSeeFollowUpAlerts } from "@/lib/hierarchy";
@@ -215,6 +216,7 @@ export default function FollowUpAlertsBanner({
           title={`${activeFollowUpLeads.length} follow-up(s) due`}
           className="fux-bell"
         >
+          <HeaderIcon name="bell" />
           <span
             className="fux-count"
           >

@@ -9,9 +9,10 @@ const SNOOZE_MS = 24 * 60 * 60 * 1000;
 // "Remind me later" shrinks it to a small button for a day (remembered in this browser, per user).
 export default function CouponOfferBanner({ session, onPay }) {
   const token = session?.access_token || "";
-  const [offer, setOffer] = useState(null);
+  const [offers, setOffers] = useState([]);
   const [minimized, setMinimized] = useState(false);
-  const key = offer ? `offer-snooze:${session?.user?.id}:${offer.code}` : "";
+  // A newly added coupon changes the key, so a snoozed banner opens again for it.
+  const key = offers.length ? `offer-snooze:${session?.user?.id}:${offers.map((o) => o.code).sort().join(",")}` : "";
 
   useEffect(() => {
     if (!key) return;
@@ -35,22 +36,29 @@ export default function CouponOfferBanner({ session, onPay }) {
   useEffect(() => {
     if (!token) return;
     let off = false;
-    safeJsonFetch("/api/coupons/validate", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } })
-      .then((res) => { if (!off) setOffer(res.ok ? res.data?.offer || null : null); })
-      .catch(() => {});
-    return () => { off = true; };
+    const load = () =>
+      safeJsonFetch("/api/coupons/validate", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } })
+        .then((res) => { if (!off && res.ok) setOffers(res.data?.offers || []); })
+        .catch(() => {});
+    load();
+    window.addEventListener("coupons:changed", load);
+    window.addEventListener("focus", load);
+    return () => {
+      off = true;
+      window.removeEventListener("coupons:changed", load);
+      window.removeEventListener("focus", load);
+    };
   }, [token]);
 
-  if (!offer) return null;
-  const till = offer.valid_till
-    ? new Date(offer.valid_till).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })
-    : "";
+  if (!offers.length) return null;
+  const day = (v) => new Date(v).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+  const summary = offers.length === 1 ? offers[0].label : `${offers.length} offers`;
 
   if (minimized) {
     return (
       <div className="ix-28">
-        <button type="button" onClick={() => snooze(false)} aria-label={`Show offer: ${offer.label}`} className="ix-29">
-          {offer.label}
+        <button type="button" onClick={() => snooze(false)} aria-label={`Show offer: ${summary}`} className="ix-29">
+          {summary}
         </button>
       </div>
     );
@@ -62,9 +70,13 @@ export default function CouponOfferBanner({ session, onPay }) {
       className="ix-30"
     >
       <span>
-        <strong>{offer.label}</strong> with code <strong className="ix-31">{offer.code}</strong>
-        {offer.max_uses ? `, for the first ${offer.max_uses} customers` : ""}
-        {till ? `. Valid till ${till}` : ""}.
+        {offers.map((o) => (
+          <span key={o.code} style={{ display: "block" }}>
+            <strong>{o.label}</strong> with code <strong className="ix-31">{o.code}</strong>
+            {o.max_uses ? `, for the first ${o.max_uses} customers` : ""}
+            {o.valid_till ? `. Valid till ${day(o.valid_till)}` : ""}.
+          </span>
+        ))}
       </span>
       <span className="ix-32">
         <button type="button" onClick={onPay} className="ix-33">

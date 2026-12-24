@@ -28,7 +28,7 @@ const EMPTY = () => ({
   max_uses: "",
   one_per_tenant: true,
   tenant_id: "",
-  show_in_banner: false,
+  show_in_banner: true,
   description: "",
 });
 
@@ -74,6 +74,11 @@ export default function CouponsTab({ session, isSuperAdmin, tenants = [], onNoti
   useEffect(() => {
     load();
   }, [load]);
+
+  // Tell the banner to re-read after any change made here.
+  useEffect(() => {
+    window.dispatchEvent(new Event("coupons:changed"));
+  }, [coupons]);
 
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
@@ -186,7 +191,7 @@ export default function CouponsTab({ session, isSuperAdmin, tenants = [], onNoti
         </label>
         <label className="cp-check cp-wide">
           <input type="checkbox" checked={form.show_in_banner} disabled={busy} onChange={(e) => set("show_in_banner", e.target.checked)} />
-          Show in the tenant admin’s banner (leave off for private codes you send yourself)
+          Show to tenants in the banner and payment form (untick for private codes you send yourself)
         </label>
         <label className="cp-field cp-wide">
           Note (optional, only you see it)
@@ -227,7 +232,7 @@ export default function CouponsTab({ session, isSuperAdmin, tenants = [], onNoti
               const st = statusOf(c, nowMs);
               return (
                 <tr key={c.id} className="s8-thead-5">
-                  <td className="s8-cell-7"><b>{c.code}</b><div className="cp-sub">{c.tenant_id ? `Only ${c.tenant_name || "one tenant"}` : "Any tenant"}{c.show_in_banner ? ", in banner" : ""}</div>{c.description ? <div className="cp-sub">{c.description}</div> : null}</td>
+                  <td className="s8-cell-7"><b>{c.code}</b><div className="cp-sub">{c.tenant_id ? `Only ${c.tenant_name || "one tenant"}` : "Any tenant"}{c.show_in_banner ? ", shown to tenants" : ""}</div>{c.description ? <div className="cp-sub">{c.description}</div> : null}</td>
                   <td className="s8-cell-7">{couponLabel(c)}</td>
                   <td className="s8-cell-7">{fmtDay(c.valid_from)} → {fmtDay(c.valid_till)}</td>
                   <td className="s8-cell-7">{c.used_count}{c.max_uses != null ? ` / ${c.max_uses}` : ""}</td>
@@ -239,7 +244,7 @@ export default function CouponsTab({ session, isSuperAdmin, tenants = [], onNoti
                         {c.active ? "Switch off" : "Switch on"}
                       </button>
                       <button type="button" disabled={busy} className="s8-btn-29" onClick={() => toggleBanner(c)}>
-                        {c.show_in_banner ? "Hide banner" : "Show banner"}
+                        {c.show_in_banner ? "Hide from tenants" : "Show to tenants"}
                       </button>
                       {c.used_count === 0 && (
                         <button type="button" disabled={busy} className="s8-btn-27" onClick={() => remove(c)}>Delete</button>

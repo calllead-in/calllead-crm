@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const REQUEST_ROLES = new Set(["super_admin", "tenant_admin", "admin", "billing", "billing_admin"]);
 
-// Offer for the portal banner: company admins only, and only while they can still use the coupon.
+// Offers for the portal banner and the payment form: every shown coupon this company can still use.
 export async function GET(req) {
   const supabase = getServiceSupabase();
   const caller = await getCallerProfile(req, supabase);
@@ -16,33 +16,38 @@ export async function GET(req) {
     return NextResponse.json({ error: caller?.error || "Unauthorized" }, { status: caller?.status || 401 });
   }
   const role = String(caller.profile.role || "").trim().toLowerCase();
-  const tenantId = caller.profile.tenant_id;
-  if (!["tenant_admin", "admin"].includes(role) || !tenantId) return NextResponse.json({ offer: null });
+  const isGlobal = role === "super_admin" || ((role === "billing" || role === "billing_admin") && !caller.profile.tenant_id);
+  const wanted = new URL(req.url).searchParams.get("tenant_id");
+  const tenantId = isGlobal ? wanted || caller.profile.tenant_id : caller.profile.tenant_id;
+  // tenantId goes into a filter string below, so it must look like an id.
+  if (!REQUEST_ROLES.has(role) || !/^[0-9a-f-]{36}$/i.test(String(tenantId || ""))) return NextResponse.json({ offers: [] });
 
-  // Coupons marked "Show in banner": this tenant's own first, then those open to everyone, biggest discount first.
-  // A used, expired or full one is skipped, so the next one takes its place.
-  const { data: list } = await supabase
+  const { data: list, error } = await supabase
     .from("coupons")
-    .select("code, tenant_id, value, max_discount_rupees")
+    .select("id, code, tenant_id")
     .eq("active", true)
     .eq("show_in_banner", true)
     .or(`tenant_id.is.null,tenant_id.eq.${tenantId}`)
+    .order("created_at", { ascending: false })
     .limit(50);
-  const ranked = (list || []).sort(
-    (a, b) =>
-      Number(Boolean(b.tenant_id)) - Number(Boolean(a.tenant_id)) ||
-      Number(b.value) - Number(a.value) ||
-      Number(b.max_discount_rupees || 1e12) - Number(a.max_discount_rupees || 1e12)
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  // A coupon this company has already used is never offered again, even a multi-use one.
+  const { data: reds, error: redError } = await supabase
+    .from("coupon_redemptions")
+    .select("coupon_id")
+    .eq("tenant_id", tenantId)
+    .eq("status", "applied");
+  if (redError) return NextResponse.json({ error: redError.message }, { status: 400 });
+  const used = new Set((reds || []).map((r) => r.coupon_id));
+
+  const checked = await Promise.all(
+    (list || []).filter((c) => !used.has(c.id)).map((c) => checkCoupon(supabase, { code: c.code, tenantId, quote: {} }))
   );
-  for (const item of ranked) {
-    const res = await checkCoupon(supabase, { code: item.code, tenantId, quote: {} });
-    if (res.error) continue;
-    const c = res.coupon;
-    return NextResponse.json({
-      offer: { code: c.code, label: couponLabel(c), max_uses: c.tenant_id ? null : c.max_uses, valid_till: c.valid_till },
-    });
-  }
-  return NextResponse.json({ offer: null });
+  const offers = checked
+    .filter((r) => !r.error)
+    .map(({ coupon: c }) => ({ code: c.code, label: couponLabel(c), max_uses: c.tenant_id ? null : c.max_uses, valid_till: c.valid_till }));
+  return NextResponse.json({ offers });
 }
 
 // Preview only: tells the payment form what a coupon would do. Nothing is saved or used here.

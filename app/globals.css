@@ -1604,7 +1604,7 @@ body:has(.cl-shell) {
 .fux-btn-white-3 { padding: 6px 10px; border-radius: 7px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 12px; font-weight: 600; cursor: pointer; }
 .fux-btn-ghost { padding: 6px 9px; border-radius: 7px; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer; }
 .fux-float { position: fixed; right: 18px; bottom: 18px; z-index: 1200; }
-.fux-bell { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 1px solid #f87171; background: #fef2f2; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18); font-size: 16px; line-height: 1; cursor: pointer; }
+.fux-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18); cursor: pointer; }
 .fux-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .fux-bar-4 { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .fux-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }

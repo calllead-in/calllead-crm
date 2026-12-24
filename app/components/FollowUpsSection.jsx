@@ -4,7 +4,7 @@ import { isClosedStatusLike } from "@/lib/dispositionConfig";
 import { useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { confirmDialog } from "@/lib/confirmDialog";
-import CallingPage from "@/app/components/calling/CallingPage";
+import ProspectCallWorkspace from "@/app/components/prospects/ProspectCallWorkspace";
 import { canRoleMakeCalls, isTenantAdminRole } from "@/lib/hierarchy";
 
 function maskPhone(phone) {
@@ -55,7 +55,7 @@ export default function FollowUpsSection({
   callFields = [],
   onReload,
   onNotify,
-  onDialLead,
+  onPatchLeads,
 }) {
   const isTenantAdmin = isTenantAdminRole(profile?.role);
   const canCall = useMemo(() => canRoleMakeCalls(profile?.role), [profile?.role]);
@@ -70,11 +70,6 @@ export default function FollowUpsSection({
   const [showHiddenLeads, setShowHiddenLeads] = useState(false);
 
   const [activeCallLeadId, setActiveCallLeadId] = useState(null);
-  const [callDisposition, setCallDisposition] = useState("");
-  const [callSubDisposition, setCallSubDisposition] = useState("");
-  const [callNotes, setCallNotes] = useState("");
-  const [nextFollowUpAt, setNextFollowUpAt] = useState("");
-  const [formResponses, setFormResponses] = useState({});
   const [savingId, setSavingId] = useState(null);
 
   const [editingLeadId, setEditingLeadId] = useState(null);
@@ -214,39 +209,6 @@ export default function FollowUpsSection({
     return scoped.length > 0 ? scoped : dispositions || [];
   }, [activeCallLead, editingLead, dispositions]);
 
-  const selectedDispositionObj = useMemo(() => {
-    return (
-      campaignDispositions.find(
-        (d) => String(d.name || "").toLowerCase() === String(callDisposition || "").toLowerCase()
-      ) || null
-    );
-  }, [campaignDispositions, callDisposition]);
-
-  const matchedForms = useMemo(() => {
-    if (!activeCallLead) return [];
-    const pid = activeCallLead.project_id || activeCallLead.campaign_id;
-    const scoped = (forms || []).filter(
-      (fm) => !fm.project_id || String(fm.project_id) === String(pid)
-    );
-    if (!callDisposition) return scoped;
-    const byDisp = scoped.filter(
-      (fm) =>
-        Array.isArray(fm.linked_dispositions) &&
-        fm.linked_dispositions.some(
-          (dName) => String(dName).toLowerCase() === String(callDisposition).toLowerCase()
-        )
-    );
-    return byDisp.length > 0 ? byDisp : scoped;
-  }, [activeCallLead, forms, callDisposition]);
-
-  const extraCampaignFields = useMemo(() => {
-    if (!activeCallLead) return [];
-    const pid = activeCallLead.project_id || activeCallLead.campaign_id;
-    return (callFields || []).filter(
-      (f) => f && (!f.project_id || String(f.project_id) === String(pid))
-    );
-  }, [activeCallLead, callFields]);
-
   // With the list beside an open record, ask before replacing it (opening a call also dials).
   async function okToSwitch(next) {
     const open = activeCallLead && canCall ? `call:${activeCallLead.id}` : editingLead ? `edit:${editingLead.id}` : "";
@@ -259,23 +221,20 @@ export default function FollowUpsSection({
     if (!(await okToSwitch(`call:${lead.id}`))) return;
     setEditingLeadId(null);
     setActiveCallLeadId(lead.id);
-    setCallDisposition(lead.disposition || "");
-    setCallSubDisposition(lead.sub_disposition || lead.secondary_disposition || "");
-    setCallNotes(lead.notes || "");
-    setNextFollowUpAt("");
-    const existingCustom =
-      lead.custom_fields && typeof lead.custom_fields === "object" ? lead.custom_fields : {};
-    setFormResponses(existingCustom);
-    onDialLead?.(lead);
+    // An agent calling an unassigned lead takes it.
+    if (profile?.role === "agent" && profile?.id && !lead.assigned_to && session?.access_token) {
+      const res = await safeJsonFetch("/api/leads", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ lead_ids: [lead.id], assigned_to: profile.id }),
+      });
+      if (res.ok) onPatchLeads?.([lead.id], { assigned_to: profile.id });
+      else onNotify?.(res.data?.error || "Could not assign the lead to you.");
+    }
   }
 
   function closeSinglePageCallView() {
     setActiveCallLeadId(null);
-    setCallDisposition("");
-    setCallSubDisposition("");
-    setCallNotes("");
-    setNextFollowUpAt("");
-    setFormResponses({});
   }
 
   async function openEditFollowUpView(lead) {
@@ -347,63 +306,6 @@ export default function FollowUpsSection({
       else next.add(leadId);
       return next;
     });
-  }
-
-  async function handleSaveCallDiscussion(lead, { markCompleted = false } = {}) {
-    if (!lead?.id || !canCall) return;
-    setSavingId(lead.id);
-    try {
-      const hasFollowUpDate = Boolean(nextFollowUpAt);
-      const nextStatus = markCompleted
-        ? "completed"
-        : hasFollowUpDate
-        ? "follow_up"
-        : callDisposition
-        ? "contacted"
-        : lead.status || "follow_up";
-
-      const payload = {
-        lead_id: lead.id,
-        id: lead.id,
-        status: nextStatus,
-        disposition: callDisposition || lead.disposition || null,
-        sub_disposition: callSubDisposition || null,
-        notes: callNotes,
-        custom_fields: formResponses,
-        follow_up_at: markCompleted
-          ? null
-          : hasFollowUpDate
-          ? new Date(nextFollowUpAt).toISOString()
-          : lead.follow_up_at,
-        last_called_at: new Date().toISOString(),
-        tenant_id: profile?.role === "super_admin" ? selectedTenantScope || undefined : undefined,
-      };
-
-      if (session?.access_token) {
-        const res = await safeJsonFetch("/api/leads", {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) {
-          onNotify?.(res.data?.error || "Failed to save call update.");
-          return;
-        }
-      }
-
-      onNotify?.(
-        markCompleted
-          ? `Completed follow-up and saved call notes for ${lead.name || lead.phone}.`
-          : `Saved call discussion and update for ${lead.name || lead.phone}.`
-      );
-      await onReload?.();
-      closeSinglePageCallView();
-    } finally {
-      setSavingId(null);
-    }
   }
 
   async function handleCompleteFollowUp(lead) {
@@ -541,127 +443,34 @@ export default function FollowUpsSection({
   }
 
   else if (activeCallLead && canCall) {
-    const hidePhone = Boolean(projectById[activeCallLead.project_id]?.hide_phone_numbers);
+    const campaign = projectById[activeCallLead.project_id];
     const isLeadHidden = hiddenLeadIds.has(activeCallLead.id);
-    const assignee = userById[activeCallLead.assigned_to];
-    const secondaryOpts = Array.isArray(selectedDispositionObj?.secondary_options)
-      ? selectedDispositionObj.secondary_options
-      : [];
-
-    const dynamicFields = [];
-    const seenKeys = new Set();
-    for (const fm of matchedForms) {
-      for (const ff of fm.fields || []) {
-        const k = ff.key || ff.label;
-        if (!k || seenKeys.has(k)) continue;
-        seenKeys.add(k);
-        dynamicFields.push(ff);
-      }
-    }
-    for (const cf of extraCampaignFields) {
-      const k = cf.field_key || cf.key || cf.label;
-      if (!k || seenKeys.has(k)) continue;
-      seenKeys.add(k);
-      dynamicFields.push({
-        key: k,
-        label: cf.label || k,
-        field_type: cf.field_type || "text",
-        options: cf.options || [],
-      });
-    }
-
-    const phoneText = hidePhone ? maskPhone(activeCallLead.phone) : activeCallLead.phone;
-    const saving = savingId === activeCallLead.id;
-
     detail = (
-      <CallingPage
+      <ProspectCallWorkspace
         key={`call:${activeCallLead.id}`}
-        leadId={activeCallLead.id}
-        busy={saving}
-        barInfo={
+        session={session}
+        profile={profile}
+        selectedTenantScope={selectedTenantScope}
+        lead={activeCallLead}
+        campaign={campaign}
+        hidePhoneNumbers={Boolean(campaign?.hide_phone_numbers)}
+        dispositions={campaignDispositions}
+        forms={forms}
+        callFields={callFields}
+        onClose={closeSinglePageCallView}
+        onPatchLeads={onPatchLeads}
+        onReload={onReload}
+        onNotify={onNotify}
+        followUpMode
+        backLabel="← Back to Follow-Ups"
+        hideComments={hideComments}
+        barExtra={
           <>
-            Follow-up call · <strong>{activeCallLead.name || "Unnamed Prospect"}</strong>
             <button type="button" onClick={() => setHideComments((prev) => !prev)} className="cw-btn-soft">
               {hideComments ? "Show Comment" : "Hide Comment"}
             </button>
             <button type="button" onClick={() => toggleHideLead(activeCallLead.id)} className="cw-btn-soft">
               {isLeadHidden ? "Unhide Prospect" : "Hide Prospect"}
-            </button>
-          </>
-        }
-        backLabel="← Back to Follow-Ups"
-        onBack={closeSinglePageCallView}
-        title={activeCallLead.name || "Unnamed Prospect"}
-        nameValue={activeCallLead.name || ""}
-        followUpLabel={activeCallLead.follow_up_at ? new Date(activeCallLead.follow_up_at).toLocaleString() : ""}
-        detailsOpen={detailsOpen}
-        onToggleDetails={() => setDetailsOpen((v) => !v)}
-        detailRows={[
-          ["Campaign", projectNameById[activeCallLead.project_id] || "—"],
-          ["Email", activeCallLead.email || "—"],
-          ["Assigned Agent", assignee ? assignee.full_name || assignee.email || assignee.user_id : "Unassigned"],
-          ["Current Disposition", activeCallLead.disposition || "No Disposition"],
-        ]}
-        mask={maskPhone}
-        hidePhone={hidePhone}
-        primaryPhone={activeCallLead.phone}
-        renderContact={() => (
-          <>
-            <strong>{phoneText}</strong>
-            {onDialLead && (
-              <button type="button" onClick={() => onDialLead(activeCallLead)} className="cw-btn-blue">
-                Call again
-              </button>
-            )}
-          </>
-        )}
-        callNote={
-          !hideComments && activeCallLead.notes ? (
-            <div className="fux-prewrap">Previous notes: {activeCallLead.notes}</div>
-          ) : null
-        }
-        radioName="follow_up_disposition"
-        dispositions={campaignDispositions}
-        disposition={callDisposition}
-        onDisposition={(name) => {
-          setCallDisposition(name);
-          setCallSubDisposition("");
-        }}
-        secondaryOptions={secondaryOpts}
-        secondary={callSubDisposition}
-        onSecondary={setCallSubDisposition}
-        forms={
-          dynamicFields.length
-            ? [{
-                id: "follow-up-fields",
-                name: "Details",
-                fields: dynamicFields.map((ff) => ({
-                  ...ff,
-                  key: ff.key || ff.label,
-                  field_type: ff.field_type === "select" && !ff.options?.length ? "text" : ff.field_type,
-                })),
-              }]
-            : []
-        }
-        formValues={formResponses}
-        onFormValue={(key, value) => setFormResponses((prev) => ({ ...prev, [key]: value }))}
-        showFollowUp
-        followUpRequired={false}
-        followUp={nextFollowUpAt}
-        minFollowUp={toLocalDateTimeInputValue(new Date())}
-        onFollowUp={setNextFollowUpAt}
-        onQuickFollowUp={(hours) => setNextFollowUpAt(toLocalDateTimeInputValue(Date.now() + hours * 3600000))}
-        remark={callNotes}
-        onRemark={setCallNotes}
-        remarkRows={4}
-        history={null}
-        actions={
-          <>
-            <button type="button" disabled={saving} onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: false })} className="cw-btn-save">
-              {saving ? "Saving..." : "Save Call & Discussion"}
-            </button>
-            <button type="button" disabled={saving} onClick={() => handleSaveCallDiscussion(activeCallLead, { markCompleted: true })} className="cw-btn-cancel">
-              Save &amp; Mark Completed
             </button>
           </>
         }

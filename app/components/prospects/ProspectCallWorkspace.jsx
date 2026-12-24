@@ -216,6 +216,11 @@ export default function ProspectCallWorkspace({
   onPatchLeads,
   onReload,
   onNotify,
+  // Set by Follow-Ups, which reuses this screen
+  backLabel = "← Back to Filtered Prospects",
+  barExtra = null,
+  followUpMode = false,
+  hideComments = false,
 }) {
   const isAgent = profile?.role === "agent";
   const canEditPrimaryPhone =
@@ -690,17 +695,17 @@ export default function ProspectCallWorkspace({
     setCallValidationError("");
   }
 
-  async function handleSaveSingleLeadCall() {
+  async function handleSaveSingleLeadCall(markCompleted = false) {
     if (!lead) return;
 
-    if (showFollowUpField && !followUpDateTime) {
+    if (!markCompleted && showFollowUpField && !followUpDateTime) {
       setCallValidationError(
         `Disposition "${selectedDisposition}" requires a follow-up date and time.`
       );
       return;
     }
 
-    if (showFollowUpField && followUpDateTime) {
+    if (!markCompleted && showFollowUpField && followUpDateTime) {
       const selectedFuMs = new Date(followUpDateTime).getTime();
       const earliestAllowedMs = new Date(
         toLocalDateTimeInputValue(Date.now())
@@ -716,10 +721,14 @@ export default function ProspectCallWorkspace({
     setCallValidationError("");
     setSavingCall(true);
     try {
-      const effectiveFollowUpIso =
-        showFollowUpField && followUpDateTime
-          ? new Date(followUpDateTime).toISOString()
-          : null;
+      // Saving a follow-up without choosing a disposition keeps its schedule.
+      const effectiveFollowUpIso = markCompleted
+        ? null
+        : showFollowUpField && followUpDateTime
+        ? new Date(followUpDateTime).toISOString()
+        : followUpMode && !selectedDisposition
+        ? lead.follow_up_at || null
+        : null;
       const isCloseDisp =
         String(selectedDisposition || "").trim().toLowerCase() === "close";
       const isFollowUpDisp =
@@ -734,7 +743,9 @@ export default function ProspectCallWorkspace({
         selectedSecondaryDisposition
       );
 
-      const nextStatus = linkedStatus
+      const nextStatus = markCompleted
+        ? "completed"
+        : linkedStatus
         ? linkedStatus
         : isCloseDisp
         ? "closed"
@@ -931,8 +942,8 @@ export default function ProspectCallWorkspace({
       <CallingPage
         leadId={lead.id}
         busy={savingCall}
-        barInfo={<>Single Lead Calling · <strong>{leadNameVal || lead.name || (hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone)}</strong></>}
-        backLabel="← Back to Filtered Prospects"
+        barInfo={<>Single Lead Calling · <strong>{leadNameVal || lead.name || (hidePhoneNumbers ? maskPhone(lead.phone) : lead.phone)}</strong>{barExtra}</>}
+        backLabel={backLabel}
         onBack={closeWorkspace}
         title={leadNameVal || lead.name || "Unnamed Prospect"}
         nameValue={leadNameVal}
@@ -982,15 +993,20 @@ export default function ProspectCallWorkspace({
         onQuickFollowUp={applyQuickFollowUpOffset}
         remark={remark}
         onRemark={setRemark}
-        history={allHistory}
+        history={hideComments ? allHistory.map((h) => ({ ...h, comment: "Hidden" })) : allHistory}
         expandedIds={expandedHistoryIds}
         onToggleHistory={(id) => setExpandedHistoryIds((prev) => ({ ...prev, [id]: !prev[id] }))}
         error={callValidationError}
         actions={
           <>
-            <button type="button" disabled={savingCall} onClick={handleSaveSingleLeadCall} className="cw-btn-save">
+            <button type="button" disabled={savingCall} onClick={() => handleSaveSingleLeadCall()} className="cw-btn-save">
               {savingCall ? "Saving..." : "Save"}
             </button>
+            {followUpMode && (
+              <button type="button" disabled={savingCall} onClick={() => handleSaveSingleLeadCall(true)} className="cw-btn-save">
+                Save &amp; Mark Completed
+              </button>
+            )}
             <button type="button" disabled={savingCall} onClick={closeWorkspace} className="cw-btn-cancel">
               Cancel
             </button>

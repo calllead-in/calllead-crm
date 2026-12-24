@@ -147,6 +147,26 @@ export default function TransactionSection({
   const payable = couponInfo?.effect ? couponInfo.effect.total_payable_paise / 100 : quote.totalAmount;
   const appliedCode = couponInfo?.code || "";
 
+  // Coupons this company can still use, shown as one-tap choices.
+  const offerTenantId = !hasGlobalView ? "" : tenantFilter !== "all" ? tenantFilter : selectedTenantScope || "";
+  const [offers, setOffers] = useState([]);
+  const [offersVersion, setOffersVersion] = useState(0);
+  useEffect(() => {
+    const token = session?.access_token;
+    if (!token) return undefined;
+    let off = false;
+    const tenant = offerTenantId ? `?tenant_id=${encodeURIComponent(offerTenantId)}` : "";
+    safeJsonFetch(`/api/coupons/validate${tenant}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => { if (!off) setOffers(res.ok ? res.data?.offers || [] : []); })
+      .catch(() => {});
+    return () => { off = true; };
+  }, [session?.access_token, offerTenantId, offersVersion]);
+
+  function refreshOffers() {
+    setOffersVersion((v) => v + 1);
+    window.dispatchEvent(new Event("coupons:changed"));
+  }
+
   async function checkCouponCode(code, silent = false) {
     const clean = String(code || "").trim();
     if (!clean) {
@@ -419,6 +439,7 @@ export default function TransactionSection({
       setReferenceNote("");
       setCouponInput("");
       setCouponInfo(null);
+      refreshOffers();
       setProofFile(null);
       setUploadedProof(null);
       onNotify?.(
@@ -801,6 +822,19 @@ export default function TransactionSection({
                   </span>
                 ) : null}
               </label>
+              {offers.length > 0 ? (
+                <div className="s8-label-3">
+                  Available coupons
+                  <div className="ix-51" style={{ flexWrap: "wrap" }}>
+                    {offers.map((o) => (
+                      <button key={o.code} type="button" className="rpt-btn-white" disabled={couponBusy} aria-pressed={appliedCode === o.code}
+                        onClick={() => { setCouponInput(o.code); checkCouponCode(o.code); }}>
+                        {o.code} · {o.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               <label className="s8-label-3">
                 Payment Mode
