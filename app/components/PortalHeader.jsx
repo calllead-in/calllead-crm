@@ -140,12 +140,18 @@ export default function PortalHeader({
               <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} className="ix-46" />
             </div>
           )}
+          {profile?.tenant_name && (
+            <div className="cl-tenant" title={profile.tenant_name}>{profile.tenant_name}</div>
+          )}
           <span className="cl-avatar" aria-hidden="true">
             {initialsOf(profile)}
           </span>
 
           <div className="cl-hdr-id">
-            <span className="cl-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
+            <div className="cl-hdr-who">
+              <span className="cl-hdr-name">{profile?.full_name || profile?.email || "User"}</span>
+              <span className="cl-role-text">{meta.label}</span>
+            </div>
             <div className="cl-hdr-meta">
               <span className="cl-ib" role="img" title={meta.label} aria-label={meta.label} style={{ background: meta.bg, color: meta.color, borderColor: meta.border }}>
                 <HeaderIcon name="user" />

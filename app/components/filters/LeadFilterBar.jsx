@@ -40,17 +40,18 @@ export function useCampaignFilterConfig(token, ids) {
 }
 
 // Filter button, panel and chips for the calling queues.
-export default function LeadFilterBar({ applied, setApplied, data, users = [], isAgent }) {
+export default function LeadFilterBar({ applied, setApplied, data, users = [], isAgent, children }) {
   const [draft, setDraft] = useState(applied);
   const [open, setOpen] = useState(false);
   const chips = chipsFor(applied, buildOptions({ ...data, filters: applied }), data.campaigns, users);
   const apply = (f) => { setDraft(f); setApplied(f); };
   return (
     <>
-      <div>
+      <div className="lf-bar">
         <button type="button" className="cp-btn lf-toggle" aria-expanded={open} onClick={() => { setDraft(applied); setOpen(!open); }}>
           Filter{chips.length ? ` (${chips.length})` : ""}
         </button>
+        {children}
       </div>
       {open && (
         <LeadFilterPanel draft={draft} setDraft={setDraft} data={data} users={users} isAgent={isAgent}

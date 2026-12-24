@@ -2650,3 +2650,14 @@ button, input, select, textarea, summary { font-family: inherit; }
   .fux-table td[data-label="Actions"] button { min-height: 44px; font-size: 14px; }
   .fux-table td[data-label="Actions"] .fux-btn-done { grid-column: 1 / -1; background: var(--cl-brand); border-color: var(--cl-brand); }
 }
+
+/* Header: tenant name and role text show in the desktop rail only */
+.cl-tenant, .cl-role-text { display: none; }
+.cl-hdr-who { min-width: 0; }
+@media (max-width: 767px) { .cl-hdr-who { grid-area: name; } }
+
+/* Calling desk: filter and queue controls on one line */
+.lf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dl-bar { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.dl-bar-page { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; }
+.dl-bar .dl-start { margin-left: auto; }

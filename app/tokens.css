@@ -86,3 +86,15 @@
 .pb-split>.fu-list{display:none}
 .cl-shell .pb-split tr.is-open{box-shadow:inset 3px 0 0 var(--cl-brand);background:#e8f0fb}
 @media (min-width:1280px){.pb-split>.fu-list{display:grid;min-width:0}}
+
+/* Left rail header: logo, company, person, then one continuous 4-column icon grid */
+@media (min-width:1024px) and (min-height:600px){
+  .cl-hdr .cl-hdr-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:center;justify-items:center}
+  .cl-hdr .cl-hdr-logo,.cl-hdr .cl-tenant{grid-column:1/-1;justify-self:start}
+  .cl-hdr .cl-tenant{display:block;width:100%;padding-bottom:8px;border-bottom:1px solid var(--cl-line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;color:var(--cl-ink)}
+  .cl-hdr .cl-avatar{grid-column:1}
+  .cl-hdr .cl-hdr-who{grid-column:2/-1;justify-self:start;overflow-wrap:anywhere}
+  .cl-hdr .cl-role-text{display:block;font-size:12px;color:#64748b}
+  .cl-hdr .cl-hdr-id,.cl-hdr .cl-hdr-meta,.cl-hdr .cl-hdr-meta .ix-22,.cl-hdr .cl-hdr-actions{display:contents}
+  .cl-hdr .cl-hdr-meta .ix-23{grid-column:1/-1}
+}

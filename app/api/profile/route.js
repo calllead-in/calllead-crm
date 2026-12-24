@@ -19,7 +19,14 @@ export async function GET(req) {
       );
     }
 
-    return NextResponse.json({ ok: true, profile: caller.profile });
+    // Company name for the header. A failed lookup only hides the name.
+    let tenantName = "";
+    if (caller.profile.tenant_id) {
+      const { data: tenant } = await supabase.from("tenants").select("name").eq("id", caller.profile.tenant_id).maybeSingle();
+      tenantName = tenant?.name || "";
+    }
+
+    return NextResponse.json({ ok: true, profile: { ...caller.profile, tenant_name: tenantName } });
   } catch (err) {
     return NextResponse.json(
       { error: safeMsg(err, "Failed to load profile.") },

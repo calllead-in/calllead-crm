@@ -1219,23 +1219,19 @@ export default function DialerSection({
     <section className="dl-console">
       <div className="dl-head">
         <h3 className="dl-title">
-          {isAgent ? "My Calling Desk" : "CallLead Dialer Console"} ({computedQueueLeads.length}{" "}
-          pending)
+          {isAgent ? "My Calling Desk" : "CallLead Dialer Console"}
         </h3>
         <div className="dl-stats">
           <span className="dl-stat dl-stat--calls">Calls Today: {todayStats.callsToday}</span>
           <span className="dl-stat dl-stat--conn">Connected: {todayStats.connectedToday}</span>
-          <span className="dl-stat dl-stat--queue">Queue Ready: {todayStats.queueRemaining}</span>
         </div>
       </div>
 
-      <LeadFilterBar applied={filter} setApplied={setFilter} data={filterData} users={teamUsers} isAgent={isAgent} />
-      <form className="dl-filters" onSubmit={handleStartQueue}>
-        <strong className="dl-sec-title">{computedQueueLeads.length} pending calls</strong>
-
-        <div className="dl-filter-grid">
-          <label className="dl-label">
-            <span>Per page:</span>
+      <LeadFilterBar applied={filter} setApplied={setFilter} data={filterData} users={teamUsers} isAgent={isAgent}>
+        <form className="dl-bar" onSubmit={handleStartQueue}>
+          <strong className="dl-sec-title">{computedQueueLeads.length} pending calls</strong>
+          <label className="dl-bar-page">
+            <span>Per page</span>
             <select
               className="cp-select"
               value={effectivePageSize}
@@ -1248,17 +1244,11 @@ export default function DialerSection({
               ))}
             </select>
           </label>
-
-          <div className="dl-filter-actions">
-            <button
-              type="submit"
-              className="cp-btn dl-start"
-            >
-              ▶ Start Calling ({paginatedQueueLeads.length})
-            </button>
-          </div>
-        </div>
-      </form>
+          <button type="submit" className="cp-btn dl-start">
+            ▶ Start Calling ({paginatedQueueLeads.length})
+          </button>
+        </form>
+      </LeadFilterBar>
 
       <DialerQueueTable
         paginatedQueueLeads={paginatedQueueLeads}
