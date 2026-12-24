@@ -33,7 +33,7 @@ class SyncActivity : AppCompatActivity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun label(t: String, size: Float, bold: Boolean = false, color: Int = 0xFF0F172A.toInt()) =
+    private fun label(t: String, size: Float, bold: Boolean = false, color: Int = 0xFF101C36.toInt()) =
         TextView(this).apply {
             text = t; textSize = size; setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
@@ -51,13 +51,13 @@ class SyncActivity : AppCompatActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(24))
         }
         summary = label("", 15f, true)
-        notice = label("", 13f, color = 0xFFB45309.toInt())
+        notice = label("", 13f, color = 0xFF92400E.toInt())
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         col.addView(label("Call sync", 22f, true))
         col.addView(summary)
         col.addView(notice)
-        lastSynced = label("", 13f, color = 0xFF64748B.toInt())
+        lastSynced = label("", 13f, color = 0xFF52607A.toInt())
         col.addView(lastSynced)
         syncBtn = button("Sync Call Logs") { runManualSync() }
         col.addView(syncBtn)
@@ -96,12 +96,12 @@ class SyncActivity : AppCompatActivity() {
 
     private fun stateText(e: JSONObject): Pair<String, Int> = when (e.optString("state")) {
         State.SYNCED ->
-            if (e.has("crm") && !e.optBoolean("crm")) Pair("Not a CRM customer - not saved", 0xFF64748B.toInt())
-            else Pair("Synced ✓", 0xFF15803D.toInt())
-        State.PENDING -> Pair("Waiting to sync...", 0xFF1D4ED8.toInt())
-        State.FAILED -> Pair("Failed: " + e.optString("err").ifEmpty { "will retry" }, 0xFFB91C1C.toInt())
-        State.NOT_FOUND -> Pair("Waiting to sync...", 0xFF1D4ED8.toInt())
-        State.BLOCKED -> Pair("Could not sync - ask your admin", 0xFFB91C1C.toInt())
+            if (e.has("crm") && !e.optBoolean("crm")) Pair("Not a CRM customer - not saved", 0xFF52607A.toInt())
+            else Pair("Synced ✓", 0xFF166534.toInt())
+        State.PENDING -> Pair("Waiting to sync...", 0xFF1F5FBF.toInt())
+        State.FAILED -> Pair("Failed: " + e.optString("err").ifEmpty { "will retry" }, 0xFFB42318.toInt())
+        State.NOT_FOUND -> Pair("Waiting to sync...", 0xFF1F5FBF.toInt())
+        State.BLOCKED -> Pair("Could not sync - ask your admin", 0xFFB42318.toInt())
         else -> Pair("", Color.GRAY)
     }
 
@@ -121,7 +121,7 @@ class SyncActivity : AppCompatActivity() {
         list.removeAllViews()
         val rows = Store.ledger(this).sortedByDescending { it.optLong("dateMs") }.take(100)
         if (rows.isEmpty()) {
-            list.addView(label("No calls yet. Calls with CRM customers appear here after they end.", 13f, color = 0xFF64748B.toInt()))
+            list.addView(label("No calls yet. Calls with CRM customers appear here after they end.", 13f, color = 0xFF52607A.toInt()))
             return
         }
         val fmt = SimpleDateFormat("d MMM, HH:mm", Locale.getDefault())
@@ -134,7 +134,7 @@ class SyncActivity : AppCompatActivity() {
             val callStatus = if (e.optString("type") == "missed" || dur == 0L) "Not connected" else "Connected"
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundColor(0xFFF8FAFC.toInt())
+                setBackgroundColor(0xFFF3F5F8.toInt())
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT

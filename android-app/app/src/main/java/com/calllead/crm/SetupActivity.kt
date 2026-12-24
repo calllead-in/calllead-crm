@@ -26,7 +26,7 @@ class SetupActivity : AppCompatActivity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun text(t: String, size: Float, bold: Boolean = false, color: Int = 0xFF0F172A.toInt()) =
+    private fun text(t: String, size: Float, bold: Boolean = false, color: Int = 0xFF101C36.toInt()) =
         TextView(this).apply {
             text = t; textSize = size; setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -39,7 +39,7 @@ class SetupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val grey = 0xFF475569.toInt()
+        val grey = 0xFF52607A.toInt()
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(28))

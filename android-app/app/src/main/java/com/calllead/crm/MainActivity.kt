@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         web = WebView(this)
         // Slim bar above the CRM: "Sync Call Logs" button + last-synced time.
         val density = resources.displayMetrics.density
-        syncLabel = TextView(this).apply { textSize = 12f; setTextColor(0xFF475569.toInt()) }
+        syncLabel = TextView(this).apply { textSize = 12f; setTextColor(0xFF52607A.toInt()) }
         syncLabel.textSize = 13f
         syncBtn = Button(this).apply {
             text = "Sync Call Logs"; isAllCaps = false; textSize = 14f
@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setBackgroundColor(0xFFF1F5F9.toInt())
+            setBackgroundColor(0xFFF3F5F8.toInt())
             setPadding((12 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
             addView(syncLabel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(syncBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
@@ -107,7 +107,7 @@ class MainActivity : AppCompatActivity() {
                 text = "Cannot open CallLead.\nCheck your internet connection."
                 textSize = 16f
                 gravity = android.view.Gravity.CENTER
-                setTextColor(0xFF0F172A.toInt())
+                setTextColor(0xFF101C36.toInt())
                 setPadding(0, 0, 0, pad)
             })
             addView(Button(context).apply {

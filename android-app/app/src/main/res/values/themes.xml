@@ -1,8 +1,11 @@
 <resources>
     <style name="Theme.CallLead" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="colorPrimary">#0F2846</item>
-        <item name="colorPrimaryDark">#0F2846</item>
-        <item name="colorAccent">#F97316</item>
+        <item name="colorPrimary">#12284C</item>
+        <item name="colorPrimaryDark">#12284C</item>
+        <item name="colorAccent">#1F5FBF</item>
+        <item name="android:textColorPrimary">#101C36</item>
+        <item name="android:textColorSecondary">#52607A</item>
+        <item name="android:statusBarColor">@android:color/white</item>
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="27">true</item>
