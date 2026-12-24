@@ -1,0 +1,12 @@
+[
+{"callout":"Every lead followed up","vo":"Leads slip when calls go untracked. CallLead helps your team call, log, and follow up.","shots":[["brand"],["follow-ups",0.5,0.5,1.0,0.55,0.4,1.18]]},
+{"callout":"Your process. Your fields.","vo":"Give each campaign its own statuses, fields, dispositions and forms. Import leads from CSV, or by API.","shots":[["campaign_open",0.5,0.5,1.0,0.55,0.62,1.3]]},
+{"callout":"Bulk actions and Recycle Bin","vo":"Select leads across a filter, act in bulk, and restore deleted prospects.","shots":[["bulk",0.55,0.5,1.0,0.5,0.75,1.35],["bin",0.5,0.5,1.15,0.5,0.45,1.4]]},
+{"callout":"Call from the laptop, talk on Android","vo":"Click to call on your laptop, and the alert reaches your Android phone. Save the outcome and callback, with your list right beside it.","shots":[["call",0.5,0.5,1.0,0.68,0.4,1.35]]},
+{"callout":"SMS, WhatsApp and email templates","vo":"Send SMS, WhatsApp or email from your own apps, with lead details filled in.","shots":[["tpl_whatsapp",0.55,0.7,1.2,0.55,0.68,1.35],["tpl_sms",0.55,0.68,1.35,0.55,0.68,1.25],["tpl_email",0.55,0.68,1.25,0.55,0.7,1.35]]},
+{"callout":"Website chat that creates leads","vo":"Website chat answers common questions, hands over to a live agent, and creates the lead.","shots":[["widget"],["chat",0.55,0.3,1.25,0.55,0.35,1.4]]},
+{"callout":"One Reports area","vo":"See calling by hour, agent handling time, follow-up performance, and message counts, filtered by date.","shots":[["r_hourly",0.55,0.4,1.1,0.55,0.4,1.35],["r_agent",0.55,0.45,1.15,0.55,0.4,1.45],["r_sends",0.55,0.4,1.25,0.55,0.4,1.4]]},
+{"callout":"CSV, Excel and scheduled email","vo":"Download CSV or Excel, or have reports emailed daily, weekly or monthly.","shots":[["schedule",0.55,0.5,1.1,0.55,0.45,1.4]]},
+{"callout":"Roles, auto sign-out and billing","vo":"Set roles and automatic sign out. Manage licences, coupons and KYC in Account Setup.","shots":[["users",0.55,0.4,1.1,0.55,0.35,1.35],["payment",0.55,0.3,1.55,0.45,0.3,1.75]]},
+{"callout":"","vo":"Start your fifteen day trial with five seats, or book a walkthrough today.","shots":[["end"]]}
+]
