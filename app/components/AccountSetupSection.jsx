@@ -11,6 +11,7 @@ import dynamic from "next/dynamic";
 import RecordsDeletePanel from "@/app/components/billing/RecordsDeletePanel";
 import { isoBounds, saveBlob } from "@/lib/billingRecords";
 import { csvCell } from "@/lib/campaignCsv";
+import { useUserStatus, InactiveDaysSetting } from "@/app/components/account-setup/UserStatus";
 
 const tabLoading = () => <div className="s8-loading" role="status">Loading…</div>;
 const TeamLicensesSection = dynamic(() => import("@/app/components/TeamLicensesSection"), { loading: tabLoading });
@@ -292,6 +293,10 @@ export default function AccountSetupSection({
     }
   }, [selectedUserIdForTimeout, tenantScopedUsers]);
 
+  const isPlatformAccess = ["super_admin", "noc", "knock", "provisioning"].includes(profile?.role);
+  const statusTenantId = isPlatformAccess ? selectedTenantScope : profile?.role === "tenant_admin" ? profile.tenant_id : "";
+  const access = useUserStatus(session, activeSubTab === "user_config" ? statusTenantId : "", onNotify);
+
   const kycTenantId = !isGlobalStaff
     ? profile?.tenant_id || selectedTenantScope || ""
     : "";
@@ -493,6 +498,8 @@ export default function AccountSetupSection({
       onNotify?.(
         selectedUserTimeoutVal === "default"
           ? "User reset to Tenant Default inactivity timeout."
+          : selectedUserTimeoutVal === "-1"
+          ? "User will never be auto-logged out."
           : `User inactivity timeout set to ${selectedUserTimeoutVal} minutes.`
       );
       await Promise.all([onReload?.(), loadActivityLogs()]);
@@ -675,7 +682,7 @@ export default function AccountSetupSection({
               >
                 <div>
                   <h3 className="s8-heading-2">
-                    Inactivity Auto-Logout Settings (All Roles)
+                    Session &amp; Inactivity Policy
                   </h3>
                   <p
                     className="s8-text-2"
@@ -773,6 +780,7 @@ export default function AccountSetupSection({
                           {m} Minutes
                         </option>
                       ))}
+                      <option value="-1">Never</option>
                     </select>
 
                     <button
@@ -785,6 +793,13 @@ export default function AccountSetupSection({
                     </button>
                   </div>
                 </div>
+
+                {statusTenantId && (
+                  <div className="s8-card-8">
+                    <strong className="s8-strong">3. Dormant Account Auto-Deactivation</strong>
+                    <InactiveDaysSetting access={access} />
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -798,6 +813,7 @@ export default function AccountSetupSection({
             licenseHistory={licenseHistory}
             onReload={onReload}
             onNotify={onNotify}
+            access={access}
           />
         </>
       )}

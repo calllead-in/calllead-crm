@@ -2046,7 +2046,7 @@ export default function ReportsSection({
 
   const hierarchySubtitle = useMemo(() => {
     const rangeLabel = `${activeRange.start.toLocaleDateString()} – ${activeRange.end.toLocaleDateString()} (Max 1 Month)`;
-    const idleLabel = `Idle Auto-Logout: ${inactivityTimeoutMinutes}m`;
+    const idleLabel = `Idle Auto-Logout: ${inactivityTimeoutMinutes < 0 ? "Never" : `${inactivityTimeoutMinutes}m`}`;
     if (isFullTenantViewer) {
       return `Admin View · ${rangeLabel} · ${visibleUsers.length} user(s) · ${idleLabel}`;
     }

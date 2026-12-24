@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { buildHierarchyOptions, normalizeTelephonyType } from "@/lib/hierarchy";
-import { useUserStatus, UserStatusSelect, InactiveDaysSetting } from "@/app/components/account-setup/UserStatus";
+import { UserStatusSelect } from "@/app/components/account-setup/UserStatus";
 import { confirmDialog } from "@/lib/confirmDialog";
 
 const STATUS_BADGE = {
@@ -38,11 +38,11 @@ export default function TeamLicensesSection({
   licenseHistory = [],
   onReload,
   onNotify,
+  access,
 }) {
   const isSuperAdmin = profile?.role === "super_admin";
   const isPlatformAccess = ["super_admin", "noc", "knock", "provisioning"].includes(profile?.role);
   const statusTenantId = isPlatformAccess ? selectedTenantScope : profile?.role === "tenant_admin" ? profile.tenant_id : "";
-  const access = useUserStatus(session, statusTenantId, onNotify);
   const { reload: reloadStatuses } = access;
   useEffect(() => { reloadStatuses(); }, [teamUsers.length, reloadStatuses]); // new users need a status
 
@@ -606,7 +606,6 @@ export default function TeamLicensesSection({
       )}
 
       <div className="s8-card-17">
-        {statusTenantId && <InactiveDaysSetting access={access} />}
         <div className="s8-bar-4">
           <div className="s8-row-8">
             <button

@@ -2,6 +2,7 @@ import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
+import { NEVER_LOGOUT } from "@/lib/sessionIdle";
 import { isGlobalStaffProfile } from "@/lib/accessControl";
 
 export const dynamic = "force-dynamic";
@@ -111,9 +112,9 @@ export async function PATCH(req) {
           ? null
           : Number(rawMins);
 
-      if (nextUserMins !== null && !ALLOWED_MINUTES.has(nextUserMins)) {
+      if (nextUserMins !== null && nextUserMins !== NEVER_LOGOUT && !ALLOWED_MINUTES.has(nextUserMins)) {
         return NextResponse.json(
-          { error: "Choose Default, 15, 20, 30, 45, or 60 minutes." },
+          { error: "Choose Default, Never, 15, 20, 30, 45, or 60 minutes." },
           { status: 400 }
         );
       }

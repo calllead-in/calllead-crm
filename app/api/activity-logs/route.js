@@ -1,6 +1,6 @@
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
-import { deriveIdleEnd } from "@/lib/sessionIdle";
+import { deriveIdleEnd, NEVER_LOGOUT } from "@/lib/sessionIdle";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { isGlobalStaffProfile } from "@/lib/accessControl";
 
@@ -253,8 +253,14 @@ export async function GET(req) {
 
     const baseLogs = Array.isArray(actRes.data) ? actRes.data : [];
     const endedRows = Array.isArray(sessRes.data) ? sessRes.data : [];
+    const { data: exemptRows } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("inactivity_timeout_minutes", NEVER_LOGOUT);
+    const exemptIds = new Set((exemptRows || []).map((p) => String(p.id)));
     const nowMsAct = Date.now();
     const staleRows = (Array.isArray(staleRes.data) ? staleRes.data : [])
+      .filter((r) => !exemptIds.has(String(r?.user_id)))
       .map((r) => {
         const idleEnd = deriveIdleEnd(r, nowMsAct);
         return idleEnd

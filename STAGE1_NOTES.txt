@@ -1,0 +1,7 @@
+Stage 1. Copy these files over the same paths in your repo. No SQL migration needed.
+1. Coupon offer banner shows only on the Account Setup tab.
+2. Individual User Override has "Never" (stored as -1). Company default is unchanged.
+3. Dormant-days setting moved to card 3 under "Session & Inactivity Policy".
+4. Reports show "Idle", not "inactivity_logout", for exempt users; no forced-logout log for stale exempt sessions.
+Notes: a change to a user's override applies after that user reloads the page.
+Exempt users who stay signed in through a long idle gap may have the gap counted in login hours once they resume.

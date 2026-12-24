@@ -26,6 +26,7 @@ import AuthShell, { PasswordInput } from "@/app/components/AuthShell";
 import { chatApi, fetchChatAccess } from "@/lib/chatClient";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
 import CouponOfferBanner from "@/app/components/CouponOfferBanner";
+import { NEVER_LOGOUT, SESSION_IDLE_MS } from "@/lib/sessionIdle";
 import AppUpdateBanner from "@/app/components/AppUpdateBanner";
 import { isChunkLoadError, reloadOnceForChunkError, installChunkErrorListener } from "@/lib/chunkReload";
 import IncomingCallBanner from "@/app/components/IncomingCallBanner";
@@ -514,7 +515,7 @@ export default function HomePage() {
 
   const effectiveInactivityMinutes = useMemo(() => {
     const userOverride = Number(profile?.inactivity_timeout_minutes || 0);
-    if (userOverride >= 1) return userOverride;
+    if (userOverride === NEVER_LOGOUT || userOverride >= 1) return userOverride;
     const tenantDefault = Number(tenantInactivityMinutes || 0);
     if (tenantDefault >= 1) return tenantDefault;
     return 15;
@@ -569,7 +570,9 @@ export default function HomePage() {
   useEffect(() => {
     if (!session?.user || !profile?.id) return;
 
-    const timeoutMs = effectiveInactivityMinutes * 60 * 1000;
+    const neverLogout = effectiveInactivityMinutes === NEVER_LOGOUT;
+    // Exempt users are never signed out, but heartbeats still stop after 15 idle minutes so login hours stay honest.
+    const timeoutMs = neverLogout ? SESSION_IDLE_MS : effectiveInactivityMinutes * 60 * 1000;
     const warningWindowMs = Math.min(60 * 1000, Math.floor(timeoutMs / 3));
 
     const activityEvents = [
@@ -606,6 +609,10 @@ export default function HomePage() {
     window.addEventListener("storage", onStorageSync);
 
     const idleInterval = window.setInterval(() => {
+      if (neverLogout) {
+        setIdleWarningSecondsLeft(null);
+        return;
+      }
       if (isDocumentHidden() && !isWallboardKeepAliveActive) {
         return;
       }
@@ -2329,7 +2336,7 @@ export default function HomePage() {
           />
         )}
 
-      {isTenantAdmin && (
+      {isTenantAdmin && activeTab === "Account Setup" && (
         <CouponOfferBanner
           session={session}
           onPay={() => {

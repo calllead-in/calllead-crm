@@ -1,6 +1,6 @@
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
-import { deriveIdleEnd, getRealEnd } from "@/lib/sessionIdle";
+import { deriveIdleEnd, getRealEnd, NEVER_LOGOUT } from "@/lib/sessionIdle";
 import { createClient } from "@supabase/supabase-js";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { HIERARCHY_ADMIN_ROLES, getDescendantUserIds } from "@/lib/hierarchy";
@@ -508,6 +508,13 @@ export async function GET(req) {
       (a, b) => b.filtered_leads - a.filtered_leads || b.total_leads - a.total_leads
     );
 
+    const { data: exemptRows } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("inactivity_timeout_minutes", NEVER_LOGOUT);
+    const exemptIds = new Set((exemptRows || []).map((p) => String(p.id)));
+
     const nowMsSess = Date.now();
     const formattedSessions = sessionList.map((s) => {
       const idleEnd = deriveIdleEnd(s, nowMsSess);
@@ -519,7 +526,7 @@ export async function GET(req) {
         logout_at: getRealEnd(s, nowMsSess) || s.ended_at || "",
         last_seen_at: s.last_seen_at || "",
         status: idleEnd
-          ? "inactivity_logout"
+          ? exemptIds.has(String(s.user_id)) ? "Idle" : "inactivity_logout"
           : s.status || (s.ended_at ? "logged_out" : "active"),
         device_info: s.device_info || s.ip_address || "-",
       };

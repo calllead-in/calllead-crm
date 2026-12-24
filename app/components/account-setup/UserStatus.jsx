@@ -4,7 +4,7 @@ import { safeJsonFetch } from "@/lib/crmHelpers";
 
 const OPTIONS = [["active", "Active"], ["change_password", "Active + change password"], ["blocked", "Blocked"], ["inactive", "Inactive"]];
 
-// Statuses of one tenant's users, and the "Inactive after N days" setting.
+// Statuses of one tenant's users, and the dormant account setting.
 export function useUserStatus(session, tenantId, onNotify) {
   const [data, setData] = useState({ statuses: {}, inactive_after_days: null });
   const call = useCallback((url, options = {}) => safeJsonFetch(url, {
@@ -36,7 +36,7 @@ export function useUserStatus(session, tenantId, onNotify) {
     days: data.inactive_after_days,
     reload: load,
     setStatus: (userId, status, password) => send("POST", { user_id: userId, status, password }, "User status saved."),
-    saveDays: (days) => send("PUT", { tenant_id: tenantId, days: Number(days) }, "Inactive days saved."),
+    saveDays: (days) => send("PUT", { tenant_id: tenantId, days: Number(days) }, "Dormant account limit saved."),
   };
 }
 
@@ -87,9 +87,9 @@ export function InactiveDaysSetting({ access }) {
   const [value, setValue] = useState("");
   return (
     <form className="s8-row-8" onSubmit={async (e) => { e.preventDefault(); if (await access.saveDays(value)) setValue(""); }}>
-      <span>Inactive after {access.days ?? "…"} days (0 = off)</span>
+      <span>Deactivate after {access.days ?? "…"} days without activity (0 = off). Agents, team leaders and supervisors only.</span>
       <input type="number" min="0" max="365" required value={value} onChange={(e) => setValue(e.target.value)}
-        placeholder="New value" aria-label="Inactive after days" className="s8-control-8 ix-103" />
+        placeholder="New value" aria-label="Deactivate after days" className="s8-control-8 ix-103" />
       <button type="submit" className="s8-btn-16">Save</button>
     </form>
   );
