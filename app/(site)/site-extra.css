@@ -7,7 +7,7 @@
 .site .xp-tabs{display:grid;gap:8px;align-content:start}
 .site .xp-tab{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;min-height:44px}
 .site .xp-tab:hover{background:var(--soft);color:var(--ink)}
-.site .xp-tab.on{background:linear-gradient(135deg,var(--brand),#6366f1);color:#fff;border-color:transparent}
+.site .xp-tab.on{background:linear-gradient(135deg,var(--brand),#1f5fbf);color:#fff;border-color:transparent}
 .site .xp-panel{padding:26px}.site .xp-panel:hover{transform:none}
 .site .xp-tab:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .site .chat-mock{border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 24px 50px -24px rgba(15,23,42,.4);overflow:hidden;max-width:380px;margin:0 auto;width:100%}
@@ -33,3 +33,13 @@
 .site .ftr .co{font-size:.88rem;color:#94a3b8;margin:4px 0}
 @media(max-width: 1023px){.site .stats{grid-template-columns:repeat(2,1fr)}.site .xp{grid-template-columns:1fr}.site .xp-tabs{grid-template-columns:repeat(2,1fr)}}
 @media(max-width: 767px){.site .xp-tabs{grid-template-columns:1fr}}
+
+/* Flat, left-aligned, no decorative icons */
+.site .ico{display:none}
+.site :is(.card,details,.stat){border-radius:8px;box-shadow:none}
+.site .card:hover{transform:none;box-shadow:none}
+.site :is(.btn,.btn.p){border-radius:6px;box-shadow:none;background-image:none;min-height:44px}
+.site .btn.sm{min-height:36px}
+.site .cta{background:var(--dark);border-radius:8px;text-align:left}
+.site h1,.site h2{letter-spacing:-.01em;text-wrap:balance}
+.site .lead{max-width:65ch}

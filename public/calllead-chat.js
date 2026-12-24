@@ -41,7 +41,7 @@
     host.setAttribute("data-calllead-chat", "");
     document.body.appendChild(host);
     var root = host.attachShadow({ mode: "open" });
-    var col = siteSkin ? "#4f46e5" : cfg.theme_color;
+    var col = siteSkin ? "#1f5fbf" : cfg.theme_color;
     root.innerHTML =
       "<style>" +
       ":host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}" +
@@ -68,7 +68,7 @@
       ".sug{display:none;flex-direction:column;gap:4px;padding:6px 8px 0;background:#fff;border-top:1px solid #e2e8f0}.sug.on{display:flex}.sug button{text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#0f172a}.sug button:hover{border-color:" + col + "}" +
       ".err{color:#b91c1c;font-size:12px}.form button{background:" + col + ";color:#fff;border:0;border-radius:8px;padding:9px;cursor:pointer;font-size:14px}" +
       // Same values as app/(site)/site.css: brand gradient, ink, corner radius and text size.
-      (siteSkin ? ".panel{border-radius:16px;border:1px solid #e2e8f0}.hd{font-weight:800}.hd,.btn,.send,.form button,.m.me{background:linear-gradient(135deg,#4f46e5,#6366f1)}.form button,.send{border-radius:12px;font-weight:700}.m,.ft input,.form input:not([type=checkbox]),.send,.form button{font-size:15px}.ft input,.form input:not([type=checkbox]){border-radius:12px}@media (max-width:600px){.panel{border:0;border-radius:0}}" : "") +
+      (siteSkin ? ".panel{border-radius:16px;border:1px solid #e2e8f0}.hd{font-weight:800}.hd,.btn,.send,.form button,.m.me{background:linear-gradient(135deg,#1f5fbf,#1f5fbf)}.form button,.send{border-radius:12px;font-weight:700}.m,.ft input,.form input:not([type=checkbox]),.send,.form button{font-size:15px}.ft input,.form input:not([type=checkbox]){border-radius:12px}@media (max-width:600px){.panel{border:0;border-radius:0}}" : "") +
       "</style>" +
       '<div class="' + (embedded ? "emb" : "") + '">' +
       (embedded ? "" : '<button class="btn" aria-label="Open chat">&#128172;</button>') +

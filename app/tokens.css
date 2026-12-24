@@ -46,3 +46,14 @@
 @media (pointer:fine){
   .cl-callpage .cw-radios .cw-radio:nth-child(-n+9)::after{counter-increment:disp;content:counter(disp);margin-left:auto;color:var(--cl-muted);font-size:12px}
 }
+
+/* Reports: one totals strip instead of separate colored cards */
+.cl-shell .rpt-grid:has(>.rpt-kpi){gap:1px;background:var(--cl-line);border:1px solid var(--cl-line);border-radius:var(--cl-radius);overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.cl-shell .rpt-kpi{border:0;border-radius:0;background:#fff;padding:10px 14px}
+.cl-shell .rpt-text-4{font-size:24px;color:var(--cl-ink)}
+
+/* One table pattern: horizontal rules, quiet header */
+.cl-shell table{border:0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cl-shell table :is(th,td){border:0;border-bottom:1px solid var(--cl-line);vertical-align:middle}
+.cl-shell table th{font-size:12px;color:var(--cl-muted);background:#eef1f6;white-space:nowrap}
+.cl-shell table tbody tr:last-child td{border-bottom:0}
