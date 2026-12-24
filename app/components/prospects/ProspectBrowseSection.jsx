@@ -538,7 +538,8 @@ export default function ProspectBrowseSection({
   const openRecordRef = useRef("");
   const okToSwitch = useCallback(async (next) => {
     const open = openRecordRef.current;
-    return !open || open === next || confirmDialog("Leave the open record? Anything not saved on it will be lost.");
+    if (open === next) return false; // already open: do not start the call again
+    return !open || confirmDialog("Leave the open record? Anything not saved on it will be lost.");
   }, []);
 
   const handleOpenCallWorkspace = useCallback(

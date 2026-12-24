@@ -3,6 +3,7 @@
 import { isClosedStatusLike } from "@/lib/dispositionConfig";
 import { useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
+import { confirmDialog } from "@/lib/confirmDialog";
 import { canRoleMakeCalls, isTenantAdminRole } from "@/lib/hierarchy";
 
 function maskPhone(phone) {
@@ -244,8 +245,16 @@ export default function FollowUpsSection({
     );
   }, [activeCallLead, callFields]);
 
-  function openSinglePageCallView(lead) {
+  // With the list beside an open record, ask before replacing it (opening a call also dials).
+  async function okToSwitch(next) {
+    const open = activeCallLead && canCall ? `call:${activeCallLead.id}` : editingLead ? `edit:${editingLead.id}` : "";
+    if (open === next) return false;
+    return !open || confirmDialog("Leave the open record? Anything not saved on it will be lost.");
+  }
+
+  async function openSinglePageCallView(lead) {
     if (!lead || !canCall || isTenantAdmin) return;
+    if (!(await okToSwitch(`call:${lead.id}`))) return;
     setEditingLeadId(null);
     setActiveCallLeadId(lead.id);
     setCallDisposition(lead.disposition || "");
@@ -267,8 +276,9 @@ export default function FollowUpsSection({
     setFormResponses({});
   }
 
-  function openEditFollowUpView(lead) {
+  async function openEditFollowUpView(lead) {
     if (!lead) return;
+    if (!(await okToSwitch(`edit:${lead.id}`))) return;
     setActiveCallLeadId(null);
     setEditingLeadId(lead.id);
     setEditName(lead.name || "");
@@ -426,10 +436,11 @@ export default function FollowUpsSection({
     }
   }
 
+  let detail = null;
   if (editingLead) {
     const hidePhone = Boolean(projectById[editingLead.project_id]?.hide_phone_numbers);
-    return (
-      <section className="fux-stack-14">
+    detail = (
+      <section key={`edit:${editingLead.id}`} className="fux-stack-14">
         <div
           className="fux-bar"
         >
@@ -527,7 +538,7 @@ export default function FollowUpsSection({
     );
   }
 
-  if (activeCallLead && canCall) {
+  else if (activeCallLead && canCall) {
     const hidePhone = Boolean(projectById[activeCallLead.project_id]?.hide_phone_numbers);
     const isLeadHidden = hiddenLeadIds.has(activeCallLead.id);
     const assignee = userById[activeCallLead.assigned_to];
@@ -557,8 +568,8 @@ export default function FollowUpsSection({
       });
     }
 
-    return (
-      <section className="fux-stack-16">
+    detail = (
+      <section key={`call:${activeCallLead.id}`} className="fux-stack-16">
         <div
           className="fux-bar-2"
         >
@@ -794,7 +805,8 @@ export default function FollowUpsSection({
   }
 
   return (
-    <section className="fux-stack-14">
+    <div className={detail ? "pb-split" : undefined}>
+    <section className="fux-stack-14 fu-list">
       <div
         className="fux-bar-3"
       >
@@ -937,7 +949,7 @@ export default function FollowUpsSection({
                 <tr
                   key={l.id}
                   data-timing={badge.label}
-                  className={`fux-tr${isLeadHidden ? " is-hidden" : ""}`}
+                  className={`fux-tr${isLeadHidden ? " is-hidden" : ""}${String(l.id) === String(activeCallLeadId ?? editingLeadId) ? " is-open" : ""}`}
                 >
                   <td data-label="Lead">
                     <div className="fux-lead">{l.name}</div>
@@ -1033,5 +1045,7 @@ export default function FollowUpsSection({
         </table>
       </div>
     </section>
+    {detail && <aside className="pb-detail" aria-label="Open follow-up">{detail}</aside>}
+    </div>
   );
 }

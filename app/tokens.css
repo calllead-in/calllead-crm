@@ -81,3 +81,8 @@
   .pb-split>.pb-wrap{display:block;min-width:0}
   .pb-detail{position:sticky;top:8px;z-index:41;max-height:calc(100dvh - 16px);overflow:auto;min-width:0}
 }
+
+/* Follow-ups use the same split view */
+.pb-split>.fu-list{display:none}
+.cl-shell .pb-split tr.is-open{box-shadow:inset 3px 0 0 var(--cl-brand);background:#e8f0fb}
+@media (min-width:1280px){.pb-split>.fu-list{display:grid;min-width:0}}
