@@ -22,6 +22,7 @@ import {
   buildIngestCurlSample,
 } from "@/lib/leadSampleHelpers";
 import PortalHeader from "@/app/components/PortalHeader";
+import AuthShell, { PasswordInput } from "@/app/components/AuthShell";
 import { chatApi, fetchChatAccess } from "@/lib/chatClient";
 import FollowUpAlertsBanner from "@/app/components/FollowUpAlertsBanner";
 import CouponOfferBanner from "@/app/components/CouponOfferBanner";
@@ -1984,71 +1985,25 @@ export default function HomePage() {
 
   if (!session || !profile) {
     return (
-      <div
-        className="ix-180"
-      >
-        <h2 className="ix-181">CallLead</h2>
-        <p
-          className="ix-182"
-        >
-          Sign in to access your calling workspace.
-        </p>
-        <form onSubmit={handleLogin} className="ix-183">
-          <input aria-label="Email address"
-            type="email"
-            placeholder="Email address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="ix-184"
-          />
-          <input aria-label="Password"
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="ix-184"
-          />
+      <AuthShell title="Sign in" intro="Use your CRM email and password.">
+        <form onSubmit={handleLogin} className="au-fields">
+          <label className="au-field">
+            <span>Email address</span>
+            <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required className="au-input" />
+          </label>
+          <PasswordInput label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <Turnstile key={captchaRound} onToken={setCaptcha} />
-          <button
-            type="submit"
-            disabled={submittingLogin}
-            style={{
-              padding: "9px 14px",
-              borderRadius: 6,
-              border: "1px solid #1d4ed8",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: submittingLogin ? "not-allowed" : "pointer",
-              opacity: submittingLogin ? 0.75 : 1,
-            }}
-          >
-            {submittingLogin ? "Signing In..." : "Sign In"}
+          <button type="submit" disabled={submittingLogin} className="au-btn au-btn--blue">
+            {submittingLogin ? "Signing in..." : "Sign in"}
           </button>
-          <button
-            type="button"
-            onClick={handleForgotPassword}
-            className="ix-185"
-          >
-            Forgot password? Email me a reset link
+          <button type="button" onClick={handleForgotPassword} className="au-textbtn">
+            Email me a password reset link
           </button>
         </form>
-        {resetNotice && (
-          <p className="ix-186">{resetNotice}</p>
-        )}
-        {authError && (
-          <p className="ix-187">
-            {authError}
-          </p>
-        )}
-        {statusMessage && (
-          <p className="ix-187">
-            {statusMessage}
-          </p>
-        )}
-      </div>
+        {resetNotice && <p className="au-note" role="status">{resetNotice}</p>}
+        {authError && <p className="au-note" role="alert">{authError}</p>}
+        {statusMessage && <p className="au-note" role="status">{statusMessage}</p>}
+      </AuthShell>
     );
   }
 

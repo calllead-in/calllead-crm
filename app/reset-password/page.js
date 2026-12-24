@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import AuthShell, { PasswordInput } from "@/app/components/AuthShell";
 
 // Landing page of the "Reset password" e-mail link (Supabase recovery flow).
 export default function ResetPasswordPage() {
@@ -47,9 +48,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="au-page">
-      <div className="au-card au-card--narrow">
-        <h2 className="au-title">Reset password</h2>
+    <AuthShell title="Reset password">
         {done ? (
           <div className="au-stack">
             <p className="au-ok-line" role="status">{msg}</p>
@@ -65,15 +64,14 @@ export default function ResetPasswordPage() {
           </p>
         ) : (
           <form onSubmit={submit} className="au-form au-stack" aria-busy={busy}>
-            <input aria-label="New password (min 6 chars)" type="password" className="au-input" placeholder="New password (min 6 chars)" value={pw} onChange={(e) => setPw(e.target.value)} disabled={busy} autoComplete="new-password" />
-            <input aria-label="Confirm new password" type="password" className="au-input" placeholder="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} disabled={busy} autoComplete="new-password" />
+            <PasswordInput label="New password (at least 8 characters)" value={pw} onChange={(e) => setPw(e.target.value)} disabled={busy} autoComplete="new-password" />
+            <PasswordInput label="Confirm new password" value={pw2} onChange={(e) => setPw2(e.target.value)} disabled={busy} autoComplete="new-password" />
             <button type="submit" disabled={busy} className={`au-btn au-btn--blue${busy ? " au-btn--busy" : ""}`}>
               {busy ? "Saving..." : "Set new password"}
             </button>
             {err && <span className="au-msg au-msg--err au-msg--flush" role="alert">{err}</span>}
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

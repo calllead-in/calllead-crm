@@ -1,0 +1,34 @@
+/* Design tokens and shell. Imported last, so these rules win at equal specificity. */
+:root{--cl-navy:#12284c;--cl-brand:#1f5fbf;--cl-live:#f97316;--cl-ink:#101c36;--cl-muted:#52607a;--cl-line:#dde3ec;--cl-bg:#f3f5f8;--cl-ok:#166534;--cl-warn:#92400e;--cl-danger:#b42318;--cl-radius:8px;--cl-control:6px}
+.cl-hdr{background:#fff}
+
+/* Sign in, sign up, reset */
+.au-page{min-height:100dvh;display:grid;place-items:center;align-content:center;padding:24px 16px;background:var(--cl-bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--cl-ink)}
+.au-card{background:#fff;border:1px solid var(--cl-line);border-top:3px solid var(--cl-navy);border-radius:var(--cl-radius);box-shadow:none}
+.au-logo{height:36px;width:auto;margin-bottom:20px}
+.au-title{font-size:20px;margin:0 0 4px}
+.au-input{min-height:44px;width:100%;box-sizing:border-box;border-radius:var(--cl-control);font-size:16px}
+.au-btn{min-height:44px;border-radius:var(--cl-control)}
+.au-btn--blue{background:var(--cl-brand);border-color:var(--cl-brand)}
+.au-fields{display:grid;gap:12px;margin-top:16px}
+.au-field{display:grid;gap:4px;font-size:14px;font-weight:600}
+.au-pw{display:flex;gap:6px}
+.au-pw button,.au-textbtn{min-height:44px;background:none;border:0;color:var(--cl-brand);font:inherit;cursor:pointer}
+.au-note{margin:12px 0 0;font-size:14px}
+.au-note[role="alert"]{color:var(--cl-danger)}
+
+/* Desktop and installed Windows app: left rail */
+@media (min-width:1024px) and (min-height:600px){
+  .cl-shell{max-width:none;margin:0;padding-left:232px}
+  .cl-hdr{position:fixed;top:0;bottom:0;left:0;width:208px;margin:0;display:flex;flex-direction:column;border:0;border-right:1px solid var(--cl-line);border-radius:0}
+  .cl-hdr-top{flex-wrap:wrap;padding:12px}
+  .cl-hdr-logo{width:100%}
+  .cl-hdr-id{flex:1;min-width:0;overflow-wrap:anywhere}
+  .cl-hdr-email{display:none}
+  .cl-hdr-actions{width:100%;margin:0}
+  .cl-tabs{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;padding:8px;overflow-y:auto;border-top:1px solid var(--cl-line)}
+  .cl-tab{justify-content:flex-start;min-height:36px;font-size:14px}
+}
+
+/* Dense tables with a mouse */
+@media (pointer:fine){.cl-shell table :is(th,td){padding-block:7px}}
