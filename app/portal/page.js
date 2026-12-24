@@ -437,6 +437,7 @@ export default function HomePage() {
   const [followUpSingleLeadRequest, setFollowUpSingleLeadRequest] =
     useState(null);
 
+  const [followUpOpenId, setFollowUpOpenId] = useState(null);
   const [dismissedExpiryAlert, setDismissedExpiryAlert] = useState(false);
   const [accountSetupSubTabRequest, setAccountSetupSubTabRequest] =
     useState("");
@@ -1911,6 +1912,21 @@ export default function HomePage() {
     ]
   );
 
+  // Reminder "Open": stay in Follow-Ups and open the call screen there.
+  const handleOpenReminderLead = useCallback(
+    (lead) => {
+      if (!lead) return;
+      if (!allowedTabs.includes("Follow-Ups")) {
+        handleOpenFollowUpLead(lead);
+        return;
+      }
+      recordUserActivity();
+      setFollowUpOpenId(lead.id);
+      setActiveTab("Follow-Ups");
+    },
+    [allowedTabs, handleOpenFollowUpLead, recordUserActivity]
+  );
+
   async function handleForgotPassword() {
     setAuthError("");
     setResetNotice("");
@@ -2284,7 +2300,7 @@ export default function HomePage() {
             teamUsers={hierarchyOnlyTeamUsers}
             activeProjects={visibleAllProjects}
             selectedProjectId=""
-            onOpenFollowUpLead={handleOpenFollowUpLead}
+            onOpenFollowUpLead={handleOpenReminderLead}
           />
         )}
 
@@ -2491,7 +2507,8 @@ export default function HomePage() {
               )
             }
             onNotify={setStatusMessage}
-            onDialLead={handleOpenFollowUpLead}
+            openLeadId={followUpOpenId}
+            onOpenedLead={() => setFollowUpOpenId(null)}
             onPatchLeads={patchLocalLeads}
             onDeleteLeads={deleteLocalLeads}
           />

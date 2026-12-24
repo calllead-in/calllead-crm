@@ -1,7 +1,7 @@
 "use client";
 
 import { isClosedStatusLike } from "@/lib/dispositionConfig";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { confirmDialog } from "@/lib/confirmDialog";
 import ProspectCallWorkspace from "@/app/components/prospects/ProspectCallWorkspace";
@@ -56,6 +56,8 @@ export default function FollowUpsSection({
   onReload,
   onNotify,
   onPatchLeads,
+  openLeadId,
+  onOpenedLead,
 }) {
   const isTenantAdmin = isTenantAdminRole(profile?.role);
   const canCall = useMemo(() => canRoleMakeCalls(profile?.role), [profile?.role]);
@@ -232,6 +234,16 @@ export default function FollowUpsSection({
       else onNotify?.(res.data?.error || "Could not assign the lead to you.");
     }
   }
+
+  // A reminder was clicked: open that lead's call screen once the lead is loaded.
+  useEffect(() => {
+    if (!openLeadId) return;
+    const lead = (leads || []).find((l) => String(l.id) === String(openLeadId));
+    if (!lead) return;
+    onOpenedLead?.();
+    openSinglePageCallView(lead);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openLeadId, leads]);
 
   function closeSinglePageCallView() {
     setActiveCallLeadId(null);
