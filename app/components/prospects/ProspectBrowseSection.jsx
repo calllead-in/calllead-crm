@@ -534,16 +534,24 @@ export default function ProspectBrowseSection({
   const hasSelection = selectionCount > 0;
   const isDeleteBulk = bulkAction === "delete";
 
+  // With the list beside an open record, ask before replacing it: unsaved input would be lost.
+  const openRecordRef = useRef("");
+  const okToSwitch = useCallback(async (next) => {
+    const open = openRecordRef.current;
+    return !open || open === next || confirmDialog("Leave the open record? Anything not saved on it will be lost.");
+  }, []);
+
   const handleOpenCallWorkspace = useCallback(
-    (lead) => {
+    async (lead) => {
       if (!lead || !canCall) return;
+      if (!(await okToSwitch(`call:${lead.id}`))) return;
       setEditingLead(null);
       setCallingLeadId(lead.id);
       if (typeof onStartProspectCall === "function") {
         onStartProspectCall(lead);
       }
     },
-    [canCall, onStartProspectCall]
+    [canCall, onStartProspectCall, okToSwitch]
   );
 
   function handleApplyFilters(e) {
@@ -835,13 +843,18 @@ export default function ProspectBrowseSection({
     }
   }
 
+  openRecordRef.current =
+    activeCallingLead && canCall ? `call:${activeCallingLead.id}` : editingLead ? `edit:${editingLead.id}` : "";
+
+  let detail = null;
   if (activeCallingLead && canCall) {
     const campaignObj =
       projectById[activeCallingLead.project_id || activeCallingLead.campaign_id] ||
       null;
     const activeCallingHidePhone = Boolean(campaignObj?.hide_phone_numbers);
-    return (
+    detail = (
       <ProspectCallWorkspace
+        key={`call:${activeCallingLead.id}`}
         session={session}
         profile={profile}
         selectedTenantScope={selectedTenantScope}
@@ -860,13 +873,14 @@ export default function ProspectBrowseSection({
     );
   }
 
-  if (editingLead) {
+  else if (editingLead) {
     const editingHidePhone = Boolean(
       projectById[editingLead.project_id || editingLead.campaign_id]
         ?.hide_phone_numbers
     );
-    return (
+    detail = (
       <ProspectEditForm
+        key={`edit:${editingLead.id}`}
         session={session}
         profile={profile}
         selectedTenantScope={selectedTenantScope}
@@ -886,7 +900,9 @@ export default function ProspectBrowseSection({
 
   const emptyCell = (v) => (v === "" || v === null || v === undefined ? " pb-td-empty" : "");
 
+  // The list stays mounted while a record is open, so scroll position is kept.
   return (
+    <div className={detail ? "pb-split" : undefined}>
     <section className="pb-wrap">
       <div className="pb-head">
         <div className="pb-title-row">
@@ -1037,7 +1053,7 @@ export default function ProspectBrowseSection({
               const followUpLabel = formatFollowUpLabel(lead);
 
               return (
-                <tr key={lead.id} aria-selected={isAgent ? undefined : isSelected}>
+                <tr key={lead.id} aria-selected={isAgent ? undefined : isSelected} className={openRecordRef.current.endsWith(`:${lead.id}`) ? "is-open" : undefined}>
                   {!isAgent && (
                     <td className="pb-center" data-label="Select">
                       <input
@@ -1103,7 +1119,8 @@ export default function ProspectBrowseSection({
                       <button
                         type="button"
                         className="cp-btn ss-btn-sm"
-                        onClick={() => {
+                        onClick={async () => {
+                          if (!(await okToSwitch(`edit:${lead.id}`))) return;
                           setCallingLeadId(null);
                           setEditingLead(lead);
                         }}
@@ -1259,5 +1276,7 @@ export default function ProspectBrowseSection({
         </form>
       )}
     </section>
+    {detail && <aside className="pb-detail" aria-label="Open prospect">{detail}</aside>}
+    </div>
   );
 }

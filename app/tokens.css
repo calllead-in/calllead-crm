@@ -72,3 +72,12 @@
 @media (min-width:1024px) and (min-height:600px){
   .cl-shell .cp-tabs{position:sticky;top:0;z-index:20;background:var(--cl-bg)}
 }
+
+/* Prospects: list and record side by side on wide screens; record only below that */
+.pb-split>.pb-wrap{display:none}
+.cl-shell .pb-split tr.is-open{box-shadow:inset 3px 0 0 var(--cl-brand);background:#e8f0fb}
+@media (min-width:1280px){
+  .pb-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,44%);gap:12px;align-items:start}
+  .pb-split>.pb-wrap{display:block;min-width:0}
+  .pb-detail{position:sticky;top:8px;z-index:41;max-height:calc(100dvh - 16px);overflow:auto;min-width:0}
+}
