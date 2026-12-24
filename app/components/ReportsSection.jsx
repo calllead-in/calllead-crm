@@ -2043,6 +2043,10 @@ export default function ReportsSection({
     { id: "call_logs", label: `Call Logs (${normalizedCallRecords.length})` },
     { id: "workload", label: "Workload & Funnel" },
     { id: "channel_sends", label: "SMS / WhatsApp / Email" },
+    // Same roles the chat report API allows; a super admin first has to pick a company.
+    ...(["tenant_admin", "admin", "manager", "supervisor", "team_leader", "team_lead"].includes(role) || chatTenantId
+      ? [{ id: "website_chat", label: "Website Chat" }]
+      : []),
     { id: "scheduled_exports", label: `Scheduled Exports (${schedules.length})` },
   ];
 
@@ -2335,6 +2339,8 @@ export default function ReportsSection({
           rangeEnd={activeRange.end}
           userById={userById}
         />
+      ) : activeReportTab === "website_chat" ? (
+        <ChatReport key={chatTenantId} tenantId={chatTenantId} />
       ) : activeReportTab === "agent_reports" ? (
         <AgentReportTab
           session={session}
@@ -2419,7 +2425,6 @@ export default function ReportsSection({
           statusEditError={statusEditError}
         />
       )}
-      <ChatReport key={chatTenantId} tenantId={chatTenantId} />
     </section>
   );
 }
