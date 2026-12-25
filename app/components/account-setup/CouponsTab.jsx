@@ -191,7 +191,7 @@ export default function CouponsTab({ session, isSuperAdmin, tenants = [], onNoti
         </label>
         <label className="cp-check cp-wide">
           <input type="checkbox" checked={form.show_in_banner} disabled={busy} onChange={(e) => set("show_in_banner", e.target.checked)} />
-          Show to tenants in the banner and payment form (untick for private codes you send yourself)
+          Show to tenants (banner and payment form). "Any tenant" codes also show on the public website. Untick for private codes.
         </label>
         <label className="cp-field cp-wide">
           Note (optional, only you see it)

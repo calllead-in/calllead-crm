@@ -1,6 +1,8 @@
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import PricingCalculator from "./PricingCalculator";
+import OfferStrip from "../OfferStrip";
+import { getPublicOffers } from "@/lib/publicOffers.server";
 import { PRICING_SLABS, DURATION_OPTIONS, PLAN_INCLUDES, formatINR } from "@/lib/pricing";
 
 export const metadata = pageMetadata({
@@ -18,9 +20,13 @@ const FAQ = [
   ["Can I add users later?", "Yes. Add seats any time from the same Transactions tab."],
 ];
 
-export default function Pricing() {
+export const revalidate = 300;
+
+export default async function Pricing() {
+  const offers = await getPublicOffers();
   return (
     <>
+      <OfferStrip offers={offers} />
       <section className="page-h">
         <div className="wrap">
           <span className="eyebrow">Pricing</span>
@@ -55,7 +61,7 @@ export default function Pricing() {
 
       <section className="sec">
         <div className="wrap">
-          <PricingCalculator />
+          <PricingCalculator offers={offers} />
         </div>
       </section>
 

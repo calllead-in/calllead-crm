@@ -7,6 +7,8 @@ import FeatureExplorer from "./FeatureExplorer";
 import OpenChatButton from "./OpenChatButton";
 import ProductVideo from "./ProductVideo";
 import PricingCalculator from "./pricing/PricingCalculator";
+import OfferStrip from "./OfferStrip";
+import { getPublicOffers } from "@/lib/publicOffers.server";
 
 export const metadata = {
   title: { absolute: `Telecalling CRM & Lead Management Software | ${SITE.name}` },
@@ -14,8 +16,11 @@ export const metadata = {
   alternates: { canonical: "/" },
 };
 
+export const revalidate = 300;
+
 export default async function Home() {
   const company = await getPublicCompany();
+  const offers = await getPublicOffers();
   const lowest = PRICING_SLABS[PRICING_SLABS.length - 1].rates[12];
   const jsonLd = {
     "@context": "https://schema.org",
@@ -27,6 +32,8 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+
+      <OfferStrip offers={offers} />
 
       <section className="hero">
         <div className="wrap">
@@ -174,7 +181,7 @@ export default async function Home() {
           <span className="eyebrow">Pricing</span>
           <h2>Pay per user. Try your own numbers.</h2>
           <p className="lead">Bigger teams and longer plans get a lower rate. Tenant Admin access is free.</p>
-          <div className="mt24"><PricingCalculator /></div>
+          <div className="mt24"><PricingCalculator offers={offers} /></div>
           <p className="mt18"><Link href="/pricing" className="btn">See full pricing</Link></p>
         </div>
       </section>

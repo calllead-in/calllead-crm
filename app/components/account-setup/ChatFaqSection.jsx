@@ -3,7 +3,7 @@
 import Skeleton from "@/app/components/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
-import { FAQ_LIMITS, SAMPLE_FAQ_CSV, matchFaq, parseFaqCsv } from "@/lib/chatFaq";
+import { FAQ_LIMITS, SAMPLE_FAQ_CSV, faqsToCsv, matchFaq, parseFaqCsv } from "@/lib/chatFaq";
 import { confirmDialog } from "@/lib/confirmDialog";
 
 const EMPTY = { question: "", answer: "", keywords: "" };
@@ -101,11 +101,11 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
       () => setUpload(null)
     );
 
-  function downloadSample() {
-    const url = URL.createObjectURL(new Blob([SAMPLE_FAQ_CSV], { type: "text/csv;charset=utf-8;" }));
+  function saveCsv(text, name) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "chat_faq_sample.csv";
+    a.download = name;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -150,7 +150,10 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
             Upload CSV file
             <input type="file" accept=".csv,text/csv" onChange={pickFile} className="ix-61" />
           </label>
-          <button type="button" className="rpt-btn-white" onClick={downloadSample}>Download sample file</button>
+          <button type="button" className="rpt-btn-white" onClick={() => saveCsv(SAMPLE_FAQ_CSV, "chat_faq_sample.csv")}>Download sample file</button>
+          <button type="button" className="rpt-btn-white" disabled={!faqs.length} onClick={() => saveCsv(faqsToCsv(faqs), "chat_faqs.csv")}>
+            Download my FAQs
+          </button>
           <button type="button" className="rpt-btn-white" disabled={busy}
             onClick={() => run("POST", { body: { starter: true } }, (d) => `${d?.added || 0} starter FAQ(s) added.`)}>
             Add starter FAQs
