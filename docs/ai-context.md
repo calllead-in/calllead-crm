@@ -93,7 +93,7 @@ Env names (values never in repo): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPAB
 | P | Gap | Where / check |
 |---|---|---|
 | 1 | `hide_phone_numbers` not enforced by `/api/leads` or direct `leads` reads; UI masking only there | `api/leads/route.js` |
-| 1 | RLS lockdown ships as dry run (`do_apply := false`); live state unverified | run `supabase/check_lockdown.sql` |
+| 1 | RLS lockdown: docs say it was run; SQL file defaults to dry run, so confirm live | run `supabase/check_lockdown.sql` |
 | 1 | Both call webhooks use global secrets: `/api/webhook` updates by `external_call_id` with no tenant filter; `calls/webhook` takes `tenant_id` from body | webhook routes |
 | 2 | Shared ingest secret still accepted unless `CAMPAIGN_INGEST_ALLOW_SHARED=false` | Vercel env |
 | 2 | Raw DB/auth error messages returned | `auth/password`, `coupons/validate` |
@@ -109,7 +109,7 @@ Env names (values never in repo): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPAB
 
 **Repo hygiene**
 - Do not edit stale copies: root `components/`, `globals.css`, `theme.css`, `tokens.css`, `inline.css`, `*.patch`. Live CSS is in `app/`.
-- `docs/DOCUMENTATION.md` is partly stale (cites missing `docs/API.md`, `DATABASE.md`, `DESIGN.md`).
+- Full detail: `docs/DOCUMENTATION.md` (refreshed 25 Dec 2026). Older plan sections there are historical.
 - Large binaries committed (APK, tour video). `google-services.json` is committed: check its key restrictions.
 
 ## 6. Request-on-demand index

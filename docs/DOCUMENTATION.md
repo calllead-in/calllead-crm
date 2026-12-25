@@ -1,6 +1,6 @@
 # CallLead documentation
 
-All project documents are in this one file. Updated 22 December 2026. Where an older section mentions another document by file name, look for its section here.
+All project documents are in this one file. Updated 25 December 2026 (checked against code; no build or live database check). Where an older section mentions another document by file name, look for its section here.
 
 ## Contents
 
@@ -40,18 +40,18 @@ All project documents are in this one file. Updated 22 December 2026. Where an o
 ## Current status
 
 - Website: https://www.calllead.in (Next.js 16.5, React 18.3, Supabase, Vercel, Android app).
-- Security hardening is pushed to GitHub and the database lockdown SQL has been run.
+- Security hardening is pushed to GitHub and the database lockdown SQL has been run (recorded here; confirm live with `supabase/check_lockdown.sql`).
 - SEO update prepared: build error fix in `app/layout.js`, new titles and descriptions, `/compare` page. Apply it and run `npm run build`.
 - Older plans below keep their original checklists. Unticked items have not been re-verified.
 - Android APK: place it at `public/downloads/calllead.apk`, set `NEXT_PUBLIC_ANDROID_APK_READY=true` in Vercel and redeploy.
 
 ### Pages
 
-`/`, `/compare`, `/contact`, `/download`, `/embed/chat`, `/faq`, `/features`, `/portal`, `/pricing`, `/privacy`, `/reset-password`, `/signup`, `/system-check`, `/terms`, `/use-cases`
+`/`, `/compare`, `/contact`, `/cookies`, `/refunds`, `/download`, `/embed/chat`, `/faq`, `/features`, `/portal`, `/pricing`, `/privacy`, `/reset-password`, `/signup`, `/system-check`, `/terms`, `/use-cases`
 
 ### API routes
 
-`/api/activity-logs`, `/api/admin/system-check`, `/api/admin/tenants`, `/api/admin/tenants/users`, `/api/auth/check-seat`, `/api/auth/session`, `/api/billing/pay-info`, `/api/billing/records`, `/api/brand`, `/api/call-config`, `/api/calls`, `/api/calls/export`, `/api/calls/webhook`, `/api/campaign-statuses`, `/api/campaigns/[id]/import-logs`, `/api/campaigns/[id]/ingest`, `/api/campaigns/[id]/ingest-key`, `/api/campaigns/members`, `/api/channel-sends`, `/api/chat/agent/alerts`, `/api/chat/agent/availability`, `/api/chat/agent/conversations`, `/api/chat/agent/end`, `/api/chat/agent/messages`, `/api/chat/agent/ping`, `/api/chat/agent/send`, `/api/chat/agents`, `/api/chat/faqs`, `/api/chat/lead-history`, `/api/chat/public/ask`, `/api/chat/public/config`, `/api/chat/public/send`, `/api/chat/public/start`, `/api/chat/public/status`, `/api/chat/public/suggest`, `/api/chat/reports`, `/api/chat/settings`, `/api/contact`, `/api/coupons`, `/api/coupons/validate`, `/api/cron/report-emails`, `/api/cron/license-expiry-reminders`, `/api/device-actions`, `/api/email-templates`, `/api/kyc`, `/api/leads`, `/api/leads/lookup-by-phone`, `/api/leads/restore`, `/api/leads/upload`, `/api/license-expiry-reminder`, `/api/mobile/call-sync`, `/api/mobile/device`, `/api/mobile/device-actions`, `/api/mobile/fcm-token`, `/api/mobile/incoming-call`, `/api/profile`, `/api/projects`, `/api/reports`, `/api/reports/agents`, `/api/reports/schedules`, `/api/settings/company`, `/api/settings/inactivity`, `/api/signup`, `/api/sms-templates`, `/api/tenant/users`, `/api/transactions`, `/api/transactions/proof`, `/api/webhook`, `/api/whatsapp-templates`
+`/api/activity-logs`, `/api/admin/system-check`, `/api/admin/tenants`, `/api/admin/tenants/users`, `/api/auth/check-seat`, `/api/auth/login`, `/api/auth/password`, `/api/auth/session`, `/api/auth/unlock`, `/api/billing/pay-info`, `/api/billing/profile`, `/api/billing/records`, `/api/brand`, `/api/call-config`, `/api/calls`, `/api/calls/export`, `/api/calls/webhook`, `/api/campaign-statuses`, `/api/campaigns/[id]/import-logs`, `/api/campaigns/[id]/ingest`, `/api/campaigns/[id]/ingest-key`, `/api/campaigns/members`, `/api/channel-sends`, `/api/chat/agent/alerts`, `/api/chat/agent/availability`, `/api/chat/agent/conversations`, `/api/chat/agent/end`, `/api/chat/agent/messages`, `/api/chat/agent/ping`, `/api/chat/agent/send`, `/api/chat/agents`, `/api/chat/faqs`, `/api/chat/lead-history`, `/api/chat/public/ask`, `/api/chat/public/config`, `/api/chat/public/send`, `/api/chat/public/start`, `/api/chat/public/status`, `/api/chat/public/suggest`, `/api/chat/reports`, `/api/chat/settings`, `/api/consent`, `/api/contact`, `/api/coupons`, `/api/coupons/validate`, `/api/cron/license-expiry-reminders`, `/api/cron/report-emails`, `/api/device-actions`, `/api/email-templates`, `/api/kyc`, `/api/leads`, `/api/leads/lookup-by-phone`, `/api/leads/restore`, `/api/leads/upload`, `/api/license-expiry-reminder`, `/api/mobile/call-sync`, `/api/mobile/device`, `/api/mobile/device-actions`, `/api/mobile/fcm-token`, `/api/mobile/incoming-call`, `/api/profile`, `/api/projects`, `/api/reports`, `/api/reports/agents`, `/api/reports/schedules`, `/api/settings/company`, `/api/settings/inactivity`, `/api/signup`, `/api/sms-templates`, `/api/tenant/settings`, `/api/tenant/users`, `/api/transactions`, `/api/transactions/proof`, `/api/webhook`, `/api/whatsapp-templates`
 
 ---
 
@@ -76,7 +76,7 @@ Read the sections of this file that relate to your task before changing code. If
 
 ### 3. Code quality and naming
 - Components: `PascalCase.jsx`. Helpers: `camelCase.js`. Routes: lowercase folders.
-- CSS classes use the screen's prefix (see `DESIGN.md` §5). New shared classes use `.cl-`.
+- CSS classes use the screen's prefix (see the Design section §5). New shared classes use `.cl-`.
 - Functions do one thing; extract a helper when logic repeats 3 times.
 - No dead code, commented-out blocks or `console.log` left behind.
 - Comments explain **why**, in plain English.
@@ -109,9 +109,9 @@ Read the sections of this file that relate to your task before changing code. If
 - Respect `hide_phone_numbers` and `download_data` in responses and exports.
 
 ### 9. Database and API access
-- Follow `docs/DATABASE.md`. Every new table has `tenant_id`, RLS enabled, policies and a purpose-driven index.
+- Follow the Database section. Every new table has `tenant_id`, RLS enabled, policies and a purpose-driven index.
 - Database changes are **one idempotent SQL block** in `supabase/migrations/` (`YYYYMMDD_NN_name.sql`), run in Supabase **before** the code that needs it. Never drop columns in the same release that stops using them.
-- Follow `docs/API.md` conventions. Do not change an existing route's payload shape.
+- Follow the API section conventions. Do not change an existing route's payload shape.
 - Before deleting any file, search for every import and reference (a past deletion of `LeadRecordings` broke the Vercel build). List files to delete, then wait for confirmation.
 
 ### 10. Testing
@@ -153,8 +153,8 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `supabase/schema.sql` | Database tables, keys, indexes, security policies |
 | `supabase/schema_full.sql` | `schema.sql` plus the later additions; use this for an empty database |
 | `supabase/config.toml` | Local Supabase CLI settings |
-| `doc/ANDROID_APP_SETUP.md` | Android setup steps |
-| `doc/TESTING_AND_PLAY_STORE.md` | Testing and Play Store checklist |
+| Android app setup (below) | Android setup steps |
+| Testing and Play Store (below) | Testing and Play Store checklist |
 | `public/downloads/README.txt` | Note for the APK download folder |
 
 ### Pages (`app/`)
@@ -179,7 +179,6 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `auth/unlock` | Blocked and inactive users; inactivity days |
 | `billing/profile` | Customer billing address and contact |
 | `auth/check-seat` | License seat check |
-| `auth/verify-admin` | Old email verification check (not called) |
 | `signup` | Trial signup and verification email |
 | `profile` | Own profile |
 | `tenant/users` | Company users |
@@ -195,7 +194,6 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `leads` | Prospects: list, add, edit, delete |
 | `leads/upload` | CSV lead upload |
 | `leads/lookup-by-phone` | Find a lead by phone number (no caller in this repo) |
-| `leads/inbound-email` | Removed feature; only returns "gone" |
 | `calls` | Call history and dispositions |
 | `calls/webhook` | Call events from the calling system (secret protected) |
 | `webhook` | Call events from a telephony system (secret protected) |
@@ -225,7 +223,7 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `TenantsSection.jsx` | Company management |
 | `TransactionSection.jsx` | Payments |
 | `AccountGate.jsx` | Password change and consent screen after sign in |
-| `UserAccessPanel.jsx` | Reactivate blocked and inactive users |
+| `account-setup/UserStatus.jsx` | User status and dormant account setting |
 | `billing/BillingDetailsForm.jsx` | Billing details, inside the KYC tab |
 | `CookieNotice.jsx` | Cookie notice |
 | `SiteChatLoader.jsx` | Chat widget on website pages only |
@@ -297,12 +295,30 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 | `app/proguard-rules.pro`, `app/google-services.json` | Release shrink rules, Firebase config |
 | `res/` | Icons, names, theme, network security, shortcuts |
 
+### Files added since the tables above
+| File | What it holds |
+|---|---|
+| `proxy.js` | Request guard: HTTPS, dotfiles, API origin check, body size |
+| `app/(site)/{ContactForm,FeatureExplorer,OpenChatButton,ProductVideo}.jsx`, `pricing/PricingCalculator.jsx` | Website interactive parts |
+| `app/components/{AuthShell,HeaderIcon}.jsx` | Sign-in shell, header button style |
+| `app/components/{AppUpdateBanner,CouponOfferBanner,PlatformReminderAlert}.jsx` | App update, discount offer, expiry reminder banners |
+| `app/components/HelpGuideModal.jsx`, `help/guides/*.js`, `lib/guideAccess.js` | In-app help by role |
+| `app/components/account-setup/{CompanyDetailsTab,CouponsTab,TenantSettingsTab}.jsx` | Seller details, coupons, company logo |
+| `app/components/billing/{RecordsDeletePanel,RecordsToolbar}.jsx` | Record filter, download, super admin delete |
+| `app/components/prospects/RecycleBinModal.jsx`, `lib/leadRecycleBin.js` | Restore deleted prospects |
+| `app/components/campaign/CampaignDownloadButton.jsx`, `lib/{callCsv,campaignCsv,callMerge,mergeHistory}.js` | Call and lead CSVs, joining duplicate call records |
+| `app/components/reports/{AgentDurationReport,AgentReportTab,ReportGraph}.jsx`, `lib/{agentReport,agentReportData.server,durationBuckets}.js` | Agent reports and graphs |
+| `app/components/reports/EmailSchedules.jsx`, `lib/{reportSchedule,reportEmail.server,workbookXml}.js` | Emailed Excel reports |
+| `lib/{coupons,licenseReminders,licenseRenewal,paymentDestinations.server,paymentMail.server,pdfReceipt,approverLabel,zipBuilder}.js` | Coupons, renewals, payments, receipts |
+| `lib/{companyDetails.server,companyPublic.server,appUrl,seo,siteContent}.js` | Company details, app URL, website text and SEO |
+| `lib/chatAgentsAdmin.server.js` | Who may take website chats |
+| `lib/{securityLog,projectGuard,validate}.js` | Security events, campaign access check, call input limits |
+| `lib/{Turnstile.jsx,chunkReload.js,confirmDialog.js}` | Captcha, reload after deploy, dialogs |
+
 ### Unused files
 **Safe to delete**
-- `page.js` (root): old copy of `app/portal/page.js`
-- `app/components/whatsapp/whatsappHelpers.js`: nothing imports it
-- `app/api/leads/inbound-email/route.js`: removed feature
-- `app/api/auth/verify-admin/route.js`: nothing in this repo calls it
+- Stale copies outside `app/` and `lib/`: root `components/`, `globals.css`, `theme.css`, `tokens.css`, `inline.css` (confirm no external use first)
+- Old `*.patch` files
 
 **Confirm first (may be called from outside this repo)**
 - `app/api/leads/lookup-by-phone/route.js`
@@ -313,13 +329,13 @@ Next.js 16 (website, portal, API) + Supabase (database, login, storage) + Androi
 
 Tables the code does not use (keep for now): `project_fields`, `user_sessions`, `follow_ups`, `calls`, `campaign_rules`, `communication_templates`, `tenant_storage`.
 
-Missing from `schema.sql`, so it cannot rebuild the database on its own: `current_user_role()`, `current_user_tenant_id()`, `crm_auth_tenant_id()`, `register_device_session` (code has a fallback), and the `payment-proofs` storage bucket.
+To rebuild, use `schema_full.sql` and then check `supabase/migrations/`: some newer objects (for example `report_schedules`) exist only in migrations. The `payment-proofs` storage bucket should be checked separately.
 
 ---
 
 ## Product requirements (PRD)
 
-> Source of truth for product scope. Written from the existing codebase (`PROJECT_GUIDE.md`, `supabase/schema.sql`, `lib/accessControl.js`, `lib/hierarchy.js`, `app/api/*`).
+> Source of truth for product scope. Written from the existing codebase (the Project guide section, `supabase/schema.sql`, `lib/accessControl.js`, `lib/hierarchy.js`, `app/api/*`).
 > Items marked **[ASSUMPTION]** are inferred and need your confirmation. Items marked **[DECISION]** need your approval.
 
 ### 1. Problem and value proposition
@@ -439,7 +455,7 @@ Every data screen must define **loading, empty, error, success and disabled** st
 
 ### 8. Data requirements
 
-Tenants, profiles, projects (campaigns), leads, calls and call logs, follow-ups, dispositions and forms, templates (SMS / email / WhatsApp), statuses, fields, device actions, mobile devices, incoming call events, license periods, transactions, KYC, coupons, chat tables, sessions and activity logs. Details are in `DATABASE.md`.
+Tenants, profiles, projects (campaigns), leads, calls and call logs, follow-ups, dispositions and forms, templates (SMS / email / WhatsApp), statuses, fields, device actions, mobile devices, incoming call events, license periods, transactions, KYC, coupons, chat tables, sessions and activity logs. Details are in the Database section.
 
 **Sensitive data:** lead phone numbers and emails, PAN, GSTIN, billing address, KYC documents, payment proofs, call data.
 
@@ -491,7 +507,7 @@ Tenants, profiles, projects (campaigns), leads, calls and call logs, follow-ups,
 
 ## Architecture
 
-> Describes how the product **is built today** and the rules for extending it. Source: repo code, `PROJECT_GUIDE.md`, `vercel.json`, `supabase/schema.sql`.
+> Describes how the product **is built today** and the rules for extending it. Source: repo code, the Project guide section, `vercel.json`, `supabase/schema.sql`.
 > **[DECISION]** marks items needing your approval. **[ASSUMPTION]** marks inferred items.
 
 ### 1. Tech stack and reasoning
@@ -533,7 +549,7 @@ Vercel cron ──► /api/cron/license-expiry-reminders
 
 - `app/portal/page.js` (~2,700 lines) is the portal shell: login, session, tabs, top-level data loading. **Do not grow it further.** New logic goes into components or `lib/`.
 - Screens live in `app/components/`, grouped by area: `campaign/`, `prospects/`, `dialer-modules/`, `reports/`, `account-setup/`, `billing/`, `whatsapp/`, `help/`.
-- Styles: one portal stylesheet `app/globals.css`; website styles in `app/(site)/site.css` (see `DESIGN.md`).
+- Styles: one portal stylesheet `app/globals.css`; website styles in `app/(site)/site.css` (see the Design section).
 - Components fetch from `/api/*` (or use the browser Supabase client only where RLS is sufficient). **[ASSUMPTION]**
 - Heavy modals are lazy-loaded; long lists memoised.
 
@@ -609,7 +625,7 @@ None. Chat uses keyword FAQ matching (`chatFaq.js`). Out of scope for MVP.
 
 ### 11. Environment configuration
 
-Full list in `API.md` §9. Rules:
+Full list in the API section §9. Rules:
 - Server-only secrets never use the `NEXT_PUBLIC_` prefix.
 - Local: `.env.local` (git-ignored). Production: Vercel project settings.
 - `supabaseConfig.js` contains a **publishable** key and project URL as fallback defaults. That is acceptable (public by design), but **[DECISION]** move them to env-only so a project change needs no code change.
@@ -632,7 +648,7 @@ Full list in `API.md` §9. Rules:
 
 ### 14. Testing and deployment
 
-- **Today:** no automated tests exist in the repo. Manual guides: `doc/SYSTEM_TEST_GUIDE.md`, `doc/TESTING_AND_PLAY_STORE.md`.
+- **Today:** no automated tests exist in the repo. Manual guides: System test guide (below), Testing and Play Store (below).
 - **MVP target:** add API tests for tenant isolation, permissions, payments/coupons and webhooks; a smoke e2e for login → call → disposition. **[DECISION]** choose a runner (Vitest/Jest + Playwright suggested).
 - **Deploy:** push to `main` → Vercel build (`npm run build`) → production. Database changes are run manually in the Supabase SQL editor from versioned SQL files. **[DECISION]** adopt `supabase/migrations/` for all changes.
 - **Android:** tag `android-vX` → GitHub Action builds a signed APK.
@@ -718,7 +734,10 @@ Full list in `API.md` §9. Rules:
 | `transactions` | Payments (`amount`, `status`, `seats_added`, `duration_days`, gateway fields, `metadata`) |
 | `coupons`, `coupon_redemptions` | Discounts and usage (`applied` / `cancelled`) |
 
-#### Chat (added after snapshot — see `doc/CHAT_PROJECT_PLAN.md`)
+#### Newer tables
+`company_settings`, `consent_records`, `user_security`, `coupons`, `coupon_redemptions`, `deleted_leads`, `report_schedules`, `channel_send_logs`, `license_expiry_reminder_log`, `chat_rate_events`.
+
+#### Chat (added after snapshot — see Website chat project plan (below))
 `chat_settings`, `chat_faqs`, `chat_conversations`, `chat_messages`, `chat_rate_events`. **Not in `schema.sql`** — add. **[DECISION]**
 
 ### 3. Relationships (summary)
@@ -823,81 +842,114 @@ The snapshot has ~94 index/constraint lines. Rules for new ones, based on real q
 
 ### 2. Endpoints
 
-#### Auth and profile
+OPTIONS handlers on public chat routes are not listed.
+
+#### Auth, profile and settings
 | Route | Methods | Purpose |
 |---|---|---|
-| `auth/session` | POST | Register/refresh login session (1 web + 1 mobile) |
-| `auth/check-seat` | GET | Does this user have a license seat? |
-| `signup` | GET, POST | Trial signup + verification email |
+| `auth/check-seat` | GET | Does the user have a licence seat? |
+| `auth/login` | POST | Sign in; blocks after 3 wrong passwords |
+| `auth/password` | GET, POST | Forced password change and policy consent |
+| `auth/session` | POST | Register/refresh session (1 web + 1 mobile) |
+| `auth/unlock` | GET, POST, PUT | User status, unblock, inactivity days |
 | `profile` | GET, PATCH | Own profile |
+| `settings/company` | GET, PUT | Company (seller) details |
 | `settings/inactivity` | PATCH | Auto-logout minutes |
-| `settings/company` | GET, PUT | Company details |
+| `signup` | GET, POST | Trial signup and verification |
 
 #### Tenants and users
 | Route | Methods | Purpose |
 |---|---|---|
+| `activity-logs` | GET | Admin activity and login history |
+| `admin/system-check` | GET, POST | Health and configuration check |
+| `admin/tenants` | GET, POST, PATCH, DELETE | Companies and seat blocks |
+| `admin/tenants/users` | GET, POST, PATCH, DELETE | Users of a selected company |
+| `tenant/settings` | GET, PATCH | Company settings, including logo |
 | `tenant/users` | GET, POST, PATCH, DELETE | Company users |
-| `admin/tenants` | GET, POST, PATCH, DELETE | Companies, seat blocks (super admin / staff) |
-| `admin/tenants/users` | GET, POST, PATCH, DELETE | Users of a selected tenant |
-| `admin/system-check` | GET, POST | Health and config check |
-| `activity-logs` | GET | Admin activity + login history |
 
-#### Billing
+#### Billing, KYC and cron
 | Route | Methods | Purpose |
 |---|---|---|
-| `transactions` | GET, POST, PATCH | List, create, approve/reject |
-| `transactions/proof` | POST | Upload payment proof |
-| `billing/pay-info` | GET | Payment instructions |
-| `billing/records` | POST | Billing records / ZIP exports |
-| `coupons` | GET, POST, PATCH, DELETE | Super admin coupon management |
-| `coupons/validate` | POST | Check a coupon on payment page |
+| `billing/pay-info` | GET | Payment details and UPI amount (worked out on server) |
+| `billing/profile` | GET, PUT | Customer billing details |
+| `billing/records` | POST | Billing records and exports |
+| `coupons` | GET, POST, PATCH, DELETE | Coupon management |
+| `coupons/validate` | GET, POST | Check a coupon |
+| `cron/license-expiry-reminders` | GET | Daily licence reminders |
+| `cron/report-emails` | GET | Daily emailed reports |
 | `kyc` | GET, POST, PATCH | KYC documents and review |
 | `license-expiry-reminder` | GET, POST | Manual expiry reminder |
-| `cron/license-expiry-reminders` | GET | Daily cron (Vercel) |
+| `transactions` | GET, POST, PATCH | Licence payments: create, approve, reject |
+| `transactions/proof` | POST | Upload payment proof |
 
 #### Campaigns and configuration
 | Route | Methods | Purpose |
 |---|---|---|
-| `projects` | GET, POST, PATCH, DELETE | Campaigns |
-| `campaigns/members` | GET, POST, DELETE | Campaign members |
-| `campaigns/[id]/ingest` | POST | Lead import via API |
-| `campaigns/[id]/import-logs` | GET, POST, PATCH, DELETE | Import history |
-| `call-config` | GET, POST, PATCH, DELETE | Fields, forms, dispositions |
+| `call-config` | GET, POST, PATCH, DELETE | Campaign fields, forms, dispositions |
 | `campaign-statuses` | GET, POST, PATCH, DELETE | Lead statuses |
-| `sms-templates`, `email-templates`, `whatsapp-templates` | GET, POST, PATCH, DELETE | Templates |
+| `campaigns/[id]/import-logs` | GET, POST, PATCH, DELETE | Import history |
+| `campaigns/[id]/ingest` | POST | Lead import by API or login |
+| `campaigns/[id]/ingest-key` | GET | One campaign's API key (admins) |
+| `campaigns/members` | GET, POST, DELETE | Campaign members |
+| `email-templates` | GET, POST, PATCH, DELETE | Email templates |
+| `projects` | GET, POST, PATCH, DELETE | Campaigns |
+| `sms-templates` | GET, POST, PATCH, DELETE | SMS templates |
+| `whatsapp-templates` | GET, POST, PATCH, DELETE | WhatsApp templates |
 
-#### Leads and calls
+#### Leads, calls and reports
 | Route | Methods | Purpose |
 |---|---|---|
+| `calls` | GET, POST | Call history and dispositions |
+| `calls/export` | GET | Call-by-call export for one campaign, scoped by role |
+| `calls/webhook` | POST | Telephony events (secret) |
+| `channel-sends` | POST, GET | SMS / WhatsApp / email opened counts |
 | `leads` | GET, POST, PATCH, DELETE | Prospects |
-| `leads/upload` | POST | CSV upload |
+| `leads/lookup-by-phone` | GET | Find a lead by phone (no caller in repo) |
 | `leads/restore` | GET, POST, DELETE | Recycle bin |
-| `leads/lookup-by-phone` | GET | Find lead by phone (no caller in repo) |
-| `calls` | GET, POST | Call history, save call |
-| `calls/export` | GET | CSV export (needs `download_data`) |
-| `calls/webhook`, `webhook` | POST (GET) | Telephony events |
-| `channel-sends` | GET, POST | SMS / WhatsApp / email counts |
+| `leads/upload` | POST | CSV lead upload |
 | `reports` | GET | Report data |
+| `reports/agents` | GET | Agent reports and CSV |
+| `reports/schedules` | GET, POST, PATCH, DELETE | Emailed report schedules (admins) |
+| `webhook` | GET, POST | Telephony events (secret) |
 
 #### Mobile and devices
 | Route | Methods | Purpose |
 |---|---|---|
-| `device-actions` | GET, POST | Laptop sends action to phone |
-| `mobile/device` | POST, DELETE | Link / unlink phone |
+| `device-actions` | GET, POST | Laptop sends an action to the phone |
+| `mobile/call-sync` | POST, GET | Upload phone call log |
+| `mobile/device` | POST, DELETE | Link or unlink a phone |
+| `mobile/device-actions` | GET, POST | Phone collects actions |
 | `mobile/fcm-token` | POST | Save push token |
-| `mobile/device-actions` | GET, POST | Phone collects / updates actions |
-| `mobile/call-sync` | GET, POST | Upload phone call log |
 | `mobile/incoming-call` | POST | Incoming call alert |
-| `call-config` | GET | Call settings for phone **[ASSUMPTION]** |
 
 #### Chat
-| Route | Methods | Auth |
+| Route | Methods | Purpose |
 |---|---|---|
-| `chat/settings` | GET, PATCH | Tenant admin |
-| `chat/faqs` | GET, POST, PATCH, DELETE | Tenant admin |
-| `chat/agents`, `chat/agent/availability`, `chat/agent/ping` | GET/POST | Logged-in agent |
-| `chat/public/config`, `suggest`, `status` | GET | Public key |
-| `chat/public/start`, `ask` | POST | Public key |
+| `chat/agent/alerts` | GET | Open chats needing reply; runs timeout sweep |
+| `chat/agent/availability` | GET, POST | Agent chat on/off |
+| `chat/agent/conversations` | GET | Own chats (supervisors: all) |
+| `chat/agent/end` | POST | End a chat |
+| `chat/agent/messages` | GET | Messages of a chat |
+| `chat/agent/ping` | POST | Agent presence |
+| `chat/agent/send` | POST | Reply to visitor |
+| `chat/agents` | GET, POST, DELETE | Manage chat campaign members |
+| `chat/faqs` | GET, POST, PATCH, DELETE | Website chat answers |
+| `chat/lead-history` | GET | Website chats of one lead |
+| `chat/public/ask` | POST | Visitor question to FAQ |
+| `chat/public/config` | GET | Widget settings |
+| `chat/public/send` | POST | Visitor message (conversation id + private token) |
+| `chat/public/start` | POST | Start a chat |
+| `chat/public/status` | GET | Chat status |
+| `chat/public/suggest` | GET | Typing suggestions |
+| `chat/reports` | GET | Chat report |
+| `chat/settings` | GET, PATCH | Chat settings |
+
+#### Public website
+| Route | Methods | Purpose |
+|---|---|---|
+| `brand` | GET | Public: where the logo is switched on |
+| `consent` | POST | Visitor policy acceptance |
+| `contact` | POST | Public contact form (email) |
 
 ### 3. Authentication detail
 
@@ -906,11 +958,11 @@ The snapshot has ~94 index/constraint lines. Rules for new ones, based on real q
 | Portal user | Supabase JWT | `lib/supabaseServer.js` (caller cache 20 s) |
 | Android app | Device token (hash stored) | `lib/mobileAuth.js` |
 | Telephony | `CALLLEAD_WEBHOOK_SECRET` / `WEBHOOK_SECRET` | Route code |
-| Lead ingest | Per-campaign `projects.ingest_token`; legacy shared `CAMPAIGN_INGEST_SECRET` while `CAMPAIGN_INGEST_ALLOW_SHARED` ≠ false | Route code |
+| Lead ingest | Per-campaign key (HMAC of `CAMPAIGN_INGEST_SECRET` and campaign id), or a signed-in user; legacy shared `CAMPAIGN_INGEST_SECRET` while `CAMPAIGN_INGEST_ALLOW_SHARED` ≠ false | Route code |
 | Cron | `CRON_SECRET` bearer | Route code |
 | Chat widget | Tenant `public_key` + allowed domains | `chatPublic.server.js` |
 
-**Decision:** set `CAMPAIGN_INGEST_ALLOW_SHARED=false` once all integrations use per-campaign tokens. **[DECISION]**
+**Decision:** set `CAMPAIGN_INGEST_ALLOW_SHARED=false` once all integrations use per-campaign keys. **[DECISION]**
 
 ### 4. External APIs
 
@@ -920,15 +972,15 @@ The snapshot has ~94 index/constraint lines. Rules for new ones, based on real q
 
 ### 5. Webhooks and verification
 
-- Verify secret before reading the body; use constant-time compare. **[ASSUMPTION: verify in code]**
-- Reject unknown tenant/campaign mapping.
-- Deduplicate by `external_call_id` / `device_call_id`.
-- Store `raw_webhook_payload` only if needed; it may include phone numbers.
+- Both webhooks compare the secret in constant time. `/api/webhook` also accepts an HMAC of the body, and skips the check only in development when no secret is set.
+- Secrets are global, not per company. `calls/webhook` takes `tenant_id` from the body; `/api/webhook` updates `call_logs` by `external_call_id` only.
+- `raw_webhook_payload` may contain phone numbers.
 
 ### 6. Rate limiting
 
-- Public chat routes: DB-counted limits (`chat_rate_events`), in-memory for typing suggestions.
-- **Gaps [DECISION]:** login/signup, coupon validate, ingest and webhook routes have no documented limit. Add simple per-IP / per-key limits.
+- `lib/rateLimit.js` counts in `chat_rate_events` and falls back to per-instance memory.
+- Used on login, signup, public chat, coupon check, payment proof upload and consent. The contact form and typing suggestions use memory only.
+- **Gap:** no limit was found on ingest or webhook routes.
 
 ### 7. Failure handling
 
@@ -940,8 +992,8 @@ The snapshot has ~94 index/constraint lines. Rules for new ones, based on real q
 ### 8. Data privacy
 
 - Never log tokens, secrets, full phone numbers or KYC details.
-- Exports (`calls/export`, billing ZIPs) require permission and are written to the activity log.
-- Respect `hide_phone_numbers` in every response, not only in the UI.
+- `calls/export` is limited by role and campaign. `download_data` is checked mainly in the browser (`lib/downloadGuard.js`); server check seen in `reports/agents`.
+- Rule: respect `hide_phone_numbers` in every response. **Not met:** `/api/leads` and direct `leads` reads return full numbers.
 
 ### 9. Environment variables
 
@@ -959,6 +1011,10 @@ The snapshot has ~94 index/constraint lines. Rules for new ones, based on real q
 | `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_BASE64` / `_JSON` | server | Push |
 | `CALLLEAD_WEBHOOK_SECRET` (old names `SMARTCALL_WEBHOOK_SECRET`, `SIMPLE2CALL_WEBHOOK_SECRET` still work), `WEBHOOK_SECRET`, `WEBHOOK_SIGNING_SECRET` | server | Webhooks |
 | `CAMPAIGN_INGEST_SECRET`, `CAMPAIGN_INGEST_ALLOW_SHARED` | server | Lead ingest |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | public | Captcha on sign-in and signup |
+| `CONTACT_FORM_TO`, `COMPANY_SALES_EMAIL` | server | Website enquiries and sales address |
+| `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, `NEXT_PUBLIC_SOCIAL_LINKS` | server/public | SEO and website |
+| `NEXT_PUBLIC_CHAT_KEY`, `SITE_CHAT_KEY` | public/server | Other chat key names read by code |
 | `NEXT_PUBLIC_SITE_CHAT_KEY` | public | Chat key of the tenant used for chat on our own website |
 | `NEXT_PUBLIC_ANDROID_VERSION`, `_ANDROID_APK_READY`, `_PLAY_STORE_URL`, `_APP_STORE_URL` | public | Download page |
 
@@ -966,7 +1022,8 @@ Android CI: GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD
 
 ### 10. Dead or legacy routes
 
-- `auth/verify-admin` (not called), `leads/inbound-email` (returns "gone") — listed in `PROJECT_GUIDE.md`; remove after confirming. **[DECISION]**
+- `auth/verify-admin` and `leads/inbound-email` have been removed.
+- `leads/lookup-by-phone` has no caller in this repo; confirm external use before removing.
 
 ---
 
@@ -1185,6 +1242,17 @@ within 3 working days and will tell you when a fix is released.
 - Rate limits (`lib/rateLimit.js`) protect signup, coupon checks, uploads and the public chat.
 - Database error details are logged on the server and never returned to the browser (`lib/apiError.js`).
 
+### Known gaps (code review, 25 December 2026)
+| Priority | Gap |
+|---|---|
+| 1 | `hide_phone_numbers` is not enforced by `/api/leads` or direct `leads` reads |
+| 1 | Confirm the database lockdown on the live project (`supabase/check_lockdown.sql`) |
+| 1 | Webhook secrets are global, not per company |
+| 2 | Shared ingest secret accepted unless `CAMPAIGN_INGEST_ALLOW_SHARED=false` |
+| 2 | `auth/password` and `coupons/validate` return raw error messages |
+| 2 | `download_data` is checked mainly in the browser |
+| 3 | No automated tests; `next lint` no longer exists in Next.js 16 |
+
 ### For developers
 
 - Never commit `.env*`, keystores, service-account files or keys. If a secret is ever committed, rotate it
@@ -1242,7 +1310,7 @@ Words used here: "Supabase" = the database/login service, "Vercel" = where the w
 | 0.6 | Run `supabase/migrations/20261223_01_rebrand_stored_text.sql` as it is (preview). Read the Messages tab. If it lists the rows you expect, change `do_apply` to `true` and run again. This replaces S2C / Simple To Call / "CallLead Solutions" in saved chat answers, templates and company text. | Supabase > SQL Editor | [ ] |
 | 0.7 | Chat answers still saying S2C come from the FAQ rows saved in the database, not from the code. After 0.6, also re-upload `docs/website-chat-faqs.csv` in Account Setup > Chat > FAQ with **"replace all"** (the file is already clean). | CRM | [ ] |
 | 0.8 | GitHub > Actions > "Build Android APK" > run. Install the new APK on a test phone. App name, icon and setup screen should say CallLead. | GitHub + phone | [ ] |
-| 0.9 | Run the full test (`doc/SYSTEM_TEST_GUIDE.md`) on the current Vercel address. Write down what fails; we fix those before moving anything. | all | [ ] |
+| 0.9 | Run the full test (System test guide (below)) on the current Vercel address. Write down what fails; we fix those before moving anything. | all | [ ] |
 
 Stop here until 0.9 passes. Moving accounts while things are broken makes it hard to know what caused a failure.
 
@@ -1299,7 +1367,7 @@ Prefer changing the login email of the existing Brevo account (profile > change 
 4. CRM: Super Admin > System check > send the test mail. It should arrive from CallLead, not in spam.
 5. Optional: Supabase > Authentication > SMTP Settings > use Brevo SMTP so sign-up and reset mails come from CallLead too.
 
-### Phase 6 — Domain move (`doc/DOMAIN_MOVE_CHECKLIST.md`)
+### Phase 6 — Domain move (Domain move (below))
 
 Only after phases 1 to 5 work. In short: add `calllead.in` and `www` in Vercel, add the DNS records, set `NEXT_PUBLIC_APP_URL=https://calllead.in`, update Supabase Site URL and Redirect URLs, change Company Details website, set GitHub variable `CRM_BASE_URL=https://calllead.in`, build a new APK. **Keep the old `.vercel.app` address alive** until every phone has the new APK.
 
@@ -1406,7 +1474,7 @@ All new brand values live in `lib/brand.js`; later steps import from there inste
 | 4 | Portal text after sign-in: portal title, help guide, "SmartCall Dialer Console", chat notifier title, system-check email | Low | DONE |
 | 5 | Receipts and emails: default company name (now "Simple2call"), signup/licence-reminder emails, UPI note (`S2C 5 users 3m`), sample receipt | Medium (money paperwork) | DONE (also covers chat FAQ file and the default message variable from step 6) |
 | 6 | Re-scan for anything still showing old names: downloaded file names (`S2C-...csv` now `CallLead-...csv`), doc titles | Low | DONE |
-| 7 | Domain move: `NEXT_PUBLIC_APP_URL=https://calllead.in`, Vercel domain, redirect old `*.vercel.app`, Supabase auth redirect URLs, Brevo/email sender, Android `CRM_BASE_URL` | Medium (login can break if auth URLs are missed) | Code DONE; follow `doc/DOMAIN_MOVE_CHECKLIST.md` when your tests pass |
+| 7 | Domain move: `NEXT_PUBLIC_APP_URL=https://calllead.in`, Vercel domain, redirect old `*.vercel.app`, Supabase auth redirect URLs, Brevo/email sender, Android `CRM_BASE_URL` | Medium (login can break if auth URLs are missed) | Code DONE; follow Domain move (below) when your tests pass |
 | 8 | Chat widget script `public/s2c-chat.js` -> `calllead-chat.js`. The old file stays as a small loader so websites that already embed it keep working. New chat keys start with `cl_` (old `s2c_` keys still work). | Medium | DONE |
 | 9 | Android app: app name "CallLead", launcher icon, `s2c-crm.apk` -> `calllead.apk` (old link redirects), WebView user agent `CallLeadApp/` and JS bridge `CallLeadApp` (website still accepts the old `S2CApp`). Package id and signing key unchanged. Needs a new APK build to take effect. | High | Code DONE; build a new APK |
 | 10 | Internal names: `CALLLEAD_WEBHOOK_SECRET` (old names still read), CSS prefix `s2c-` -> `cl-`, package name, docs. Left on purpose: localStorage keys `s2c_*` (renaming signs everyone out), device token prefix `s2cd_`, database values `simple2call` / `smartcall`, Android package id and on-device storage names. | Low value, do last | DONE (see notes) |
@@ -1620,7 +1688,7 @@ Save as chat_test.html, replace APP and KEY (key is in Account Setup -> Chat), o
 Without the header it must answer 401.
 
 ### 7. Phone and laptop
-Use section B and C of `doc/TESTING_AND_PLAY_STORE.md`: sign in on both, call/SMS/WhatsApp alerts from laptop to phone, idle logout.
+Use section B and C of Testing and Play Store (below): sign in on both, call/SMS/WhatsApp alerts from laptop to phone, idle logout.
 
 ### 8. After changing a NEXT_PUBLIC_ setting
 Those values are baked in when the site is built. Redeploy after changing them, then run the System check again.
@@ -1687,7 +1755,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 2 | FAQ management (CSV upload, test box) | Done and deployed |
 | 3 | Public bot and embeddable widget | Done and deployed |
 | 4 | Generic polish: starter FAQs, small talk, typing suggestions, related questions, save-error fix | Built (`chat-step4b-fixes.zip`); waiting for deploy (Vercel limit, 19 Dec 2026) |
-| - | System check page `/system-check` and `doc/SYSTEM_TEST_GUIDE.md` | Built, deployed, working |
+| - | System check page `/system-check` and System test guide (below) | Built, deployed, working |
 | 5 | Agent availability and distribution | Done and tested (20 Dec 2026) |
 | 5a | Fix: "Talk to an agent" button hidden by an old saved chat; repeat chats from the same phone replace the old open one | Done |
 | 6 | Agent chat inbox and two-way messages (6A and 6B built together, fast polling instead of Realtime) | Done and working (live two-way messages confirmed 20 Dec 2026; fixes 8b to 8g) |
@@ -1695,7 +1763,7 @@ Keep this file in the repo. If a chat with Claude runs out, start a new chat, at
 | 8 | Reply timeout, reassignment, supervisor view, reports | Built; list, End chat and timeout working after fixes 8b to 8g; supervisor all-chats view and chat report still to be tested |
 | 9 | Chats in lead history ("Chat communication" with transcript) | Built (`chat-step9.zip`); no SQL; waiting for owner testing. Chats are read from `chat_conversations` and `chat_messages`; nothing is written to `call_logs` (its strict call checks would pollute call reports) |
 | 9b | Chat buckets (Active / No response / Closed), agent folders for supervisors, hierarchy-based visibility, extended chat report, no-response chats continue as a new linked chat | Built (`chat-step9b.zip`); needs ONE SQL: `supabase/migrations/20261222_03_chat_no_response.sql`; waiting for owner testing |
-| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `docs/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide `doc/WEBSITE_CHAT_SETUP.md` | Built (`chat-step10.zip`); no SQL; waiting for owner setup and test |
+| 10 | Our own website as a chat tenant (10-chat): ready FAQ file `docs/website-chat-faqs.csv` (164 questions), `SiteChatWidget` in `app/(site)/layout.js` switched on by env `NEXT_PUBLIC_SITE_CHAT_KEY`, setup guide Website chat setup (below) | Built (`chat-step10.zip`); no SQL; waiting for owner setup and test |
 | 10A | Website content: new home page (feature explorer, chat section, calculator, FAQ), features with Chat, use-cases, FAQ page; contact details read from Super Admin company details (no env vars); chat key env `NEXT_PUBLIC_SITE_CHAT_KEY` | Built (`chat-step10a.zip`); waiting for owner test. Screenshots still to add |
 | 10B | SEO and structured data | Pending |
 Pending: 6 steps, 8 deliveries if 6 and 10 are split. Setting reminders: `WEBHOOK_SECRET` not set yet (call webhook not in use).
@@ -1813,7 +1881,7 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
 - The key comes from the Vercel env var `NEXT_PUBLIC_SITE_CHAT_KEY` (the tenant's `cl_...` public key). Empty = nothing loads. Redeploy after setting it, because `NEXT_PUBLIC_` values are fixed at build time.
 - The site's own host is always an allowed website. When the custom domain is bought, add it under Allowed websites in the Chat tab.
 - FAQ file: `docs/website-chat-faqs.csv`, 164 questions about the product, price, trial, payments, security, campaigns, calling, messaging, Android app, reports and chat. Answers use only facts from the repo (pricing from `lib/pricing.js`). Re-check them whenever prices or features change.
-- Full steps: `doc/WEBSITE_CHAT_SETUP.md`.
+- Full steps: Website chat setup (below).
 
 ---
 
@@ -1827,7 +1895,7 @@ select table_name, column_name, data_type, is_nullable from information_schema.c
 You are a senior Technical Lead responsible for planning production software development.
 
 CONTEXT:
-Read PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md and AGENTS.md (all in `docs/` and repo root) and `PROJECT_GUIDE.md` before planning. The product is already built; plan only the **remaining or requested work**:
+Read PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md and AGENTS.md (all in `docs/` and repo root) and the Project guide section before planning. The product is already built; plan only the **remaining or requested work**:
 [WORK TO PLAN — e.g. "Steps 4-6: expiry reminder button, receipts/exports, coupons" or "Stage 8-9 UI refactor"]
 
 TASK:
@@ -2048,7 +2116,7 @@ Implement and verify. Report configuration, env vars required, files changed, te
 You are a senior QA engineer and test automation specialist responsible for production software quality.
 
 CONTEXT:
-Read PRD.md, API.md, ARCHITECTURE.md, `doc/SYSTEM_TEST_GUIDE.md` and the current implementation before testing. The repo has **no automated tests yet**. Propose a runner (Vitest or Jest for API/lib logic, Playwright for end-to-end) and wait for approval before installing.
+Read PRD.md, API.md, ARCHITECTURE.md, System test guide (below) and the current implementation before testing. The repo has **no automated tests yet**. Propose a runner (Vitest or Jest for API/lib logic, Playwright for end-to-end) and wait for approval before installing.
 
 TASK:
 Create and execute a practical test strategy for: [FEATURE / AREA / "whole app"]
