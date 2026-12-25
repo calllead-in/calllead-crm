@@ -136,29 +136,40 @@ jobs:
           name: calllead-apk
           path: android-app/app/build/outputs/apk/release/*.apk
 
-      # Every successful build replaces public/downloads/calllead.apk on main (Vercel then redeploys the site).
+      # Every successful build uploads the APK to Supabase Storage (releases bucket). Only version.json is committed.
       # Without a release keystore the APK is debug-signed: fine for testing, but Play Protect may warn.
       # A debug-signed APK gets a NEW random key on every GitHub run, so publishing it would make
       # every phone fail to update ("package conflicts"). It is only published with a release keystore.
       - name: Publish APK to website
         if: success() && env.HAS_KEYSTORE == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
+          set -euo pipefail
           SRC=$(ls android-app/app/build/outputs/apk/release/*.apk | head -1)
+          upload() {
+            curl --fail-with-body -sS -X POST "${SUPABASE_URL%/}/storage/v1/object/releases/$1" \
+              -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY" \
+              -H "x-upsert: true" -H "cache-control: max-age=60" \
+              -H "content-type: application/vnd.android.package-archive" --data-binary @"$SRC"
+          }
+          upload "android/1.0.${{ github.run_number }}/calllead.apk"   # kept for rollback
+          upload "android/calllead.apk"                                # what the website serves
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           for i in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
             mkdir -p public/downloads
-            cp "$SRC" public/downloads/calllead.apk
             # version.json drives the in-app "Update available" prompt. minVersionCode is kept
             # from the existing file: raise it by hand to FORCE everyone below that build to update.
             MIN=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync("public/downloads/version.json","utf8")).minVersionCode||0)}catch(e){console.log(0)}')
             printf '{ "versionCode": %s, "versionName": "1.0.%s", "minVersionCode": %s }\n' "${{ github.run_number }}" "${{ github.run_number }}" "$MIN" > public/downloads/version.json
-            git add -f public/downloads/calllead.apk public/downloads/version.json
+            git add public/downloads/version.json
             git commit -m "Update Android APK (build ${{ github.run_number }})" || { echo "no change"; exit 0; }
             if git push origin HEAD:main; then
-              { echo "### Published"; echo; echo "calllead.apk on the website was replaced by build ${{ github.run_number }}. Vercel redeploys in about 1-2 minutes; then download from the website."; } >> "$GITHUB_STEP_SUMMARY"
+              { echo "### Published"; echo; echo "calllead.apk in Supabase Storage was replaced by build ${{ github.run_number }}. Vercel redeploys in about 1-2 minutes; then download from the website."; } >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "push rejected, retrying ($i/3)"; sleep 5
