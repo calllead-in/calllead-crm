@@ -1,0 +1,10 @@
+{
+  "tourVideo": {
+    "bucket": "media-public",
+    "path": "video/v1/calllead-tour.mp4",
+    "mime": "video/mp4",
+    "private": false,
+    "version": 1,
+    "local": "/video/calllead-tour.mp4"
+  }
+}

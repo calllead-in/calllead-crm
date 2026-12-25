@@ -60,6 +60,16 @@ const nextConfig = {
     // Phones with an older app build and pages that still link the old APK name keep working.
     return [{ source: "/downloads/s2c-crm.apk", destination: "/downloads/calllead.apk", permanent: false }];
   },
+  // The APK is stored in Supabase Storage but keeps its old address, so installed apps still update.
+  // A rewrite (not a redirect) keeps the request on our domain, which the Android WebView expects.
+  async rewrites() {
+    const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "").replace(/\/$/, "");
+    if (!supabaseUrl) return [];
+    return [{
+      source: "/downloads/calllead.apk",
+      destination: `${supabaseUrl}/storage/v1/object/public/releases/android/calllead.apk?download=calllead.apk`,
+    }];
+  },
   async headers() {
     return [
       {

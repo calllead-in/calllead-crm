@@ -11,3 +11,34 @@ node_modules/
 s2c-signing-secrets.txt
 calllead-signing-secrets.txt
 calllead-release.jks
+
+# Heavy media and documents live in Supabase Storage
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.pdf
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+*.zip
+marketing/video/shots/
+marketing/video/vo/
+
+# Android and build output
+*.apk
+*.aab
+android-app/**/build/
+android-app/.gradle/
+out/
+dist/
+
+# Local patch files and upload report
+*.patch
+asset-url-map.json
+
+# Small web assets stay tracked on purpose: public/brand/, favicon, *.json, *.vtt, poster
