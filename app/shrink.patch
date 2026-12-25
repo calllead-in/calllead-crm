@@ -1,0 +1,322 @@
+diff --git a/.github/workflows/android-apk.yml b/.github/workflows/android-apk.yml
+index 5bf052f..228abe9 100644
+--- a/.github/workflows/android-apk.yml
++++ b/.github/workflows/android-apk.yml
+@@ -136,29 +136,40 @@ jobs:
+           name: calllead-apk
+           path: android-app/app/build/outputs/apk/release/*.apk
+ 
+-      # Every successful build replaces public/downloads/calllead.apk on main (Vercel then redeploys the site).
++      # Every successful build uploads the APK to Supabase Storage (releases bucket). Only version.json is committed.
+       # Without a release keystore the APK is debug-signed: fine for testing, but Play Protect may warn.
+       # A debug-signed APK gets a NEW random key on every GitHub run, so publishing it would make
+       # every phone fail to update ("package conflicts"). It is only published with a release keystore.
+       - name: Publish APK to website
+         if: success() && env.HAS_KEYSTORE == 'true'
++        env:
++          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
++          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+         run: |
++          set -euo pipefail
+           SRC=$(ls android-app/app/build/outputs/apk/release/*.apk | head -1)
++          upload() {
++            curl --fail-with-body -sS -X POST "${SUPABASE_URL%/}/storage/v1/object/releases/$1" \
++              -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY" \
++              -H "x-upsert: true" -H "cache-control: max-age=60" \
++              -H "content-type: application/vnd.android.package-archive" --data-binary @"$SRC"
++          }
++          upload "android/1.0.${{ github.run_number }}/calllead.apk"   # kept for rollback
++          upload "android/calllead.apk"                                # what the website serves
+           git config user.name "github-actions"
+           git config user.email "actions@github.com"
+           for i in 1 2 3; do
+             git fetch origin main
+             git reset --hard origin/main
+             mkdir -p public/downloads
+-            cp "$SRC" public/downloads/calllead.apk
+             # version.json drives the in-app "Update available" prompt. minVersionCode is kept
+             # from the existing file: raise it by hand to FORCE everyone below that build to update.
+             MIN=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync("public/downloads/version.json","utf8")).minVersionCode||0)}catch(e){console.log(0)}')
+             printf '{ "versionCode": %s, "versionName": "1.0.%s", "minVersionCode": %s }\n' "${{ github.run_number }}" "${{ github.run_number }}" "$MIN" > public/downloads/version.json
+-            git add -f public/downloads/calllead.apk public/downloads/version.json
++            git add public/downloads/version.json
+             git commit -m "Update Android APK (build ${{ github.run_number }})" || { echo "no change"; exit 0; }
+             if git push origin HEAD:main; then
+-              { echo "### Published"; echo; echo "calllead.apk on the website was replaced by build ${{ github.run_number }}. Vercel redeploys in about 1-2 minutes; then download from the website."; } >> "$GITHUB_STEP_SUMMARY"
++              { echo "### Published"; echo; echo "calllead.apk in Supabase Storage was replaced by build ${{ github.run_number }}. Vercel redeploys in about 1-2 minutes; then download from the website."; } >> "$GITHUB_STEP_SUMMARY"
+               exit 0
+             fi
+             echo "push rejected, retrying ($i/3)"; sleep 5
+diff --git a/.gitignore b/.gitignore
+index c75143d..8698c99 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -11,3 +11,34 @@ node_modules/
+ s2c-signing-secrets.txt
+ calllead-signing-secrets.txt
+ calllead-release.jks
++
++# Heavy media and documents live in Supabase Storage
++*.mp4
++*.mov
++*.webm
++*.wav
++*.mp3
++*.pdf
++*.doc
++*.docx
++*.ppt
++*.pptx
++*.xls
++*.xlsx
++*.zip
++marketing/video/shots/
++marketing/video/vo/
++
++# Android and build output
++*.apk
++*.aab
++android-app/**/build/
++android-app/.gradle/
++out/
++dist/
++
++# Local patch files and upload report
++*.patch
++asset-url-map.json
++
++# Small web assets stay tracked on purpose: public/brand/, favicon, *.json, *.vtt, poster
+diff --git a/app/(site)/ProductVideo.jsx b/app/(site)/ProductVideo.jsx
+index 5492490..a52b11d 100644
+--- a/app/(site)/ProductVideo.jsx
++++ b/app/(site)/ProductVideo.jsx
+@@ -1,19 +1,21 @@
+ import styles from "./ProductVideo.module.css";
++import { assetUrl } from "@/lib/storage";
+ 
+-// Product tour. Files live in public/video/. preload="none" means only the poster loads until Play.
+-// Bump V whenever you replace a file, so browsers do not show a cached copy.
++// Product tour. The MP4 is in Supabase Storage; poster and captions stay in public/video/. preload="none" means only the poster loads until Play.
++// Bump V when you replace the poster or captions (the MP4 has a versioned path in lib/assets.manifest.json), so browsers do not show a cached copy.
+ const V = "1";
+ 
+ export default function ProductVideo() {
++  const video = assetUrl("tourVideo");
+   return (
+     <section className="sec" aria-labelledby="tour-title">
+       <div className={styles.wrap}>
+         <h2 id="tour-title" className={styles.title}>See CallLead in action</h2>
+         <video className={styles.video} controls playsInline preload="none"
+           poster={`/video/calllead-tour-poster.jpg?v=${V}`} width="1920" height="1080">
+-          <source src={`/video/calllead-tour.mp4?v=${V}`} type="video/mp4" />
++          <source src={video} type="video/mp4" />
+           <track kind="captions" src={`/video/calllead-tour.en.vtt?v=${V}`} srcLang="en" label="English" default />
+-          <a href="/video/calllead-tour.mp4">Download the product video</a>
++          <a href={video}>Download the product video</a>
+         </video>
+         <p className={styles.note}>Screens show demo data.</p>
+       </div>
+diff --git a/lib/assets.manifest.json b/lib/assets.manifest.json
+new file mode 100644
+index 0000000..95e6f97
+--- /dev/null
++++ b/lib/assets.manifest.json
+@@ -0,0 +1,10 @@
++{
++  "tourVideo": {
++    "bucket": "media-public",
++    "path": "video/v1/calllead-tour.mp4",
++    "mime": "video/mp4",
++    "private": false,
++    "version": 1,
++    "local": "/video/calllead-tour.mp4"
++  }
++}
+diff --git a/lib/siteConfig.js b/lib/siteConfig.js
+index 0136ea6..bfadabc 100644
+--- a/lib/siteConfig.js
++++ b/lib/siteConfig.js
+@@ -34,13 +34,10 @@ function readApkVersion() {
+ 
+ export const APP = {
+   android: {
+-    // Put the built APK at public/downloads/calllead.apk, then set
+-    // NEXT_PUBLIC_ANDROID_APK_READY=true in Vercel to turn the button on.
++    // The APK lives in Supabase Storage (releases bucket); next.config.js serves it at this path.
+     apk: "/downloads/calllead.apk",
+-    // Button turns on automatically when public/downloads/calllead.apk exists in the repo.
+-    ready:
+-      process.env.NEXT_PUBLIC_ANDROID_APK_READY === "true" ||
+-      fs.existsSync(path.join(process.cwd(), "public", "downloads", "calllead.apk")),
++    // On once version.json (written by the APK workflow) exists. NEXT_PUBLIC_ANDROID_APK_READY=false hides it.
++    ready: process.env.NEXT_PUBLIC_ANDROID_APK_READY !== "false" && readApkVersion() !== "",
+     version: process.env.NEXT_PUBLIC_ANDROID_VERSION || readApkVersion() || "1.0.0",
+     minOs: "Android 8.0 (API 26) or newer",
+     playStoreUrl: process.env.NEXT_PUBLIC_PLAY_STORE_URL || "",
+diff --git a/lib/storage.ts b/lib/storage.ts
+new file mode 100644
+index 0000000..51f1b90
+--- /dev/null
++++ b/lib/storage.ts
+@@ -0,0 +1,31 @@
++// Single place that turns an asset into a URL. Safe to import from client and server code.
++// Public assets come from lib/assets.manifest.json. Private files: see signedAssetUrl().
++import manifest from "./assets.manifest.json";
++
++export type AssetRef = { bucket: string; path: string };
++export type AssetKey = keyof typeof manifest;
++
++const BASE = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
++// Set NEXT_PUBLIC_ASSETS_LOCAL=1 to serve the copies you still have in public/ (offline dev).
++const USE_LOCAL = process.env.NEXT_PUBLIC_ASSETS_LOCAL === "1";
++
++export function publicUrl({ bucket, path }: AssetRef, downloadAs?: string): string {
++  const encoded = path.split("/").map(encodeURIComponent).join("/");
++  const query = downloadAs ? `?download=${encodeURIComponent(downloadAs)}` : "";
++  return `${BASE}/storage/v1/object/public/${bucket}/${encoded}${query}`;
++}
++
++export function assetUrl(key: AssetKey): string {
++  const asset = manifest[key] as AssetRef & { private: boolean; local?: string };
++  if (asset.private) throw new Error(`${key} is private: use signedAssetUrl() on the server`);
++  if ((USE_LOCAL || !BASE) && asset.local) return asset.local;
++  return publicUrl(asset);
++}
++
++// SERVER ONLY. Pass the service-role client, and call this only AFTER you have checked
++// that the signed-in user is allowed to read this file.
++export async function signedAssetUrl(client: any, { bucket, path }: AssetRef, expiresInSeconds = 60): Promise<string> {
++  const { data, error } = await client.storage.from(bucket).createSignedUrl(path, expiresInSeconds);
++  if (error) throw error;
++  return data.signedUrl;
++}
+diff --git a/next.config.js b/next.config.js
+index 032a19c..27653af 100644
+--- a/next.config.js
++++ b/next.config.js
+@@ -60,6 +60,16 @@ const nextConfig = {
+     // Phones with an older app build and pages that still link the old APK name keep working.
+     return [{ source: "/downloads/s2c-crm.apk", destination: "/downloads/calllead.apk", permanent: false }];
+   },
++  // The APK is stored in Supabase Storage but keeps its old address, so installed apps still update.
++  // A rewrite (not a redirect) keeps the request on our domain, which the Android WebView expects.
++  async rewrites() {
++    const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "").replace(/\/$/, "");
++    if (!supabaseUrl) return [];
++    return [{
++      source: "/downloads/calllead.apk",
++      destination: `${supabaseUrl}/storage/v1/object/public/releases/android/calllead.apk?download=calllead.apk`,
++    }];
++  },
+   async headers() {
+     return [
+       {
+diff --git a/scripts/upload-assets.mjs b/scripts/upload-assets.mjs
+new file mode 100644
+index 0000000..4283975
+--- /dev/null
++++ b/scripts/upload-assets.mjs
+@@ -0,0 +1,79 @@
++// Upload heavy files to Supabase Storage.   Run from the repo root, BEFORE deleting them:
++//   node --env-file=.env.local scripts/upload-assets.mjs          (add --dry-run to preview)
++// Get the marketing sources back later:
++//   node --env-file=.env.local scripts/upload-assets.mjs --pull
++import { createClient } from "@supabase/supabase-js";
++import { createHash } from "node:crypto";
++import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
++import path from "node:path";
++
++const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
++const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
++const dry = process.argv.includes("--dry-run");
++const pull = process.argv.includes("--pull");
++if (!url || !key) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY");
++const db = createClient(url, key, { auth: { persistSession: false } });
++
++const BUCKETS = { "media-public": true, "docs-private": false, releases: true }; // name: public?
++const MIME = { ".mp4": "video/mp4", ".apk": "application/vnd.android.package-archive", ".wav": "audio/wav", ".png": "image/png" };
++
++const marketing = (dir) =>
++  existsSync(dir)
++    ? readdirSync(dir).filter((f) => MIME[path.extname(f)]).map((f) => ({
++        local: `${dir}/${f}`, bucket: "docs-private", path: `marketing-video/${path.basename(dir)}/${f}`,
++      }))
++    : [];
++
++if (pull) {
++  for (const dir of ["shots", "vo"]) {
++    const { data, error } = await db.storage.from("docs-private").list(`marketing-video/${dir}`, { limit: 1000 });
++    if (error) throw error;
++    mkdirSync(`marketing/video/${dir}`, { recursive: true });
++    for (const f of data) {
++      const r = await db.storage.from("docs-private").download(`marketing-video/${dir}/${f.name}`);
++      if (r.error) throw r.error;
++      writeFileSync(`marketing/video/${dir}/${f.name}`, Buffer.from(await r.data.arrayBuffer()));
++    }
++  }
++  console.log("Pulled marketing/video/{shots,vo}");
++  process.exit(0);
++}
++
++const files = [
++  { local: "public/video/calllead-tour.mp4", bucket: "media-public", path: "video/v1/calllead-tour.mp4", cache: "31536000" },
++  { local: "public/downloads/calllead.apk", bucket: "releases", path: "android/calllead.apk", cache: "60" },
++  ...marketing("marketing/video/shots"),
++  ...marketing("marketing/video/vo"),
++];
++const missing = files.slice(0, 2).filter((f) => !existsSync(f.local));
++if (missing.length) throw new Error(`Missing: ${missing.map((f) => f.local).join(", ")}`);
++
++if (!dry) {
++  for (const [name, isPublic] of Object.entries(BUCKETS)) {
++    const { error } = await db.storage.createBucket(name, { public: isPublic });
++    if (error && !/already exists/i.test(error.message)) throw error;
++    const { data, error: e2 } = await db.storage.getBucket(name);
++    if (e2) throw e2;
++    if (data.public !== isPublic) throw new Error(`Bucket ${name} exists with the wrong visibility`);
++  }
++}
++
++const map = {};
++for (const f of files) {
++  const body = readFileSync(f.local);
++  const mime = MIME[path.extname(f.local)];
++  const isPrivate = !BUCKETS[f.bucket];
++  if (!dry) {
++    const up = await db.storage.from(f.bucket).upload(f.path, body, { contentType: mime, upsert: true, cacheControl: f.cache || "3600" });
++    if (up.error) throw new Error(`${f.local}: ${up.error.message}`);
++    const row = await db.from("assets").upsert(
++      { bucket: f.bucket, path: f.path, mime_type: mime, size_bytes: body.length,
++        sha256: createHash("sha256").update(body).digest("hex"), is_private: isPrivate, version: 1 },
++      { onConflict: "bucket,path,version" },
++    );
++    if (row.error) throw new Error(`assets table: ${row.error.message} (did you run the SQL migration?)`);
++  }
++  map[f.local] = isPrivate ? `private:${f.bucket}/${f.path}` : db.storage.from(f.bucket).getPublicUrl(f.path).data.publicUrl;
++  console.log(`${dry ? "[dry] " : ""}${f.local} -> ${map[f.local]}`);
++}
++if (!dry) writeFileSync("asset-url-map.json", JSON.stringify(map, null, 2) + "\n");
+diff --git a/supabase/migrations/20270104_01_assets.sql b/supabase/migrations/20270104_01_assets.sql
+new file mode 100644
+index 0000000..610ad1d
+--- /dev/null
++++ b/supabase/migrations/20270104_01_assets.sql
+@@ -0,0 +1,18 @@
++-- Metadata for files kept in Supabase Storage. File bytes never go into Postgres.
++create table if not exists public.assets (
++  id          uuid primary key default gen_random_uuid(),
++  bucket      text not null,
++  path        text not null,
++  mime_type   text not null,
++  size_bytes  bigint not null check (size_bytes >= 0),
++  sha256      text not null,
++  is_private  boolean not null default true,
++  version     integer not null default 1,
++  created_at  timestamptz not null default now(),
++  unique (bucket, path, version)
++);
++
++-- Server only: RLS on with no policies, so only the service-role key can read or write.
++alter table public.assets enable row level security;
++revoke all on public.assets from anon, authenticated;
++grant all on public.assets to service_role;
