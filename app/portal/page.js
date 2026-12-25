@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/Skeleton";
 import Turnstile from "@/lib/Turnstile";
 import { analyzeExpiry } from "@/lib/licenseRenewal";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +42,7 @@ import dynamic from "next/dynamic";
 import PlatformReminderAlert from "@/app/components/PlatformReminderAlert";
 
 // Loaded when the tab is first opened, to keep the initial portal bundle small.
-const sectionLoading = () => <div className="s8-loading" role="status">Loading…</div>;
+const sectionLoading = () => <Skeleton />;
 const AccountSetupSection = dynamic(() => import("@/app/components/AccountSetupSection"), { loading: sectionLoading });
 const CampaignsSection = dynamic(() => import("@/app/components/CampaignsSection"), { loading: sectionLoading });
 const ProspectBrowseSection = dynamic(() => import("@/app/components/prospects/ProspectBrowseSection"), { loading: sectionLoading });

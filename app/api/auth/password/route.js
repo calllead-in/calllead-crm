@@ -1,6 +1,8 @@
 // GET: does this user still have to change the password or accept the privacy policy?
 // POST: { password?, consent? }
 import { NextResponse } from "next/server";
+import { safeMsg } from "@/lib/apiError";
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 import { getServiceSupabase, extractBearerToken } from "@/lib/supabaseServer";
 import { POLICY_VERSION, touchUser } from "@/lib/accountSecurity.server";
 
@@ -28,10 +30,11 @@ export async function POST(req) {
   if (!user) return NextResponse.json({ error: "Invalid session" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   if (body.password) {
+    if (!(await rateLimit(admin, `password:${user.id}`, 10, 600))) return tooManyRequests(600);
     const password = String(body.password);
     if (password.length < 8 || password.length > 72) return NextResponse.json({ error: "Password must be 8 to 72 characters." }, { status: 400 });
     const { error } = await admin.auth.admin.updateUserById(user.id, { password });
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
     await touchUser(admin, user.id, { must_change_password: false });
   }
   if (body.consent === true) {

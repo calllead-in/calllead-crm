@@ -82,7 +82,7 @@ export async function PUT(req) {
     }
     if (error) {
       const hint = /does not exist|schema cache/i.test(error.message || "") ? " Run supabase/stage7b_company_coupons_expiry.sql first." : "";
-      return NextResponse.json({ error: `${error.message}${hint}` }, { status: 400 });
+      return NextResponse.json({ error: `${safeMsg(error)}${hint}` }, { status: 400 });
     }
 
     try { revalidateTag(COMPANY_CACHE_TAG); } catch { /* cache refresh is best effort */ }

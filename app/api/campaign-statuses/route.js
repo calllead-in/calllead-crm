@@ -185,7 +185,7 @@ export async function POST(req) {
         {
           error: missingTable(res.error)
             ? "The campaign_statuses table does not exist yet. Run migrations/001_campaign_statuses_and_disposition_links.sql in Supabase."
-            : res.error.message,
+            : safeMsg(res.error),
         },
         { status: 400 }
       );

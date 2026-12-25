@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeMsg } from "@/lib/apiError";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { getAnonSupabase } from "@/lib/signupHelpers";
 import { rateLimit, clientIp } from "@/lib/rateLimit";
@@ -30,14 +31,14 @@ export async function POST(req) {
 
     if (error) {
       // Only a wrong password counts. Captcha, rate limit and unverified email do not.
-      if (!profile || !/invalid login credentials/i.test(error.message || "")) return fail(error.message);
+      if (!profile || !/invalid login credentials/i.test(error.message || "")) return fail(safeMsg(error));
       const { data: count } = await admin.rpc("record_failed_login", { p_user: profile.id });
       if (count >= MAX_FAILED) {
         await admin.from("user_security").update({ locked_at: new Date().toISOString() }).eq("user_id", profile.id);
         await admin.auth.admin.updateUserById(profile.id, { ban_duration: BAN_FOREVER });
         return fail(await blockedMessage(admin, profile, LOCKED_MSG), 423);
       }
-      return fail(error.message);
+      return fail(safeMsg(error));
     }
 
     if (profile) {

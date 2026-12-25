@@ -182,6 +182,7 @@ async function clearDefaultSmsTemplates(supabase, projectId, tenantId) {
 }
 
 async function querySmsTemplatesByProject(supabase, projectId) {
+  if (projectId && !isUuid(projectId)) return []; // never put unchecked text into a filter
   for (const table of ["campaign_sms_templates", "sms_templates"]) {
     if (!projectId) {
       const res = await supabase.from(table).select("*");

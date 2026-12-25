@@ -183,6 +183,7 @@ async function clearDefaultEmailTemplates(supabase, projectId, tenantId) {
 }
 
 async function queryEmailTemplatesByProject(supabase, projectId) {
+  if (projectId && !isUuid(projectId)) return []; // never put unchecked text into a filter
   for (const table of ["campaign_email_templates", "email_templates"]) {
     if (!projectId) {
       const res = await supabase.from(table).select("*");

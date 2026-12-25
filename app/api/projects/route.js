@@ -7,6 +7,7 @@ import { readGlobalCampaignDefaults } from "@/app/api/call-config/route";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { seedCampaignFromGlobalDefaults } from "@/lib/channelCore";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { chunk } from "@/lib/batch";
 
 export const dynamic = "force-dynamic";
 
@@ -240,24 +241,24 @@ async function getVisibleProjectIdsForHierarchy(
     return null;
   }
 
-  const [{ data: profiles }, { data: members }, { data: assignedLeads }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("id, reports_to")
-        .eq("tenant_id", tenantId),
-      supabase.from("campaign_members").select("*"),
-      fetchAllRows((from, to) =>
-        supabase
-          .from("leads")
-          .select("id, project_id, assigned_to")
-          .eq("tenant_id", tenantId)
-          .order("id", { ascending: true })
-          .range(from, to)
-      ),
-    ]);
-
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, reports_to")
+    .eq("tenant_id", tenantId);
   const allowedUserIds = getDescendantUserIds(profiles || [], callerProfile.id);
+
+  // Ask only for the team's rows, 200 ids at a time.
+  const forTeam = async (build) => {
+    const parts = await Promise.all(
+      chunk(allowedUserIds, 200).map((ids) => fetchAllRows((from, to) => build(ids).order("id", { ascending: true }).range(from, to)))
+    );
+    return parts.flatMap((p) => p.data || []);
+  };
+  const [members, assignedLeads] = await Promise.all([
+    forTeam((ids) => supabase.from("campaign_members").select("*").in("user_id", ids)),
+    forTeam((ids) => supabase.from("leads").select("id, project_id, assigned_to").eq("tenant_id", tenantId).in("assigned_to", ids)),
+  ]);
+
   const visibleProjectIds = new Set();
 
   for (const m of members || []) {

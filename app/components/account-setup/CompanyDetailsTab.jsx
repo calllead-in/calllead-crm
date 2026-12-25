@@ -109,7 +109,7 @@ export default function CompanyDetailsTab({ session, isSuperAdmin, onNotify }) {
           </p>
           <div className="ix-96">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={BRAND.logos.full} alt={`${BRAND.product} logo`} className="ix-97" />
+            <img loading="lazy" decoding="async" src={BRAND.logos.web} alt={`${BRAND.product} logo`} className="ix-97" />
             <div className="ix-98">
               {LOGO_PLACES.map((pl) => (
                 <label key={pl.key} title={pl.hint} className="ix-99">

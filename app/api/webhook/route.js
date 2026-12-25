@@ -1,6 +1,9 @@
+import { clientIp, memoryLimit, tooManyRequests } from "@/lib/rateLimit";
+import { withTiming } from "@/lib/timing";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
+import { flagOn, verifySignedWebhook } from "@/lib/webhookGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -27,13 +30,18 @@ function timingSafeEqualStr(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function verifyWebhookAuth(req, rawBodyText) {
-  const secret =
+function webhookSecret() {
+  return (
     process.env.WEBHOOK_SECRET ||
     process.env.CALLLEAD_WEBHOOK_SECRET ||
     process.env.SIMPLE2CALL_WEBHOOK_SECRET || // old name, still accepted
     process.env.WEBHOOK_SIGNING_SECRET ||
-    "";
+    ""
+  );
+}
+
+function verifyWebhookAuth(req, rawBodyText) {
+  const secret = webhookSecret();
 
   if (!secret) {
     // Fail closed in production if webhook secret is missing
@@ -76,20 +84,23 @@ function verifyWebhookAuth(req, rawBodyText) {
   return { ok: false, status: 401, error: "Unauthorized webhook request." };
 }
 
-export async function GET() {
+async function handleGet() {
   return NextResponse.json({
     ok: true,
     service: "calllead-webhook",
   });
 }
 
-export async function POST(req) {
+async function handlePost(req) {
+  if (!memoryLimit(`webhook:${clientIp(req)}`, 600, 60)) return tooManyRequests(60);
   try {
     const rawBodyText = await req.text();
     if (rawBodyText.length > 256 * 1024) {
       return NextResponse.json({ error: "Payload too large." }, { status: 413 });
     }
-    const auth = verifyWebhookAuth(req, rawBodyText);
+    const auth = flagOn("WEBHOOK_REQUIRE_SIGNATURE")
+      ? await verifySignedWebhook(req, rawBodyText, webhookSecret(), getServiceSupabase(), "webhook")
+      : verifyWebhookAuth(req, rawBodyText);
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -136,11 +147,27 @@ export async function POST(req) {
         updatePayload.ended_at = new Date().toISOString();
       }
 
+      // external_call_id is not unique across tenants: scope the update, or refuse if ambiguous.
+      const tenantId = String(payload.tenant_id || "").trim();
+      const scoped = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(tenantId);
+      if (!scoped) {
+        const { data: owners, error: ownErr } = await supabase
+          .from("call_logs")
+          .select("tenant_id")
+          .eq("external_call_id", safeCallId)
+          .limit(100);
+        if (ownErr) return NextResponse.json({ error: "Webhook update failed." }, { status: 400 });
+        if (new Set((owners || []).map((r) => r.tenant_id)).size > 1) {
+          return NextResponse.json({ error: "call_id is ambiguous. Send tenant_id." }, { status: 409 });
+        }
+      }
+
       // A late "ringing" event must not reopen a call already ended/failed.
       let q = supabase
         .from("call_logs")
         .update(updatePayload)
         .eq("external_call_id", safeCallId);
+      if (scoped) q = q.eq("tenant_id", tenantId);
       if (mappedState !== "ended" && mappedState !== "failed") {
         q = q.or("call_state.is.null,call_state.not.in.(ended,failed)");
       }
@@ -160,3 +187,6 @@ export async function POST(req) {
     );
   }
 }
+
+export const GET = withTiming("webhook", handleGet);
+export const POST = withTiming("webhook", handlePost);

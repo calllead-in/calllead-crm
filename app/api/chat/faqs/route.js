@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireChatAdmin } from "@/lib/chatAuth.server";
+import { uncache } from "@/lib/redis";
+import { faqCacheKey } from "@/lib/chatPublic.server";
 import { FAQ_LIMITS, normalizeText, STARTER_FAQS } from "@/lib/chatFaq";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +73,7 @@ export async function POST(req) {
   const base = kept.reduce((m, f) => Math.max(m, Number(f.sort_order || 0)), 0);
   const rows = fresh.map((it, i) => ({ ...it, tenant_id: tenantId, sort_order: base + i + 1, is_active: true }));
   const { error } = await supabase.from("chat_faqs").insert(rows);
+  await uncache(faqCacheKey(tenantId));
   if (error) return NextResponse.json({ error: friendly(error) }, { status: 400 });
 
   const { data } = await listFaqs(supabase, tenantId);
@@ -94,6 +97,7 @@ export async function PATCH(req) {
   if (!Object.keys(upd).length) return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
 
   const { error } = await a.supabase.from("chat_faqs").update(upd).eq("id", body.id).eq("tenant_id", a.tenantId);
+  await uncache(faqCacheKey(a.tenantId));
   if (error) return NextResponse.json({ error: friendly(error) }, { status: 400 });
   const { data } = await listFaqs(a.supabase, a.tenantId);
   return NextResponse.json({ ok: true, faqs: data || [] });
@@ -106,6 +110,7 @@ export async function DELETE(req) {
   const id = sp.get("id");
   if (!id) return NextResponse.json({ error: "FAQ id is required." }, { status: 400 });
   const { error } = await a.supabase.from("chat_faqs").delete().eq("id", id).eq("tenant_id", a.tenantId);
+  await uncache(faqCacheKey(a.tenantId));
   if (error) return NextResponse.json({ error: friendly(error) }, { status: 400 });
   const { data } = await listFaqs(a.supabase, a.tenantId);
   return NextResponse.json({ ok: true, faqs: data || [] });

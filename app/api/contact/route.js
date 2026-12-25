@@ -2,22 +2,14 @@
 // by the Super Admin. Only the consent proof is stored (consent_records). Basic spam guards: hidden field, length limits, per-address rate limit.
 import { NextResponse } from "next/server";
 import { getBrevoConfig } from "@/lib/signupHelpers";
+import { safeFetch } from "@/lib/safeFetch";
+import { rateLimit } from "@/lib/rateLimit";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { POLICY_VERSION } from "@/lib/accountSecurity.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const hits = new Map(); // ip -> recent timestamps (best effort: per server instance)
-function tooMany(ip) {
-  const now = Date.now();
-  const list = (hits.get(ip) || []).filter((t) => now - t < 10 * 60_000);
-  list.push(now);
-  hits.set(ip, list);
-  if (hits.size > 2000) hits.clear();
-  return list.length > 5;
-}
 
 const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -29,7 +21,7 @@ export async function POST(req) {
   if (b?.website) return NextResponse.json({ ok: true }); // hidden field filled in: a bot, pretend it worked
 
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
-  if (tooMany(ip)) return say("Too many messages. Please try again in a few minutes.", 429);
+  if (!(await rateLimit(getServiceSupabase(), `contact:${ip}`, 5, 600))) return say("Too many messages. Please try again in a few minutes.", 429);
 
   const name = clip(b?.name, 80);
   const phone = clip(b?.phone, 20);
@@ -71,7 +63,7 @@ export async function POST(req) {
   }
 
   try {
-    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+    const r = await safeFetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "Content-Type": "application/json", "api-key": apiKey },
       body: JSON.stringify({
@@ -82,7 +74,7 @@ export async function POST(req) {
         textContent: lines.join("\n"),
         htmlContent: `<p>${lines.map(esc).join("<br>")}</p>`,
       }),
-    });
+    }, 20000);
     if (!r.ok) {
       console.error("[contact] Brevo error", r.status, await r.text().catch(() => ""));
       return say("We could not send your message. Please use the chat button.", 502);

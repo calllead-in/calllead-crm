@@ -1,3 +1,4 @@
+import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -145,7 +146,7 @@ export async function PATCH(req) {
   try {
     if (body.enabled === true) row.project_id = await ensureChatCampaign(supabase, tenantId, caller.profile);
   } catch (e) {
-    return NextResponse.json({ error: `Could not create the chat campaign: ${e.message}` }, { status: 400 });
+    return NextResponse.json({ error: safeMsg(e, "Could not create the chat campaign.") }, { status: 400 });
   }
 
   const { error } = await supabase.from("chat_settings").upsert(row, { onConflict: "tenant_id" });

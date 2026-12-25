@@ -668,7 +668,7 @@ export async function POST(req) {
         })
         .select("id")
         .single();
-      if (redErr || !red) return await undo(redErr?.message || "Could not apply the coupon. Please try again.");
+      if (redErr || !red) return await undo(safeMsg(redErr, "Could not apply the coupon. Please try again."));
       // Two people using the last slot at the same moment: the later one is turned back.
       const { count: usedNow } = await supabase
         .from("coupon_redemptions")

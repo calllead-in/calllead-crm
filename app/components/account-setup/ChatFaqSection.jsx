@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { FAQ_LIMITS, SAMPLE_FAQ_CSV, matchFaq, parseFaqCsv } from "@/lib/chatFaq";
@@ -116,7 +117,7 @@ export default function ChatFaqSection({ session, tenantId = "", onNotify }) {
 
   const result = useMemo(() => (probe.trim() ? matchFaq(probe, faqs) : null), [probe, faqs]);
 
-  if (loading) return <div className="s8-card-17">Loading FAQs…</div>;
+  if (loading) return <Skeleton className="s8-card-17" label="Loading FAQs…" />;
 
   return (
     <div className="s8-card-17 ix-58">

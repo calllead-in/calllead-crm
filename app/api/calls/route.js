@@ -1,7 +1,10 @@
+import { withTiming } from "@/lib/timing";
 import { callInputError } from "@/lib/validate";
 import { resolveLeadScope, applyLeadScope } from "@/lib/leadScope";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
+import { denyForeignRecords } from "@/lib/projectGuard";
+import { withIdempotency } from "@/lib/idempotency";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { normalizeAndValidatePhone } from "@/lib/ingestHelpers";
 import { fetchAllRows } from "@/lib/fetchAllRows";
@@ -29,7 +32,7 @@ function resolveTenantScope(profile, requestedTenantId) {
   return profile?.tenant_id || null;
 }
 
-export async function GET(req) {
+async function handleGet(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -108,7 +111,7 @@ export async function GET(req) {
   }
 }
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -137,6 +140,9 @@ export async function POST(req) {
     let tenantId = resolveTenantScope(profile, body?.tenant_id);
     const projectId = body?.project_id || null;
     const leadId = body?.lead_id || null;
+
+    const deniedProject = await denyForeignRecords(supabase, profile, "projects", [projectId]);
+    if (deniedProject) return deniedProject;
 
     if (leadId) {
       const { data: existingLead, error: leadLookupErr } = await supabase
@@ -251,3 +257,7 @@ export async function POST(req) {
     );
   }
 }
+
+export const POST = withTiming("calls", withIdempotency("calls", handlePost));
+
+export const GET = withTiming("calls", handleGet);

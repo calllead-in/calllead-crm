@@ -21,7 +21,7 @@ export default async function SiteLayout({ children }) {
           <Link href="/" className="logo" aria-label={`${SITE.name} home`}>
             {showLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={BRAND.logos.full} alt={BRAND.product} width={160} height={39} className="ix-2" />
+              <img src={BRAND.logos.web} alt={BRAND.product} width={160} height={39} className="ix-2" />
             ) : (
               <>
                 <i>CL</i> {SITE.short}
@@ -59,7 +59,7 @@ export default async function SiteLayout({ children }) {
                   // White chip, because the footer is dark and the colour logo needs a light background.
                   <span className="ix-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={BRAND.logos.full} alt={BRAND.product} width={150} height={37} className="ix-4" />
+                    <img src={BRAND.logos.web} loading="lazy" decoding="async" alt={BRAND.product} width={150} height={37} className="ix-4" />
                   </span>
                 ) : (
                   <>

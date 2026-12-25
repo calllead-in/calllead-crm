@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/Skeleton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_VARIABLE_PLACEHOLDERS,
@@ -627,7 +628,7 @@ export default function CampaignWhatsAppTemplatesTab({
         </h4>
 
         {loading ? (
-          <p className="text-xs text-slate-500">Loading templates...</p>
+          <Skeleton label="Loading templates..." />
         ) : templates.length === 0 ? (
           <p className="rounded border border-dashed border-slate-300 p-4 text-xs text-slate-500">
             No WhatsApp templates configured for this campaign yet.

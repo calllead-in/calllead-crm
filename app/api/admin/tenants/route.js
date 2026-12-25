@@ -222,7 +222,7 @@ export async function POST(req) {
       );
     }
 
-    if (String(admin_password).length < 8) return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
+    if (String(admin_password).length < 8 || String(admin_password).length > 72) return NextResponse.json({ error: "Password must be 8 to 72 characters" }, { status: 400 });
     const cleanEmail = admin_email.trim().toLowerCase();
     const seats = Math.max(1, Number(max_licenses) || 5);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useDebounced } from "@/lib/useDebounced";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 
 // Admin-only list of deleted prospects with Restore. Backed by /api/leads/restore.
@@ -9,6 +10,7 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
+  const search = useDebounced(q); // one request per pause, not per key
   const [picked, setPicked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -20,7 +22,7 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
   const load = useCallback(async (keepMsg) => {
     setBusy(true);
     const p = new URLSearchParams({ page: String(page), pageSize: String(size) });
-    if (q.trim()) p.set("q", q.trim());
+    if (search.trim()) p.set("q", search.trim());
     if (tenantId) p.set("tenant_id", tenantId);
     const r = await safeJsonFetch(`/api/leads/restore?${p}`, { headers });
     setBusy(false);
@@ -29,7 +31,7 @@ export default function RecycleBinModal({ token, tenantId, onClose, onRestored }
     setItems(r.data.items || []);
     setTotal(r.data.total || 0);
     setPicked([]);
-  }, [page, q, tenantId, token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, search, tenantId, token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
 

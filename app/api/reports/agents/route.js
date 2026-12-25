@@ -1,3 +1,4 @@
+import { withTiming } from "@/lib/timing";
 import { NextResponse } from "next/server";
 import { safeMsg } from "@/lib/apiError";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -24,7 +25,7 @@ const CSV = [
   ["Follow-ups pending", "fu_pending"], ["Follow-up SLA %", "fu_sla"],
 ];
 
-export async function GET(req) {
+async function handleGet(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) return NextResponse.json({ error: "Supabase server client not configured." }, { status: 500 });
@@ -93,3 +94,5 @@ export async function GET(req) {
     return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }
+
+export const GET = withTiming("reports/agents", handleGet);

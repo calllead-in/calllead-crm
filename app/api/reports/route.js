@@ -1,3 +1,4 @@
+import { withTiming } from "@/lib/timing";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { deriveIdleEnd, getRealEnd, NEVER_LOGOUT } from "@/lib/sessionIdle";
@@ -221,7 +222,7 @@ function resolveAllowedReportUserIds(profiles = [], callerProfile = null) {
   return descendants;
 }
 
-export async function GET(req) {
+async function handleGet(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -565,3 +566,5 @@ export async function GET(req) {
     return NextResponse.json({ error: safeMsg(err) }, { status: 500 });
   }
 }
+
+export const GET = withTiming("reports", handleGet);

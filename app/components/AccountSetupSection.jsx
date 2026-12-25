@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import {
@@ -13,7 +14,7 @@ import { isoBounds, saveBlob } from "@/lib/billingRecords";
 import { csvCell } from "@/lib/campaignCsv";
 import { useUserStatus, InactiveDaysSetting } from "@/app/components/account-setup/UserStatus";
 
-const tabLoading = () => <div className="s8-loading" role="status">Loading…</div>;
+const tabLoading = () => <Skeleton />;
 const TeamLicensesSection = dynamic(() => import("@/app/components/TeamLicensesSection"), { loading: tabLoading });
 const TransactionSection = dynamic(() => import("@/app/components/TransactionSection"), { loading: tabLoading });
 const TenantsSection = dynamic(() => import("@/app/components/TenantsSection"), { loading: tabLoading });

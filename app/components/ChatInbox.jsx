@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/Skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatApi } from "@/lib/chatClient";
 import { confirmDialog } from "@/lib/confirmDialog";
@@ -283,7 +284,7 @@ export default function ChatInbox({ profile, supervisor = false, agent = true, t
       )}
       <div ref={gridRef} className={`ci-grid ${mobileChat ? "ci-show-chat" : ""}`}>
         <aside className="ci-list">
-          {!loaded && <p className="ci-empty">Loading chats...</p>}
+          {!loaded && <Skeleton label="Loading chats..." />}
           {loaded && !visibleConvos.length && <p className="ci-empty">{convos.length ? "No chats in this view." : "No chats yet. New website chats assigned to you appear here."}</p>}
           {visibleConvos.map((c) => (
             <button

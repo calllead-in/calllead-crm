@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/Skeleton";
 import { useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import { fmtTalk } from "@/lib/durationBuckets";
@@ -79,7 +80,7 @@ export default function AgentReportTab({ session, tenantId, rangeStart, rangeEnd
       {!state.ready && <div className="ar-note">Follow-up SLA needs the database migration 20261230_01_agent_reports.sql.</div>}
 
       {state.loading ? (
-        <div className="ar-note" role="status">Loading...</div>
+        <Skeleton className="ar-note" />
       ) : state.rows.length === 0 ? (
         !state.error && <div className="ar-note">No agents for these filters.</div>
       ) : (

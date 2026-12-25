@@ -47,7 +47,7 @@ const baseSecurityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "off" },
   { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interrupt-cohort=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   // HTTPS only for 1 year. Browsers ignore this on plain http (localhost), so it is safe in dev.
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];

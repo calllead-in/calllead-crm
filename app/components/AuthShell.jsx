@@ -7,7 +7,7 @@ export default function AuthShell({ title, intro, children }) {
     <main className="au-page">
       <div className="au-card au-card--narrow">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={BRAND.logos.full} alt={BRAND.product} width={160} height={39} className="au-logo" />
+        <img src={BRAND.logos.web} alt={BRAND.product} width={160} height={39} className="au-logo" />
         <h1 className="au-title">{title}</h1>
         {intro && <p className="au-muted">{intro}</p>}
         {children}
