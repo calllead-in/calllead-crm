@@ -382,7 +382,7 @@ CREATE TABLE IF NOT EXISTS public.call_fields (
   is_displayed boolean DEFAULT true NOT NULL,
   is_editable boolean DEFAULT true NOT NULL,
   CONSTRAINT call_fields_pkey PRIMARY KEY (id),
-  CONSTRAINT call_fields_field_type_check CHECK (field_type = ANY (ARRAY['text'::text, 'select'::text, 'number'::text]))
+  CONSTRAINT call_fields_field_type_check CHECK (field_type = ANY (ARRAY['text'::text, 'number'::text, 'select'::text, 'radio'::text, 'date'::text]))
 );
 
 CREATE TABLE IF NOT EXISTS public.project_fields (

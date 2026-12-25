@@ -423,6 +423,13 @@ export default function CampaignsSection({
   }, []);
 
   useEffect(() => {
+    if (!isWorkspaceOpen || !selectedProjectId) return undefined;
+    const refresh = () => fetchCampaignExistingData(selectedProjectId);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [isWorkspaceOpen, selectedProjectId, fetchCampaignExistingData]);
+
+  useEffect(() => {
     const serverById = new Map();
     for (const p of allProjects || []) {
       if (p?.id) serverById.set(String(p.id), p);
@@ -1487,6 +1494,8 @@ export default function CampaignsSection({
 
           {isAgent || prospectsSubView === "browse" ? (
             <ProspectBrowseSection
+              key={activeCampaign.id}
+              campaignId={activeCampaign.id}
               session={session}
               profile={profile}
               selectedTenantScope={selectedTenantScope}

@@ -9,6 +9,7 @@ import {
   normalizeAndValidatePhone,
   normalizeFieldKey,
 } from "@/lib/ingestHelpers";
+import { adminAssigneeError, canOwnLeads } from "@/lib/leadAssignee";
 import { recordAdminActivity } from "@/lib/activityTracker";
 
 export const dynamic = "force-dynamic";
@@ -216,7 +217,7 @@ async function handlePost(req, context) {
     // caller gets none, so rows cannot be assigned to another tenant's staff.
     let tenantProfiles = [];
     if (tenantId || callerRole === "super_admin") {
-      let profileQuery = supabase.from("profiles").select("id, user_id, email");
+      let profileQuery = supabase.from("profiles").select("id, user_id, email, role");
       if (tenantId) {
         profileQuery = profileQuery.eq("tenant_id", tenantId);
       }
@@ -227,9 +228,11 @@ async function handlePost(req, context) {
     const profilePkByUserId = {};
     const profilePkByEmail = {};
     const validProfilePks = new Set();
+    const adminProfilePks = new Set();
 
     for (const p of tenantProfiles || []) {
       if (p?.id) validProfilePks.add(String(p.id));
+      if (!canOwnLeads(p?.role)) adminProfilePks.add(String(p.id));
       if (p?.user_id) {
         profilePkByUserId[String(p.user_id).trim().toLowerCase()] = p.id;
       }
@@ -237,7 +240,9 @@ async function handlePost(req, context) {
         profilePkByEmail[String(p.email).trim().toLowerCase()] = p.id;
       }
     }
-    const availableUserIds = Object.keys(profilePkByUserId);
+    const availableUserIds = Object.keys(profilePkByUserId).filter(
+      (key) => !adminProfilePks.has(String(profilePkByUserId[key]))
+    );
 
     function resolveRowAssignee(row) {
       const rawUserId = row?.user_id;
@@ -259,15 +264,14 @@ async function handlePost(req, context) {
       }
 
       const lower = candidate.toLowerCase();
-      if (profilePkByUserId[lower]) {
-        return { assignedProfileId: profilePkByUserId[lower], error: null };
+      const found =
+        profilePkByUserId[lower] ||
+        profilePkByEmail[lower] ||
+        (UUID_REGEX.test(candidate) && validProfilePks.has(candidate) ? candidate : null);
+      if (found && adminProfilePks.has(String(found))) {
+        return { assignedProfileId: null, error: adminAssigneeError(candidate) };
       }
-      if (profilePkByEmail[lower]) {
-        return { assignedProfileId: profilePkByEmail[lower], error: null };
-      }
-      if (UUID_REGEX.test(candidate) && validProfilePks.has(candidate)) {
-        return { assignedProfileId: candidate, error: null };
-      }
+      if (found) return { assignedProfileId: found, error: null };
 
       // Logged-in admins get the helpful list (it is limited to their own
       // tenant). Ingest-key callers are external systems, so the list of staff
@@ -355,6 +359,8 @@ async function handlePost(req, context) {
       const cleanEmail = String(row.email ?? "").trim() || null;
       const cleanNotes = String(row.notes ?? "").trim() || null;
       const customFields = extractCustomFieldsFromRow(row, STD_KEYS);
+      const leadSource = String(customFields.lead_source || row.source || "").trim().slice(0, 50);
+      if (leadSource) customFields.lead_source = leadSource;
 
       const hasExplicitAssignee =
         (row.user_id !== undefined &&
@@ -379,6 +385,7 @@ async function handlePost(req, context) {
           notes: cleanNotes ?? existing.notes,
           custom_fields: mergedCustom,
           project_id: project.id,
+          ...(leadSource ? { source: leadSource } : {}),
           ...(hasExplicitAssignee
             ? { assigned_to: assigneeResult.assignedProfileId }
             : {}),
@@ -412,7 +419,7 @@ async function handlePost(req, context) {
           email: cleanEmail,
           notes: cleanNotes,
           status: String(row.status || "new").slice(0, 50),
-          source: String(row.source || "").slice(0, 50),
+          source: leadSource || "api",
           lead_origin: "api",
           custom_fields: customFields,
           project_id: project.id,

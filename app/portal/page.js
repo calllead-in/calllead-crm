@@ -743,6 +743,26 @@ export default function HomePage() {
     return () => window.removeEventListener("cl:android-call-synced", onSynced);
   }, []);
 
+  // Campaigns and leads added elsewhere appear without reloading the page: fetch again when
+  // the person returns to this tab or opens Campaigns / Prospects (at most every 15 s).
+  const lastAutoReloadRef = useRef(Date.now());
+  const autoReload = useCallback(() => {
+    if (document.hidden || Date.now() - lastAutoReloadRef.current < 15000) return;
+    lastAutoReloadRef.current = Date.now();
+    reloadRef.current?.()?.catch?.(() => {});
+  }, []);
+  useEffect(() => {
+    window.addEventListener("focus", autoReload);
+    document.addEventListener("visibilitychange", autoReload);
+    return () => {
+      window.removeEventListener("focus", autoReload);
+      document.removeEventListener("visibilitychange", autoReload);
+    };
+  }, [autoReload]);
+  useEffect(() => {
+    if (["Campaigns", "Prospects"].includes(activeTab)) autoReload();
+  }, [activeTab, autoReload]);
+
   // "Mobile Online" pill: ask the server every 30 s whether this agent's Android phone is active.
   useEffect(() => {
     if (!profile?.id || !userCanMakeCalls || isGlobalStaff) {

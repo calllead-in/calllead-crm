@@ -1,5 +1,6 @@
 "use client";
 
+import { LEAD_ORIGINS } from "@/lib/leadOrigin";
 import { useState } from "react";
 import { buildOptions, prune, withCampaignNames } from "@/lib/leadFilters";
 
@@ -82,8 +83,8 @@ export default function LeadFilterPanel({ draft, setDraft, data, users, isAgent,
           <div className="lf-grid">
             {select("Status", "status", [["all", "All"]], [...opts.status.values()])}
             {!isAgent && select("Handler", "assignee", [["all", "All"], ["__unassigned__", "Unassigned"]], users.map((u) => ({ key: u.id, label: u.full_name || u.email, campaigns: new Set() })))}
-            {input("Source", "source")}
-            {data.queue && select("Upload type", "uploadType", [["all", "All"], ["CSV", "CSV"], ["API", "API"], ["Manual", "Manual"]], [])}
+            {input("Lead Source", "source")}
+            {select("Upload Type", "uploadType", [["all", "All"], ...LEAD_ORIGINS.map((o) => [o.label, o.label])], [])}
             {input("Follow-up due date", "dueDate", "date")}
             <div className="lf-dates">{input("Created from", "createdFrom", "date")}{input("Created to", "createdTo", "date")}</div>
             <div className="lf-dates">{input("Last called from", "calledFrom", "date")}{input("Last called to", "calledTo", "date")}</div>

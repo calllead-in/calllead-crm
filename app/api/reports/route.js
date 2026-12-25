@@ -1,3 +1,4 @@
+import { getLeadSource, getLeadSourceLabel } from "@/lib/leadOrigin";
 import { withTiming } from "@/lib/timing";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
@@ -281,7 +282,7 @@ async function handleGet(req) {
       let q = supabase
         .from("leads")
         .select(
-          "id, project_id, assigned_to, status, disposition, follow_up_at, source, created_at, last_called_at"
+          "id, project_id, assigned_to, status, disposition, follow_up_at, source, custom_fields, created_at, last_called_at"
         )
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
@@ -381,7 +382,7 @@ async function handleGet(req) {
 
     const availableSources = Array.from(
       new Set(
-        [...leadList.map((l) => l.source), ...callList.map((c) => c.source || c.provider)]
+        [...leadList.map(getLeadSource), ...callList.map((c) => c.source || c.provider)]
           .map((s) => String(s || "").trim())
           .filter(Boolean)
       )
@@ -409,7 +410,7 @@ async function handleGet(req) {
     const sourceFilteredLeads =
       sourceFilter && sourceFilter !== "all"
         ? leadList.filter(
-            (l) => String(l.source || "Direct / Unknown").trim().toLowerCase() === sourceFilter
+            (l) => getLeadSourceLabel(l).toLowerCase() === sourceFilter
           )
         : leadList;
 
@@ -463,7 +464,7 @@ async function handleGet(req) {
 
     const sourceMap = new Map();
     for (const l of leadList) {
-      const srcLabel = String(l.source || "").trim() || "Direct / Unknown";
+      const srcLabel = getLeadSourceLabel(l);
       if (!sourceMap.has(srcLabel)) {
         sourceMap.set(srcLabel, {
           source: srcLabel,

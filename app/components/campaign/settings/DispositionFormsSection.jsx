@@ -108,13 +108,6 @@ export default function DispositionFormsSection({
     setNewFormField({ label: "", field_type: "text", optionsText: "" });
   }
 
-  function handleQuickAddToIntoDraftForm() {
-    setDraftFormFields((prev) => [
-      ...prev,
-      { key: "to", label: "To", field_type: "text", options: [] },
-    ]);
-  }
-
   function handleRemoveFieldFromDraftForm(idx) {
     setDraftFormFields((prev) => prev.filter((_, i) => i !== idx));
   }
@@ -127,7 +120,8 @@ export default function DispositionFormsSection({
 
   async function handleSaveCreatedForm(e) {
     e.preventDefault();
-    if (!effectiveCanManage || !formName.trim() || !campaign?.id) return;
+    if (!effectiveCanManage || !campaign?.id) return;
+    if (!formName.trim()) return onNotify?.("Enter a Form Name before saving.");
 
     const extraDraft = buildFormFieldFromInput(newFormField, draftFormFields.length);
     const finalFields = extraDraft ? [...draftFormFields, extraDraft] : [...draftFormFields];
@@ -211,13 +205,6 @@ export default function DispositionFormsSection({
     if (!built) return;
     setEditFormFields((prev) => [...prev, built]);
     setEditAddField({ label: "", field_type: "text", optionsText: "" });
-  }
-
-  function handleQuickAddToIntoEditedForm() {
-    setEditFormFields((prev) => [
-      ...prev,
-      { key: "to", label: "To", field_type: "text", options: [] },
-    ]);
   }
 
   async function handleSaveEditedForm(e, fm) {
@@ -401,20 +388,12 @@ export default function DispositionFormsSection({
           <div className="ss-sec">
             <div className="ss-head">
               <strong className="ss-title">Add Field to &ldquo;{formName || "Form"}&rdquo;</strong>
-              <button
-                type="button"
-                className="cp-btn ss-btn-sm"
-                disabled={busy}
-                onClick={handleQuickAddToIntoDraftForm}
-              >
-                + Add &ldquo;To&rdquo; Field
-              </button>
             </div>
 
             <div className="ss-form ix-123">
               <input
                 className="cp-input"
-                placeholder="Field label (e.g. To, Remark, City)"
+                placeholder="Field label (e.g. Remark, City)"
                 aria-label="Field label"
                 value={newFormField.label}
                 disabled={busy}
@@ -478,7 +457,7 @@ export default function DispositionFormsSection({
             <button
               type="submit"
               className="cp-btn cp-btn--primary"
-              disabled={busy || !formName.trim()}
+              disabled={busy}
             >
               {busy ? "Saving..." : "Save Form"}
             </button>
@@ -533,14 +512,6 @@ export default function DispositionFormsSection({
                     <div className="ss-sec">
                       <div className="ss-head">
                         <strong className="ss-title">Form Fields ({editFormFields.length})</strong>
-                        <button
-                          type="button"
-                          className="cp-btn ss-btn-sm"
-                          disabled={busy}
-                          onClick={handleQuickAddToIntoEditedForm}
-                        >
-                          + Add &ldquo;To&rdquo; Field
-                        </button>
                       </div>
 
                       {editFormFields.length === 0 && (
@@ -638,7 +609,7 @@ export default function DispositionFormsSection({
                       <button
                         type="submit"
                         className="cp-btn cp-btn--primary"
-                        disabled={busy || !editFormName.trim()}
+                        disabled={busy}
                       >
                         {busy ? "Saving..." : "Save Form"}
                       </button>

@@ -7,6 +7,7 @@ import {
   buildLeadCsvSample,
   getTenantSampleUserIds,
 } from "@/lib/leadSampleHelpers";
+import { getLeadSource } from "@/lib/leadOrigin";
 import { confirmDialog } from "@/lib/confirmDialog";
 
 function toKey(raw) {
@@ -39,6 +40,7 @@ function buildDefaultTwoLeadPayload(teamUsers = []) {
           phone: "9876543210",
           email: "rahul@example.com",
           serial_number: "SN-1001",
+          lead_source: "Website",
           user_id: firstUserId,
         },
         {
@@ -46,6 +48,7 @@ function buildDefaultTwoLeadPayload(teamUsers = []) {
           phone: "9876543211",
           email: "priya@example.com",
           serial_number: "SN-1002",
+          lead_source: "Referral",
           user_id: secondUserId,
         },
       ],
@@ -296,6 +299,9 @@ export default function CampaignProspectsTab({
       mobile_phone: "std:phone",
       email: "std:email",
       notes: "std:notes",
+      source: "std:source",
+      lead_source: "std:source",
+      leadsource: "std:source",
       user_id: "std:user_id",
       userid: "std:user_id",
       agent_user_id: "std:user_id",
@@ -516,7 +522,7 @@ export default function CampaignProspectsTab({
   const mappingIssues = useMemo(() => {
     const RESERVED = new Set([
       "name", "customer_name", "phone", "customer_number", "mobile", "email",
-      "notes", "status", "source", "user_id", "assigned_to", "follow_up_at",
+      "notes", "status", "source", "lead_source", "user_id", "assigned_to", "follow_up_at",
       "disposition", "project_id", "campaign_id",
     ]);
     const existingNames = new Set();
@@ -744,7 +750,9 @@ export default function CampaignProspectsTab({
           });
         } else {
           const prevComp = extractComparableRecord(matchedLead, uniqueFieldKey);
-          if (prevComp.signature === comp.signature) {
+          const rowSource = getLeadSource(r);
+          const sameSource = !rowSource || rowSource === getLeadSource(matchedLead);
+          if (prevComp.signature === comp.signature && sameSource) {
             noChangeCount += 1;
             rowAuditList.push({
               rowNumber: r._row_number,
@@ -1105,7 +1113,6 @@ export default function CampaignProspectsTab({
       body: JSON.stringify({
         ...leadForm,
         assigned_to: leadForm.assigned_to || null,
-        source: "manual",
         project_id: campaign.id,
         tenant_id:
           profile?.role === "super_admin"
@@ -1378,7 +1385,8 @@ export default function CampaignProspectsTab({
                         <option value="std:email">Email</option>
                         <option value="std:user_id">Assigned User ID (user_id)</option>
                         <option value="std:notes">Notes</option>
-                        {(callFields || []).map((cf) => (
+                        <option value="std:source">Lead Source</option>
+                        {(callFields || []).filter((cf) => cf.field_key !== "lead_source").map((cf) => (
                           <option key={cf.id || cf.field_key} value={`custom:${cf.field_key}`}>
                             {cf.label} ({cf.field_key})
                           </option>
@@ -1727,7 +1735,7 @@ export default function CampaignProspectsTab({
           </div>
           <div className="cpt-muted-2">
             Send leads directly from your external tool or system via POST.{" "}
-            <code>user_id</code> is optional per lead; sample uses this campaign&apos;s member IDs.
+            <code>user_id</code> is optional per lead; sample uses this campaign&apos;s agent IDs. Blank means unassigned.
           </div>
           <div
             className="cpt-row-sm-3"

@@ -401,7 +401,7 @@ function buildLeadPayload(rawLead, { tenantId, projectId, createdBy, creatorRole
     phone: phoneCheck.normalized,
     email: emailCheck.normalized,
     company: String(rawLead?.company || "").trim() || null,
-    source: String(rawLead?.source || "").trim(),
+    source: String(customFields.lead_source || rawLead?.source || "").trim(),
     lead_origin: "manual",
     status: String(rawLead?.status || "new").trim() || "new",
     disposition: rawLead?.disposition || null,
@@ -531,7 +531,15 @@ function applyPagedFilters(query, sp, { isAgentRole, userId }) {
     query = query.or(`phone.ilike.${pat},email.ilike.${pat}`);
   }
   const source = cleanSearchTerm(sp.get("source"));
-  if (source) query = query.ilike("source", `%${source}%`);
+  // Same rule as getLeadSource(): the "Lead Source" field wins over the source column.
+  if (source) {
+    query = query.or(
+      `custom_fields->>lead_source.ilike."*${source}*",and(or(custom_fields->>lead_source.is.null,custom_fields->>lead_source.eq.),source.ilike."*${source}*")`
+    );
+  }
+  const origin = String(sp.get("origin") || "").trim();
+  if (origin === "manual") query = query.or("lead_origin.is.null,lead_origin.eq.manual");
+  else if (["api", "csv", "chat"].includes(origin)) query = query.eq("lead_origin", origin);
 
   const assignee = String(sp.get("assignee") || "").trim();
   if (assignee === "__unassigned__") query = query.is("assigned_to", null);

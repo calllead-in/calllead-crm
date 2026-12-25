@@ -7,6 +7,7 @@ import {
   normalizeAndValidatePhone,
   normalizeFieldKey,
 } from "@/lib/ingestHelpers";
+import { adminAssigneeError, canOwnLeads } from "@/lib/leadAssignee";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 
@@ -135,9 +136,7 @@ export async function POST(req) {
 
     for (const p of tenantProfiles || []) {
       if (p?.id) validProfilePks.add(String(p.id));
-      if (["tenant_admin", "admin", "super_admin"].includes(String(p?.role || "").trim().toLowerCase())) {
-        adminProfilePks.add(String(p.id));
-      }
+      if (!canOwnLeads(p?.role)) adminProfilePks.add(String(p.id));
       if (p?.user_id) {
         profilePkByUserId[String(p.user_id).trim().toLowerCase()] = p.id;
       }
@@ -145,7 +144,9 @@ export async function POST(req) {
         profilePkByEmail[String(p.email).trim().toLowerCase()] = p.id;
       }
     }
-    const availableUserIds = Object.keys(profilePkByUserId);
+    const availableUserIds = Object.keys(profilePkByUserId).filter(
+      (key) => !adminProfilePks.has(String(profilePkByUserId[key]))
+    );
 
     function resolveRowAssignee(row) {
       const rawUserId = row?.user_id;
@@ -174,7 +175,7 @@ export async function POST(req) {
       if (found && adminProfilePks.has(String(found))) {
         return {
           assignedProfileId: null,
-          error: `"${candidate}" is a Tenant Admin. Leads cannot be assigned to a Tenant Admin; use a Supervisor, Team Leader or Agent user_id, or leave it blank.`,
+          error: adminAssigneeError(candidate),
         };
       }
       if (found) return { assignedProfileId: found, error: null };
@@ -316,6 +317,8 @@ export async function POST(req) {
       const cleanEmail = String(row.email ?? "").trim() || null;
       const cleanNotes = String(row.notes ?? "").trim() || null;
       const customFields = extractCustomFieldsFromRow(row, STD_KEYS);
+      const leadSource = String(customFields.lead_source || row.source || "").trim();
+      if (leadSource) customFields.lead_source = leadSource;
 
       const hasExplicitAssignee =
         (row.user_id !== undefined &&
@@ -331,6 +334,7 @@ export async function POST(req) {
         if (row.name || row.customer_name) target.payload.name = cleanName;
         if (cleanEmail) target.payload.email = cleanEmail;
         if (cleanNotes) target.payload.notes = cleanNotes;
+        if (leadSource) target.payload.source = leadSource;
         target.payload.custom_fields = {
           ...(target.payload.custom_fields || {}),
           ...customFields,
@@ -351,6 +355,7 @@ export async function POST(req) {
           email: cleanEmail ?? existing.email,
           notes: cleanNotes ?? existing.notes,
           custom_fields: mergedCustom,
+          ...(leadSource ? { source: leadSource } : {}),
           ...(rowProjectId ? { project_id: rowProjectId } : {}),
           ...(hasExplicitAssignee
             ? { assigned_to: assigneeResult.assignedProfileId }
@@ -371,7 +376,7 @@ export async function POST(req) {
           email: cleanEmail,
           notes: cleanNotes,
           status: row.status || "new",
-          source: String(row.source || "").trim(),
+          source: leadSource,
           lead_origin: "csv",
           custom_fields: customFields,
           ...(rowProjectId ? { project_id: rowProjectId } : {}),

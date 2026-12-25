@@ -1,7 +1,7 @@
 "use client";
 
-import { LEAD_ORIGINS, getLeadOrigin, getLeadSourceLabel } from "@/lib/leadOrigin";
-import { useEffect, useMemo, useState } from "react";
+import { LEAD_ORIGINS, getLeadOrigin, getLeadSource, getLeadSourceLabel } from "@/lib/leadOrigin";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FilterChips } from "@/app/components/filters/LeadFilterPanel";
 import { norm } from "@/lib/leadFilters";
 import { isTenantAdminRole } from "@/lib/hierarchy";
@@ -173,6 +173,7 @@ export default function ReportsSection({
   const [selectedUserId, setSelectedUserId] = useState("all");
   const [selectedProjectId, setSelectedProjectId] = useState("all");
   const [selectedSource, setSelectedSource] = useState("all");
+  const [selectedOrigin, setSelectedOrigin] = useState("all"); // Upload Type
   const [selectedDisposition, setSelectedDisposition] = useState("all");
   const [selectedCallConnectivity, setSelectedCallConnectivity] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
@@ -349,7 +350,7 @@ export default function ReportsSection({
   const sourceOptions = useMemo(() => {
     const set = new Set();
     for (const l of leads || []) {
-      const s = String(l?.source || "").trim();
+      const s = getLeadSource(l);
       if (s) set.add(s);
     }
     for (const s of reportData?.filters?.available_sources || []) {
@@ -542,14 +543,18 @@ export default function ReportsSection({
     onlyScheduledFollowups,
   ]);
 
-  const sourceScopedLeads = useMemo(() => {
-    if (selectedSource === "all") return userAndProjectScopedLeads;
-    return userAndProjectScopedLeads.filter(
-      (l) =>
-        String(l.source || "Direct / Unknown").trim().toLowerCase() ===
-        selectedSource.toLowerCase()
-    );
-  }, [userAndProjectScopedLeads, selectedSource]);
+  const matchesSource = useCallback(
+    (l) => selectedSource === "all" || getLeadSourceLabel(l).toLowerCase() === selectedSource.toLowerCase(),
+    [selectedSource]
+  );
+  const matchesOrigin = useCallback(
+    (l) => selectedOrigin === "all" || getLeadOrigin(l) === selectedOrigin,
+    [selectedOrigin]
+  );
+  const sourceScopedLeads = useMemo(
+    () => userAndProjectScopedLeads.filter((l) => matchesSource(l) && matchesOrigin(l)),
+    [userAndProjectScopedLeads, matchesSource, matchesOrigin]
+  );
 
   const scopedLeads = useMemo(() => {
     return sourceScopedLeads.filter((l) =>
@@ -622,11 +627,9 @@ export default function ReportsSection({
               return false;
             }
           }
-          if (
-            selectedSource !== "all" &&
-            c.source.toLowerCase() !== selectedSource.toLowerCase()
-          ) {
-            return false;
+          if (selectedSource !== "all" || selectedOrigin !== "all") {
+            const lead = leadById[String(c.lead_id)];
+            if (!lead || !matchesSource(lead) || !matchesOrigin(lead)) return false;
           }
           if (
             selectedDisposition !== "all" &&
@@ -703,6 +706,9 @@ export default function ReportsSection({
     selectedProjectId,
     selectedUserId,
     selectedSource,
+    selectedOrigin,
+    matchesSource,
+    matchesOrigin,
     selectedDisposition,
     selectedCallConnectivity,
     selectedStatus,
@@ -1187,12 +1193,12 @@ export default function ReportsSection({
     });
   }, [normalizedCallRecords, userById, projectNameById]);
 
-  // How leads entered: CSV upload / API / Manual (separate from marketing "source").
+  // Upload Type: Manual / API / CSV / Website Chat (separate from Lead Source).
   const originBreakdown = useMemo(() => {
     const today = getIstDayBounds(0);
     const rows = LEAD_ORIGINS.map((o) => ({ origin: o.key, label: o.label, total: 0, selected_period: 0, today: 0 }));
     const byKey = new Map(rows.map((r) => [r.origin, r]));
-    for (const l of userAndProjectScopedLeads) {
+    for (const l of userAndProjectScopedLeads.filter(matchesSource)) {
       const r = byKey.get(getLeadOrigin(l));
       r.total += 1;
       const ts = l.created_at || l.last_called_at;
@@ -1200,7 +1206,7 @@ export default function ReportsSection({
       if (inDateRange(ts, today.start, today.end)) r.today += 1;
     }
     return rows;
-  }, [userAndProjectScopedLeads, activeRange]);
+  }, [userAndProjectScopedLeads, activeRange, matchesSource]);
 
   const sourceBreakdown = useMemo(() => {
     const today = getIstDayBounds(0);
@@ -1208,7 +1214,7 @@ export default function ReportsSection({
     const prevDay = getIstDayBounds(-2, previousDayDate);
     const map = new Map();
 
-    for (const l of userAndProjectScopedLeads) {
+    for (const l of userAndProjectScopedLeads.filter(matchesOrigin)) {
       const label = getLeadSourceLabel(l);
       if (!map.has(label)) {
         map.set(label, {
@@ -1905,6 +1911,7 @@ export default function ReportsSection({
     setSelectedUserId("all");
     setSelectedProjectId("all");
     setSelectedSource("all");
+    setSelectedOrigin("all");
     setSelectedDisposition("all");
     setSelectedCallConnectivity("all");
     setSelectedStatus("all");
@@ -1923,7 +1930,8 @@ export default function ReportsSection({
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterChips = [
-    selectedSource !== "all" && [`Source: ${selectedSource}`, () => setSelectedSource("all")],
+    selectedSource !== "all" && [`Lead Source: ${selectedSource}`, () => setSelectedSource("all")],
+    selectedOrigin !== "all" && [`Upload Type: ${LEAD_ORIGINS.find((o) => o.key === selectedOrigin)?.label}`, () => setSelectedOrigin("all")],
     !isAgentRole && selectedUserId !== "all" && [`User: ${visibleUsers.find((u) => String(u.id) === String(selectedUserId))?.full_name || "Unassigned"}`, () => setSelectedUserId("all")],
     selectedProjectId !== "all" && [`Campaign: ${activeProjects.find((x) => String(x.id) === String(selectedProjectId))?.name || "selected"}`, () => setSelectedProjectId("all")],
     selectedDisposition !== "all" && [selectedDisposition, () => setSelectedDisposition("all")],
@@ -2178,12 +2186,19 @@ export default function ReportsSection({
         <div className="lf-panel lf-report" aria-label="Filters" onKeyDown={(e) => e.key === "Escape" && setFiltersOpen(false)}>
           <div className="lf-head"><strong>Filters</strong><button type="button" className="cp-btn" onClick={() => setFiltersOpen(false)}>Close</button></div>
           <div className="lf-scroll"><div className="lf-grid">
-          <select aria-label="Source filter"
+          <select aria-label="Upload type filter" value={selectedOrigin} onChange={(e) => setSelectedOrigin(e.target.value)} className="rpt-control">
+            <option value="all">All Upload Types</option>
+            {LEAD_ORIGINS.map((o) => (
+              <option key={o.key} value={o.key}>{o.label}</option>
+            ))}
+          </select>
+
+          <select aria-label="Lead source filter"
             value={selectedSource}
             onChange={(e) => setSelectedSource(e.target.value)}
             className="rpt-control"
           >
-            <option value="all">All Sources ({sourceOptions.length})</option>
+            <option value="all">All Lead Sources ({sourceOptions.length})</option>
             {sourceOptions.map((src) => (
               <option key={src} value={src}>
                 {src}

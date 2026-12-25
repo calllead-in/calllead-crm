@@ -1,3 +1,4 @@
+import { getUploadTypeLabel } from "@/lib/leadOrigin";
 import { mergeCallHistory } from "@/lib/mergeHistory";
 import { isClosedStatusLike, resolveFollowUp } from "@/lib/dispositionConfig";
 
@@ -64,45 +65,7 @@ export function getSavedFormDataMap(lead) {
   return {};
 }
 
-export function getUploadTypeLabel(lead) {
-  const cf = getCustomFields(lead);
-  const raw = String(
-    lead?.upload_type ||
-      lead?.ingestion_type ||
-      lead?.entry_type ||
-      cf?.upload_type ||
-      cf?.ingestion_type ||
-      cf?.entry_type ||
-      lead?.source ||
-      ""
-  )
-    .trim()
-    .toLowerCase();
-
-  if (
-    raw.includes("api") ||
-    raw.includes("webhook") ||
-    raw.includes("ingest") ||
-    raw.includes("rest")
-  ) {
-    return "API";
-  }
-  if (
-    raw.includes("csv") ||
-    raw.includes("excel") ||
-    raw.includes("xls") ||
-    raw.includes("xlsx") ||
-    raw.includes("file") ||
-    raw.includes("upload") ||
-    raw.includes("bulk")
-  ) {
-    return "CSV";
-  }
-  if (raw.includes("manual") || raw.includes("ui") || raw.includes("form")) {
-    return "Manual";
-  }
-  return raw ? raw.toUpperCase() : "Manual";
-}
+export { getUploadTypeLabel };
 
 export function formatCreatedDateTime(lead) {
   const raw =

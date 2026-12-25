@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import {
   buildAuthHeaders,
@@ -77,14 +77,6 @@ export default function CampaignFieldsSection({
       };
     }
     setFieldDraftFlags(nextFlags);
-  }, [callFields]);
-
-  const hasToFieldInCampaign = useMemo(() => {
-    return (callFields || []).some(
-      (cf) =>
-        String(cf?.field_key || "").trim().toLowerCase() === "to" ||
-        String(cf?.label || "").trim().toLowerCase() === "to"
-    );
   }, [callFields]);
 
   // Same label or key (ignoring case / spaces / punctuation) = duplicate.
@@ -184,22 +176,6 @@ export default function CampaignFieldsSection({
       optionsText: "",
       is_editable: true,
       is_displayed: true,
-    });
-  }
-
-  async function handleQuickAddToField() {
-    if (!effectiveCanManage) return;
-    if (hasToFieldInCampaign) {
-      onNotify?.('"To" field already exists in this campaign.');
-      return;
-    }
-    await createCampaignFieldRecord({
-      label: "To",
-      fieldKey: "to",
-      fieldType: "text",
-      options: [],
-      isEditable: true,
-      isDisplayed: true,
     });
   }
 
@@ -358,16 +334,6 @@ export default function CampaignFieldsSection({
           </div>
         </div>
         <div className="ss-actions">
-          {effectiveCanManage && !hasToFieldInCampaign && (
-            <button
-              type="button"
-              className="cp-btn"
-              disabled={busy}
-              onClick={run(handleQuickAddToField)}
-            >
-              + Add &ldquo;To&rdquo; Field
-            </button>
-          )}
           {effectiveCanManage && (callFields || []).length > 0 && (
             <button
               type="button"
@@ -385,7 +351,7 @@ export default function CampaignFieldsSection({
         <form className="ss-form" onSubmit={run(handleAddCampaignField)}>
           <input
             className="cp-input"
-            placeholder="Field label (e.g. To, City, Budget)"
+            placeholder="Field label (e.g. City, Budget)"
             aria-label="Field label"
             value={fieldForm.label}
             onChange={(e) => setFieldForm((f) => ({ ...f, label: e.target.value }))}
@@ -438,7 +404,7 @@ export default function CampaignFieldsSection({
           <button
             type="submit"
             className="cp-btn cp-btn--primary"
-            disabled={busy || !fieldForm.label.trim()}
+            disabled={busy}
           >
             {busy ? "Working…" : "+ Add Field"}
           </button>

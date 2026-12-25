@@ -158,6 +158,7 @@ export default function ProspectBrowseSection({
   selectedTenantScope,
   leads = [],
   activeProjects = [],
+  campaignId = "", // set inside a campaign: only that campaign's prospects
   teamUsers = [],
   eligibleAssignees,
   dispositions = [],
@@ -487,7 +488,7 @@ export default function ProspectBrowseSection({
     p.set("paged", "1");
     if (isSuperAdmin && selectedTenantScope) p.set("tenant_id", String(selectedTenantScope));
     // "All campaigns" sends no campaign list: the server already limits rows by role and tenant.
-    const picked = f.campaignIds;
+    const picked = campaignId ? [campaignId] : f.campaignIds;
     if (picked.length === 1) p.set("project_id", String(picked[0]));
     else if (picked.length > 1) p.set("project_ids", picked.slice(0, 200).join(","));
     addParams(p, f, resolved);

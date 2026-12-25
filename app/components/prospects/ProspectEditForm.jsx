@@ -1,5 +1,6 @@
 "use client";
 
+import { getLeadSource } from "@/lib/leadOrigin";
 import { useMemo, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import useCampaignStatuses from "@/lib/useCampaignStatuses";
@@ -46,7 +47,7 @@ export default function ProspectEditForm({
     name: lead.name || "",
     phone: lead.phone || "",
     email: lead.email || "",
-    source: lead.source || "",
+    source: getLeadSource(lead),
     status: lead.status || "new",
     disposition: lead.disposition || "",
     secondary_disposition: String(getSecondaryDisposition(lead) || ""),
@@ -138,6 +139,14 @@ export default function ProspectEditForm({
           : {}),
       };
 
+      // Keep the Source box and the campaign's "Lead Source" field the same; the one edited wins.
+      const typedSource = editForm.source.trim();
+      const nextSource =
+        typedSource !== getLeadSource(lead)
+          ? typedSource
+          : String(mergedCustom.lead_source || "").trim() || typedSource;
+      if ("lead_source" in mergedCustom) mergedCustom.lead_source = nextSource;
+
       // A follow-up date only forces "follow_up" on the plain built-in statuses;
       // a status the user (or a disposition link) chose explicitly is kept.
       const lowerStatus = String(editForm.status || "").trim().toLowerCase();
@@ -155,7 +164,7 @@ export default function ProspectEditForm({
           ? lead.phone
           : editForm.phone.trim() || lead.phone,
         email: editForm.email.trim() || null,
-        source: editForm.source.trim() || null,
+        source: nextSource || null,
         status: nextStatus,
         disposition: editForm.disposition || null,
         secondary_disposition: cleanSecDisp || null,
