@@ -31,6 +31,14 @@ jobs:
         run: |
           [ -n "$DB_URL" ] || { echo "The database URL secret for '$TARGET' is missing."; exit 1; }
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "The BACKUP_PASSPHRASE secret is missing."; exit 1; }
+          case "$DB_URL" in
+            postgresql://*|postgres://*) ;;
+            *) echo "::error::The database URL secret for '$TARGET' must start with postgresql:// (not https://, not an API key, no quotes or spaces before it). Copy the Session pooler string from Supabase > Connect."; exit 1 ;;
+          esac
+          case "$DB_URL" in
+            *YOUR-PASSWORD*) echo "::error::Replace [YOUR-PASSWORD] in the database URL with the real database password."; exit 1 ;;
+            *[[:space:]]*) echo "::error::The database URL has a space or line break. Paste it again as one line."; exit 1 ;;
+          esac
 
       - name: Dump the database
         run: |
