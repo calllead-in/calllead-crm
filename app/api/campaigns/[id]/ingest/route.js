@@ -1,5 +1,7 @@
+import { clientIp, memoryLimit, tooManyRequests } from "@/lib/rateLimit";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
+import { withIdempotency } from "@/lib/idempotency";
 import crypto from "crypto";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import {
@@ -65,7 +67,8 @@ function timingSafeEqualsString(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export async function POST(req, context) {
+async function handlePost(req, context) {
+  if (!memoryLimit(`ingest:${clientIp(req)}`, 600, 60)) return tooManyRequests(60);
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -483,3 +486,5 @@ export async function POST(req, context) {
     );
   }
 }
+
+export const POST = withIdempotency("ingest", handlePost);

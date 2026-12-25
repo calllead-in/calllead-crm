@@ -82,7 +82,7 @@ export default function TenantSettingsTab({ session, tenantId = "", onNotify, on
         {logo && (
           <div className="cp-wide">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} alt="Logo preview" style={{ maxWidth: 160, maxHeight: 60 }} />{" "}
+            <img loading="lazy" decoding="async" src={logo} alt="Logo preview" style={{ maxWidth: 160, maxHeight: 60 }} />{" "}
             <button type="button" className="s8-btn-29" disabled={busy} onClick={() => setLogo("")}>Remove logo</button>
           </div>
         )}

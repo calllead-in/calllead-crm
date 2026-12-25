@@ -1,5 +1,6 @@
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
+import { secureEqual } from "@/lib/secureCompare";
 import { getServiceSupabase } from "@/lib/supabaseServer";
 import { loadExpiryOverview, sendLicenseReminder, AUTO_STAGES } from "@/lib/licenseReminders";
 
@@ -9,7 +10,7 @@ export const maxDuration = 60;
 // Vercel Cron calls this daily with "Authorization: Bearer <CRON_SECRET>".
 export async function GET(req) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || !secureEqual(req.headers.get("authorization"), `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {

@@ -1,5 +1,8 @@
+import { withTiming } from "@/lib/timing";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
+import { denyForeignRecords } from "@/lib/projectGuard";
+import { withIdempotency } from "@/lib/idempotency";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { globalStaffDenied } from "@/lib/accessControl";
 import { recordAdminActivity } from "@/lib/activityTracker";
@@ -607,7 +610,7 @@ function applyPagedFilters(query, sp, { isAgentRole, userId }) {
 }
 // ---------------------------------------------------------------------------------------------
 
-export async function GET(req) {
+async function handleGet(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -743,7 +746,7 @@ export async function GET(req) {
         try {
           callStats = await fetchCallStats(supabase, (data || []).map((l) => l.id));
         } catch (e) {
-          return NextResponse.json({ error: `Could not load call statistics: ${e.message}` }, { status: 500 });
+          return NextResponse.json({ error: safeMsg(e, "Could not load call statistics.") }, { status: 500 });
         }
       }
       return NextResponse.json({
@@ -807,7 +810,7 @@ export async function GET(req) {
   }
 }
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -857,6 +860,12 @@ export async function POST(req) {
       tenantId
     );
     const allowedSet = allowedUserIds ? new Set(allowedUserIds) : null;
+
+    const deniedProject = await denyForeignRecords(supabase, profile, "projects", [
+      defaultProjectId,
+      ...rawList.flatMap((r) => [r?.project_id, r?.campaign_id]),
+    ]);
+    if (deniedProject) return deniedProject;
 
     const validPayloads = [];
     const rejected = [];
@@ -1017,7 +1026,7 @@ export async function POST(req) {
   }
 }
 
-export async function PATCH(req) {
+async function handlePatch(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -1173,6 +1182,8 @@ export async function PATCH(req) {
           { status: 403 }
         );
       }
+      const deniedAssignee = await denyForeignRecords(supabase, profile, "profiles", [nextAssignee]);
+      if (deniedAssignee) return deniedAssignee;
       if (nextAssignee) {
         const blocked = await findBlockedAssignees(
           supabase,
@@ -1363,7 +1374,7 @@ export async function PATCH(req) {
   }
 }
 
-export async function DELETE(req) {
+async function handleDelete(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) {
@@ -1508,3 +1519,9 @@ export async function DELETE(req) {
     );
   }
 }
+
+export const POST = withTiming("leads", withIdempotency("leads", handlePost));
+
+export const GET = withTiming("leads", handleGet);
+export const PATCH = withTiming("leads", handlePatch);
+export const DELETE = withTiming("leads", handleDelete);

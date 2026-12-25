@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { safeMsg } from "@/lib/apiError";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { computeLicenseQuote } from "@/lib/pricing";
-import { checkCoupon, couponLabel } from "@/lib/coupons";
+import { checkCoupon, couponLabel, couponRuleError } from "@/lib/coupons";
 import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
@@ -24,13 +26,13 @@ export async function GET(req) {
 
   const { data: list, error } = await supabase
     .from("coupons")
-    .select("id, code, tenant_id")
+    .select("*")
     .eq("active", true)
     .eq("show_in_banner", true)
     .or(`tenant_id.is.null,tenant_id.eq.${tenantId}`)
     .order("created_at", { ascending: false })
     .limit(50);
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
 
   // A coupon this company has already used is never offered again, even a multi-use one.
   const { data: reds, error: redError } = await supabase
@@ -38,15 +40,24 @@ export async function GET(req) {
     .select("coupon_id")
     .eq("tenant_id", tenantId)
     .eq("status", "applied");
-  if (redError) return NextResponse.json({ error: redError.message }, { status: 400 });
+  if (redError) return NextResponse.json({ error: safeMsg(redError) }, { status: 400 });
   const used = new Set((reds || []).map((r) => r.coupon_id));
 
-  const checked = await Promise.all(
-    (list || []).filter((c) => !used.has(c.id)).map((c) => checkCoupon(supabase, { code: c.code, tenantId, quote: {} }))
-  );
-  const offers = checked
-    .filter((r) => !r.error)
-    .map(({ coupon: c }) => ({ code: c.code, label: couponLabel(c), max_uses: c.tenant_id ? null : c.max_uses, valid_till: c.valid_till }));
+  const open = (list || []).filter((c) => !used.has(c.id) && !couponRuleError(c, tenantId));
+  // Total uses, only for coupons that have a limit, in one paged query.
+  const limited = open.filter((c) => c.max_uses != null).map((c) => c.id);
+  const uses = new Map();
+  if (limited.length) {
+    const { data: rows, error: useError } = await fetchAllRows((from, to) =>
+      supabase.from("coupon_redemptions").select("coupon_id").in("coupon_id", limited).eq("status", "applied")
+        .order("id", { ascending: true }).range(from, to)
+    );
+    if (useError) return NextResponse.json({ error: safeMsg(useError) }, { status: 400 });
+    for (const r of rows) uses.set(r.coupon_id, (uses.get(r.coupon_id) || 0) + 1);
+  }
+  const offers = open
+    .filter((c) => c.max_uses == null || (uses.get(c.id) || 0) < Number(c.max_uses))
+    .map((c) => ({ code: c.code, label: couponLabel(c), max_uses: c.tenant_id ? null : c.max_uses, valid_till: c.valid_till }));
   return NextResponse.json({ offers });
 }
 

@@ -207,7 +207,7 @@ export async function readGlobalCampaignDefaultsWithMeta(supabase) {
       .maybeSingle();
 
     if (error) {
-      meta.warning = `Could not read global defaults: ${error.message}`;
+      meta.warning = safeMsg(error, "Could not read global defaults.");
     } else if (!data) {
       meta.warning =
         "Global defaults have never been saved. New campaigns use built-in defaults.";
@@ -239,7 +239,7 @@ export async function readGlobalCampaignDefaultsWithMeta(supabase) {
       meta.live = true;
     }
   } catch (err) {
-    meta.warning = err?.message || "Failed to read global defaults.";
+    meta.warning = safeMsg(err, "Failed to read global defaults.");
   }
 
   return { defaults, ...meta };
@@ -618,6 +618,7 @@ async function safeUpdateSingle(supabase, table, id, initialUpdates) {
 }
 
 async function queryByProjectOrCampaign(supabase, table, idVal, tenantId = "") {
+  if (idVal && !isUuid(idVal)) return { data: [], error: null };
   let res;
   if (!idVal) {
     res = await supabase.from(table).select("*");

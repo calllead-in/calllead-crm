@@ -1,5 +1,6 @@
 // User status (active, change password, blocked, inactive). Super admin, provisioning, NOC: the chosen tenant. Tenant admin: own tenant.
 import { NextResponse } from "next/server";
+import { safeMsg } from "@/lib/apiError";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 import { recordAdminActivity } from "@/lib/activityTracker";
 import { GLOBAL_STAFF_ROLES } from "@/lib/accessControl";
@@ -32,7 +33,7 @@ export async function GET(req) {
   const tenantId = a.all ? new URL(req.url).searchParams.get("tenant_id") : a.me.tenant_id;
   if (!tenantId) return fail("Choose a tenant.");
   const { data: users, error } = await a.admin.from("profiles").select("id, role, created_at").eq("tenant_id", tenantId).limit(1000);
-  if (error) return fail(error.message, 500);
+  if (error) return fail(safeMsg(error), 500);
   const sec = new Map();
   for (let i = 0; i < users.length; i += 200) {
     const { data } = await a.admin.from("user_security").select("*").in("user_id", users.slice(i, i + 200).map((u) => u.id));
@@ -84,7 +85,7 @@ export async function POST(req) {
       await a.admin.from("user_security").update({ inactive_at: null }).eq("user_id", target.id);
     }
   }
-  if (error) return fail(error.message);
+  if (error) return fail(safeMsg(error));
   await recordAdminActivity({
     supabaseClient: a.admin, tenantId: target.tenant_id, actor: a.me, category: "settings",
     action: `user_status_${status}`, entityType: "user", entityId: target.id, entityName: target.full_name || target.email,
@@ -102,5 +103,5 @@ export async function PUT(req) {
   const tenantId = a.all ? body.tenant_id : a.me.tenant_id;
   if (!tenantId) return fail("Choose a tenant.");
   const { error } = await a.admin.from("tenants").update({ inactive_after_days: days }).eq("id", tenantId);
-  return error ? fail(error.message) : NextResponse.json({ ok: true });
+  return error ? fail(safeMsg(error)) : NextResponse.json({ ok: true });
 }

@@ -1,4 +1,6 @@
-import { denyForeignCampaign } from "@/lib/projectGuard";
+import { denyForeignCampaign, denyForeignRecords } from "@/lib/projectGuard";
+import { isGlobalStaffProfile } from "@/lib/accessControl";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -80,11 +82,17 @@ export async function GET(req) {
       ? requestedTenantId || null
       : caller.profile.tenant_id || null;
 
-  let query = supabase.from("campaign_members").select("*");
-  if (projectId) query = query.eq("project_id", projectId);
-  if (targetTenantId) query = query.eq("tenant_id", targetTenantId);
+  // Without a tenant the query below would be unfiltered: only platform staff may do that.
+  if (!targetTenantId && role !== "super_admin" && !isGlobalStaffProfile(caller.profile)) {
+    return NextResponse.json({ members: [] });
+  }
 
-  const { data, error } = await query.order("created_at", { ascending: true });
+  const { data, error } = await fetchAllRows((from, to) => {
+    let query = supabase.from("campaign_members").select("*");
+    if (projectId) query = query.eq("project_id", projectId);
+    if (targetTenantId) query = query.eq("tenant_id", targetTenantId);
+    return query.order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to);
+  });
   if (error) {
     return NextResponse.json({ error: safeMsg(error) }, { status: 400 });
   }
@@ -134,7 +142,9 @@ export async function POST(req) {
       { status: 400 }
     );
   }
-  const denied = await denyForeignCampaign(supabase, caller.profile, projectId);
+  const denied =
+    (await denyForeignCampaign(supabase, caller.profile, projectId)) ||
+    (await denyForeignRecords(supabase, caller.profile, "profiles", [userId]));
   if (denied) return denied;
 
   let tenantId =

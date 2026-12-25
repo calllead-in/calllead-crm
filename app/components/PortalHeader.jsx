@@ -137,13 +137,13 @@ export default function PortalHeader({
           {logoPlaces.app && (
             <div className="cl-hdr-logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={BRAND.logos.full} alt={BRAND.product} width={130} height={32} className="ix-46" />
+              <img src={BRAND.logos.web} alt={BRAND.product} width={130} height={32} className="ix-46" />
             </div>
           )}
           {profile?.tenant_name && (
             <div className="cl-tenant" title={profile.tenant_name}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {profile.tenant_logo && <img src={profile.tenant_logo} alt="" style={{ display: "block", maxWidth: "100%", maxHeight: 40, marginBottom: 4 }} />}
+              {profile.tenant_logo && <img decoding="async" src={profile.tenant_logo} alt="" style={{ display: "block", maxWidth: "100%", maxHeight: 40, marginBottom: 4 }} />}
               {profile.tenant_name}
             </div>
           )}

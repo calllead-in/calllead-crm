@@ -180,6 +180,7 @@ async function clearDefaultWhatsAppTemplates(supabase, projectId, tenantId) {
 }
 
 async function queryWhatsAppTemplatesByProject(supabase, projectId) {
+  if (projectId && !isUuid(projectId)) return []; // never put unchecked text into a filter
   for (const table of ["campaign_whatsapp_templates", "whatsapp_templates"]) {
     if (!projectId) {
       const res = await supabase.from(table).select("*");

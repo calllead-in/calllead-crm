@@ -136,12 +136,12 @@ export async function POST(req) {
           .from("user_session_logs")
           .update({ status: "kicked_out", ended_at: nowIso, end_reason: `Superseded by new ${deviceType} login from ${deviceInfo}` })
           .eq("user_id", userId).eq("status", "active").eq("device_type", deviceType);
-        if (kickErr) return NextResponse.json({ error: `Failed to supersede previous ${deviceType} session: ${kickErr.message}` }, { status: 500 });
+        if (kickErr) return NextResponse.json({ error: safeMsg(kickErr, "Could not replace the previous session.") }, { status: 500 });
 
         const regErr = await registerDeviceSession(supabase, {
           userId, deviceType, token: newToken, deviceInfo, deviceId, deviceName, fcmToken, nowIso,
         });
-        if (regErr) return NextResponse.json({ error: `Failed to register ${deviceType} session: ${regErr.message}` }, { status: 500 });
+        if (regErr) return NextResponse.json({ error: safeMsg(regErr, "Could not register this session.") }, { status: 500 });
       }
 
       const { error: insertErr } = await supabase.from("user_session_logs").insert({
@@ -151,7 +151,7 @@ export async function POST(req) {
         device_type: deviceType, device_id: deviceId, device_name: deviceName, fcm_token: fcmToken,
         single_session_enforced: restricted,
       });
-      if (insertErr) return NextResponse.json({ error: `Failed to insert session log: ${insertErr.message}` }, { status: 500 });
+      if (insertErr) return NextResponse.json({ error: safeMsg(insertErr, "Could not start the session.") }, { status: 500 });
 
       const replaced = restricted && Boolean(prevToken);
       return NextResponse.json({

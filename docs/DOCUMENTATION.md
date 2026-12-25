@@ -2340,3 +2340,18 @@ Give a launch verdict: READY, READY WITH WARNINGS, or NOT READY. List findings b
 - Create a Google Business Profile only if you meet Google's in-person contact rules.
 - Publish a call log sync guide and a telecalling ROI calculator. Share them on LinkedIn, Product Hunt and relevant communities.
 - Ask real customers for reviews. Do not buy links or reviews.
+
+---
+
+## Files added by security and performance phases 1–5
+
+| File | What it holds |
+|---|---|
+| `lib/{secureCompare,safeFetch,webhookGuard}.js` | Constant-time compare, outbound host guard, signed webhooks |
+| `lib/{idempotency,projectGuard,redis,batch}.js` | Retry-safe writes, tenant checks, optional Redis, batching |
+| `lib/{log,timing,trace,resilience,queue}.js`, `instrumentation.js` | Safe JSON logs, p95, traces, retries and breaker, optional queue |
+| `app/components/Skeleton.jsx`, `lib/useDebounced.js` | Loading placeholder, debounce |
+| `tests/`, `.github/workflows/ci.yml` | `node --import ./tests/setup.mjs --test tests/*.test.mjs`, CI |
+| `docs/{PHASE2_NOTES,PHASE3_NOTES,PHASE5_NOTES,WEBHOOK_SIGNING,ROLLBACK,PHASE_STATUS}.md` | Setup and rollback notes |
+
+Automated tests now exist; older sections that say there are none are historical.

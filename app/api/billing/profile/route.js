@@ -1,5 +1,6 @@
 // Customer billing details (address, contact). Saved separately from KYC so editing them does not restart approval.
 import { NextResponse } from "next/server";
+import { safeMsg } from "@/lib/apiError";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ async function auth(req, requested) {
   const c = await getCallerProfile(req, admin);
   if (c.error) return { res: fail(c.error, c.status) };
   const role = c.profile.role;
-  const staff = ["super_admin", "billing", "billing_admin"].includes(role);
+  const staff = role === "super_admin" || (["billing", "billing_admin"].includes(role) && !c.profile.tenant_id);
   if (!staff && role !== "tenant_admin") return { res: fail("Not allowed.", 403) };
   const tenantId = staff ? requested || c.profile.tenant_id : c.profile.tenant_id;
   return tenantId ? { admin, tenantId } : { res: fail("Choose a tenant.") };
@@ -23,7 +24,7 @@ export async function GET(req) {
   const a = await auth(req, new URL(req.url).searchParams.get("tenant_id"));
   if (a.res) return a.res;
   const { data, error } = await a.admin.from("tenants").select(Object.keys(MAX).join(",")).eq("id", a.tenantId).maybeSingle();
-  return error ? fail(error.message) : NextResponse.json({ details: data || {} });
+  return error ? fail(safeMsg(error)) : NextResponse.json({ details: data || {} });
 }
 
 export async function PUT(req) {
@@ -38,5 +39,5 @@ export async function PUT(req) {
     row[k] = v || null;
   }
   const { error } = await a.admin.from("tenants").update(row).eq("id", a.tenantId);
-  return error ? fail(error.message) : NextResponse.json({ ok: true });
+  return error ? fail(safeMsg(error)) : NextResponse.json({ ok: true });
 }

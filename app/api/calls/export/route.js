@@ -1,3 +1,4 @@
+import { withTiming } from "@/lib/timing";
 import { safeMsg } from "@/lib/apiError";
 import { NextResponse } from "next/server";
 import { getServiceSupabase, getCallerProfile } from "@/lib/supabaseServer";
@@ -12,7 +13,7 @@ const MANAGER_ROLES = new Set(["supervisor", "team_leader"]);
 // grouped by customer (lead) and in call order. Role-scoped:
 //   admin roles: every call in the campaign; supervisor / team leader: own + team's calls; agent: own calls.
 // Query: project_id (required), page, page_size, from, to (ISO), agent (profile id, optional).
-export async function GET(req) {
+async function handleGet(req) {
   try {
     const supabase = getServiceSupabase();
     if (!supabase) return NextResponse.json({ error: "Supabase server client not configured." }, { status: 500 });
@@ -151,3 +152,5 @@ export async function GET(req) {
     return NextResponse.json({ error: safeMsg(err, "Failed to load call data.") }, { status: 500 });
   }
 }
+
+export const GET = withTiming("calls/export", handleGet);

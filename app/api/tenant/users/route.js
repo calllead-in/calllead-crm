@@ -342,9 +342,9 @@ export async function POST(req) {
       return NextResponse.json({ error: idFormatErr }, { status: 400 });
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 72) {
       return NextResponse.json(
-        { error: "Password must be at least 8 characters" },
+        { error: "Password must be 8 to 72 characters" },
         { status: 400 }
       );
     }
@@ -577,6 +577,10 @@ export async function PATCH(req) {
     const tenantId = isSuperAdmin
       ? body.tenant_id || caller.profile.tenant_id || null
       : caller.profile.tenant_id;
+
+    if (isTenantAdmin && !tenantId) {
+      return NextResponse.json({ error: "No tenant assigned." }, { status: 403 });
+    }
 
     let targetQuery = supabase
       .from("profiles")
@@ -875,6 +879,10 @@ export async function DELETE(req) {
         caller.profile.tenant_id ||
         null
       : caller.profile.tenant_id;
+
+    if (isTenantAdmin && !tenantId) {
+      return NextResponse.json({ error: "No tenant assigned." }, { status: 403 });
+    }
 
     let targetQuery = supabase
       .from("profiles")

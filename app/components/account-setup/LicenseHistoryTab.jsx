@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/Skeleton";
 import { cleanApproverDisplay, formatApprover } from "@/lib/approverLabel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RecordsToolbar from "@/app/components/billing/RecordsToolbar";
@@ -314,7 +315,7 @@ export default function LicenseHistoryTab({
           </div>
         </div>
       )}
-      {isAuditViewer && loadingAll && !remote && <p className="s8-text">Loading licenses of all tenants…</p>}
+      {isAuditViewer && loadingAll && !remote && <Skeleton label="Loading licenses of all tenants…" />}
 
       {isAuditViewer && (
         <RecordsToolbar

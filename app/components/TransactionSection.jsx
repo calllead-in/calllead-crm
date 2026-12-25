@@ -1331,6 +1331,8 @@ export default function TransactionSection({
             <img
               src={previewProofTx.proof_url || previewProofTx.metadata?.proof_url}
               alt="Payment Proof Screenshot"
+              loading="lazy"
+              decoding="async"
               className="s8-img"
             />
           )}

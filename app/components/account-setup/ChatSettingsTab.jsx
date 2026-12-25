@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import ChatFaqSection from "@/app/components/account-setup/ChatFaqSection";
@@ -217,7 +218,7 @@ export default function ChatSettingsTab({ session, tenantId = "", onNotify }) {
   const origin =
     configuredAppUrl() || (typeof window !== "undefined" ? window.location.origin : "");
 
-  if (loading) return <div className="s8-card-17">Loading chat settings…</div>;
+  if (loading) return <Skeleton className="s8-card-17" label="Loading chat settings…" />;
 
   return (
     <>

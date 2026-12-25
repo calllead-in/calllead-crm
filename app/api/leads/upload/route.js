@@ -239,7 +239,7 @@ export async function POST(req) {
     );
     if (existingErr) {
       return NextResponse.json(
-        { error: `Could not check existing leads: ${existingErr.message}` },
+        { error: safeMsg(existingErr, "Could not check existing leads.") },
         { status: 400 }
       );
     }
