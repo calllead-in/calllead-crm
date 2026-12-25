@@ -26,7 +26,6 @@ const ROLE_CHOICES = [
   { label: "Agents", roles: ["agent"] },
   { label: "Team leaders", roles: ["team_leader", "team_lead"] },
   { label: "Supervisors", roles: ["supervisor"] },
-  { label: "Managers", roles: ["manager"] },
 ];
 
 // Who is in the chat campaign and who can receive a chat right now. Refreshes every 15 seconds.

@@ -2686,3 +2686,13 @@ button, input, select, textarea, summary { font-family: inherit; }
 .es-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .es-actions { display: flex; gap: 6px; }
 .es-err { max-width: 320px; white-space: normal; }
+
+/* Setup forms: label above its box, two columns, one column on phones. */
+.cp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end; }
+.cp-field { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; color: #0f172a; }
+.cp-field > :is(input, select, textarea) { width: 100%; min-width: 0; box-sizing: border-box; font-weight: 400; }
+.cp-field > input[type="color"] { height: 34px; padding: 3px; }
+.cp-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; }
+.cp-check > input { flex: none; width: auto; margin: 0; }
+.cp-wide { grid-column: 1 / -1; }
+@media (max-width: 640px) { .cp-form { grid-template-columns: minmax(0, 1fr); } }

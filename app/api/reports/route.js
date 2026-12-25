@@ -204,7 +204,7 @@ function resolveAllowedReportUserIds(profiles = [], callerProfile = null) {
       Array.from(descendants).filter((uid) => {
         if (uid === myId) return true;
         const uRole = String(byId.get(uid)?.role || "").trim().toLowerCase();
-        return uRole !== "agent";
+        return ["team_leader", "team_lead", "agent", "telecaller"].includes(uRole);
       })
     );
   }

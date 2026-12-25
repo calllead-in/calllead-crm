@@ -39,6 +39,7 @@ import { normalizeCallDirection, normalizeCallStatus } from "@/lib/callClassific
 import ReportTablesAndExports from "@/app/components/reports/ReportTablesAndExports";
 import ChannelSendsReport from "@/app/components/reports/ChannelSendsReport";
 import ChatReport from "@/app/components/reports/ChatReport";
+import { hourlyReportUsers } from "@/lib/hourlyScope";
 
 const WALLBOARD_ALLOWED_ROLES = new Set([
   "supervisor",
@@ -877,6 +878,8 @@ export default function ReportsSection({
     const isViewingToday = safeDateYmd === currentToday;
     const dayBounds = getIstDayBounds(0, safeDateYmd);
     const rawLogs = Array.isArray(callLogs) ? callLogs : [];
+    const hourlyUsers = hourlyReportUsers(visibleUsers, profile);
+    const hourlyUserIds = new Set(hourlyUsers.map((u) => String(u.id)));
 
     const dayCalls = rawLogs.filter((c) => {
       const callMs = c?.created_at ? new Date(c.created_at).getTime() : NaN;
@@ -888,7 +891,7 @@ export default function ReportsSection({
       );
       const pid = String(c.project_id || linkedLead?.project_id || "");
 
-      if (!isFullTenantViewer && (!actorId || !visibleUserIds.has(actorId))) {
+      if (!isFullTenantViewer && (!actorId || !hourlyUserIds.has(actorId))) {
         return false;
       }
       if (selectedProjectId !== "all" && pid !== String(selectedProjectId)) {
@@ -905,9 +908,8 @@ export default function ReportsSection({
     });
 
     const allowedSessionUsers = new Set(
-      visibleUsers
+      hourlyUsers
         .filter((u) => {
-          if (!u?.id) return false;
           if (selectedUserId !== "all" && selectedUserId !== "__unassigned__") {
             return String(u.id) === String(selectedUserId);
           }
@@ -978,7 +980,7 @@ export default function ReportsSection({
           const u = userById[uid];
           const baseName = u ? u.full_name || u.email || uid : uid;
           const roleLabel = u?.role ? String(u.role).replace(/_/g, " ") : "";
-          return roleLabel && !isFullTenantViewer ? `${baseName} (${roleLabel})` : baseName;
+          return roleLabel ? `${baseName} (${roleLabel})` : baseName;
         })
         .sort((a, b) => a.localeCompare(b));
 
@@ -998,7 +1000,7 @@ export default function ReportsSection({
     callLogs,
     leadById,
     isFullTenantViewer,
-    visibleUserIds,
+    profile,
     selectedProjectId,
     selectedUserId,
     visibleUsers,

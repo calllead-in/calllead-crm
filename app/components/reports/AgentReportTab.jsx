@@ -7,16 +7,17 @@ import { fmtTalk } from "@/lib/durationBuckets";
 import { guardDownload } from "@/lib/downloadGuard";
 import { triggerDownload } from "@/app/components/reports/reportHelpers";
 
-const time = (v) => (v === null || v === undefined ? "-" : fmtTalk(v));
-const num = (v) => v ?? "-";
-const percent = (v) => (v === null || v === undefined ? "-" : `${v}%`);
+const time = (v) => (v === null || v === undefined ? "—" : fmtTalk(v));
+const num = (v) => v ?? "—";
+const percent = (v) => (v === null || v === undefined ? "—" : `${v}%`);
 
 const COLUMNS = [
   ["#", "rank"], ["Agent", "name"], ["Login", "login", time], ["Calls", "calls"], ["In", "inbound"], ["Out", "outbound"],
   ["Answered", "answered"], ["Missed", "missed"], ["No answer", "no_answer"], ["AHT", "aht", time],
   ["Voicemail", "voicemail"], ["Non-call", "non_call", time], ["Avg wrap", "wrap_avg", time],
   ["Talk : wrap", "talk_to_wrap", num], ["Utilisation", "utilisation", percent],
-  ["FU on time", "fu_met", num], ["FU late", "fu_late", num], ["FU missed", "fu_missed", num], ["FU SLA", "fu_sla", percent],
+  ["Follow-ups on time", "fu_met", num], ["Follow-ups late", "fu_late", num], ["Follow-ups missed", "fu_missed", num],
+  ["Follow-ups on time %", "fu_sla", percent],
 ];
 
 export default function AgentReportTab({ session, tenantId, rangeStart, rangeEnd, userId, projectId }) {
@@ -77,7 +78,7 @@ export default function AgentReportTab({ session, tenantId, rangeStart, rangeEnd
       </div>
 
       {state.error && <div className="ar-error" role="alert">{state.error}</div>}
-      {!state.ready && <div className="ar-note">Follow-up SLA needs the database migration 20261230_01_agent_reports.sql.</div>}
+      {!state.ready && <div className="ar-note">Follow-up columns need the database migration 20261230_01_agent_reports.sql.</div>}
 
       {state.loading ? (
         <Skeleton className="ar-note" />
@@ -108,7 +109,8 @@ export default function AgentReportTab({ session, tenantId, rangeStart, rangeEnd
           <li>Wrap: call end to first disposition, up to 30 minutes. Needs the phone app&apos;s call record.</li>
           <li>Calls without a phone record use the dialer timer for talk time.</li>
           <li>Utilisation: (talk + wrap) / login. Login and utilisation cover all campaigns.</li>
-          <li>Follow-up SLA: on time means called by the due time plus 30 minutes. History starts at installation.</li>
+          <li>Follow-ups: on time means called by the due time plus 30 minutes; late means called after that; missed means not called.</li>
+          <li>Follow-ups on time %: on time out of all three. A dash means none were due. History starts at installation.</li>
           <li>Voicemail: calls where the agent picked a voicemail disposition.</li>
         </ul>
       </details>

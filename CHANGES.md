@@ -1,3 +1,10 @@
+# Changes (25 Dec 2026). Run `supabase/migrations/20270103_01_field_unique_chat_roles.sql`.
+1. Campaign fields: one click saves and shows one field.
+2. Hourly report: admins see supervisors, team leaders and agents; supervisors now also see agents.
+3. Agent Reports: follow-up columns renamed; a dash when none were due.
+4. Website chat settings: Managers removed; form layout fixed.
+5. Website chat campaign: download is a chat CSV (`/api/chat/export`).
+
 # Changes (24 Dec 2026): Emailed reports. Run `supabase/migrations/20261231_01_report_emails.sql`.
 1. Reports > Scheduled Exports: admins can email a daily, weekly or monthly Excel report to up to 5 addresses.
 2. Needs `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `CRON_SECRET`. Cron: `/api/cron/report-emails` (daily, about 9 AM IST).

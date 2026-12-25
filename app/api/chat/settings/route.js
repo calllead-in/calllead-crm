@@ -26,7 +26,7 @@ const clampInt = (v, lo, hi, dflt) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt;
 };
-const CHAT_ROLES = ["agent", "team_leader", "team_lead", "supervisor", "manager"];
+const CHAT_ROLES = ["agent", "team_leader", "team_lead", "supervisor"];
 function cleanRoles(list) {
   const set = new Set((Array.isArray(list) ? list : []).map(norm).filter((r) => CHAT_ROLES.includes(r)));
   if (set.has("team_leader") || set.has("team_lead")) { set.add("team_leader"); set.add("team_lead"); }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { safeJsonFetch } from "@/lib/crmHelpers";
 import {
   buildAuthHeaders,
@@ -42,16 +42,21 @@ export default function CampaignFieldsSection({
 
   const [busy, setBusy] = useState(false); // UI only: disables buttons while a request runs
 
+  // A ref, not state: a double click arrives before the state update has re-rendered.
+  const lock = useRef(false);
+
   // Runs a handler once at a time; keeps default form submit from reloading the page.
   const run =
     (fn) =>
     async (...args) => {
       args[0]?.preventDefault?.();
-      if (busy) return;
+      if (lock.current) return;
+      lock.current = true;
       setBusy(true);
       try {
         return await fn(...args);
       } finally {
+        lock.current = false;
         setBusy(false);
       }
     };
@@ -141,13 +146,11 @@ export default function CampaignFieldsSection({
         onNotify?.(res.data?.error || "Failed to add campaign field.");
         return;
       }
-      if (res.data?.call_field || res.data?.field) {
-        createdField = {
-          ...(res.data.call_field || res.data.field),
-          options: normalizeOptionsList(
-            (res.data.call_field || res.data.field)?.options || createdField.options
-          ),
-        };
+      // The API returns the saved row as "item". Its real id must replace the temporary
+      // one, otherwise the reload lists the same field a second time.
+      const saved = res.data?.item || res.data?.data;
+      if (saved?.id) {
+        createdField = { ...saved, options: normalizeOptionsList(saved.options || createdField.options) };
       }
     }
 

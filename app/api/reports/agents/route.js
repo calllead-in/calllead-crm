@@ -22,7 +22,7 @@ const CSV = [
   ["Non-call time", "non_call", hms], ["Wrap time", "wrap", hms], ["Avg wrap", "wrap_avg", hms],
   ["Calls with wrap measured", "wrap_calls"], ["Talk to wrap ratio", "talk_to_wrap"], ["Utilisation %", "utilisation"],
   ["Follow-ups on time", "fu_met"], ["Follow-ups late", "fu_late"], ["Follow-ups missed", "fu_missed"],
-  ["Follow-ups pending", "fu_pending"], ["Follow-up SLA %", "fu_sla"],
+  ["Follow-ups pending", "fu_pending"], ["Follow-ups on time %", "fu_sla"],
 ];
 
 async function handleGet(req) {
