@@ -10,6 +10,23 @@ import OpenChatButton from "./OpenChatButton";
 // Pages are rebuilt at least every 5 minutes so company details saved by the Super Admin show up.
 export const revalidate = 300;
 
+// Footer social links come from NEXT_PUBLIC_SOCIAL_LINKS (comma separated, https only).
+const SOCIAL_NAMES = { "linkedin.com": "LinkedIn", "facebook.com": "Facebook", "instagram.com": "Instagram", "youtube.com": "YouTube", "x.com": "X", "twitter.com": "X", "maps.app.goo.gl": "Google Maps", "g.page": "Google Maps", "share.google": "Google Maps" };
+const socialLinks = () =>
+  String(process.env.NEXT_PUBLIC_SOCIAL_LINKS || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter((v) => /^https:\/\/[^\s]+$/.test(v))
+    .map((url) => {
+      try {
+        const host = new URL(url).hostname.replace(/^www\./, "");
+        return { url, name: SOCIAL_NAMES[host] || host };
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+
 export default async function SiteLayout({ children }) {
   const company = await getPublicCompany();
   const coName = company.name || BRAND.company;
@@ -52,6 +69,14 @@ export default async function SiteLayout({ children }) {
 
       <footer className="ftr">
         <div className="wrap">
+          {socialLinks().length > 0 && (
+            <nav aria-label="Social media" style={{ display: "flex", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
+              <span>Follow us:</span>
+              {socialLinks().map((l) => (
+                <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">{l.name}</a>
+              ))}
+            </nav>
+          )}
           <div className="cols">
             <div>
               <div className="logo lt">
