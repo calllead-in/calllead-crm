@@ -1,4 +1,14 @@
+## 26 Dec 2026
+- New price slabs (lib/pricing.js).
+- Public coupon offers on Home and Pricing, with a discount preview in the calculator.
+- Chat FAQs: Download my FAQs.
+- Social links on the Contact page and footer (lib/socialLinks.js).
+- Sitemap: added Refunds and Cookies pages.
+- Database backup: clearer error for a wrong database URL.
+- Super Admin help guide updated.
+
 # Changes (25 Dec 2026). Run `supabase/migrations/20270103_01_field_unique_chat_roles.sql`.
+
 1. Campaign fields: one click saves and shows one field.
 2. Hourly report: admins see supervisors, team leaders and agents; supervisors now also see agents.
 3. Agent Reports: follow-up columns renamed; a dash when none were due.

@@ -12,6 +12,8 @@ export default function sitemap() {
     ["/contact", 0.6, "yearly"],
     ["/signup", 0.8, "yearly"],
     ["/privacy", 0.3, "yearly"],
+    ["/refunds", 0.3, "yearly"],
+    ["/cookies", 0.3, "yearly"],
     ["/terms", 0.3, "yearly"],
   ];
   return pages.map(([path, priority, changeFrequency]) => ({
