@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({ title: "Refund and cancellation policy", description: "Refunds and cancellation for CallLead licences.", path: "/refunds" });
+export const metadata = pageMetadata({ title: "Refund and cancellation policy", description: "Read the CallLead refund and cancellation policy for user licences, including how to cancel, when a refund may apply and how to contact our team.", path: "/refunds" });
 
 export default function Refunds() {
   return (

@@ -5,8 +5,8 @@ import OpenChatButton from "../OpenChatButton";
 import ContactForm from "../ContactForm";
 
 export const metadata = pageMetadata({
-  title: "Contact us",
-  description: "Talk to the CallLead team about demos, pricing, onboarding and the Android app.",
+  title: "Book a telecalling CRM demo and talk to us",
+  description: "Book a telecalling CRM demo with the CallLead team. Ask about pricing, onboarding, website chat or the Android app. Send a message and we will reply.",
   path: "/contact",
 });
 
@@ -21,7 +21,7 @@ export default async function Contact() {
       <section className="page-h">
         <div className="wrap">
           <span className="eyebrow">Contact</span>
-          <h1>Talk to us</h1>
+          <h1>Book a telecalling CRM demo</h1>
           <p className="lead">Ask for a demo, pricing, or help with the Android app. Send us a message below, or use the chat button for a faster reply.</p>
           <div className="row mt18">
             <OpenChatButton className="btn p">Chat with an agent</OpenChatButton>

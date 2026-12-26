@@ -3,8 +3,8 @@ import { SITE } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 
 export const metadata = pageMetadata({
-  title: "Privacy policy",
-  description: "How CallLead and its Android app collect, use and protect call logs and lead data.",
+  title: "Privacy policy and data protection",
+  description: "Read how CallLead and its Android app collect, use, store and protect call logs and lead data, and the rights you have under India's DPDP Act, 2023.",
   path: "/privacy",
 });
 

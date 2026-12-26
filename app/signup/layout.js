@@ -1,11 +1,17 @@
 import { pageMetadata } from "@/lib/seo";
+import Breadcrumbs from "@/app/(site)/Breadcrumbs";
 
 export const metadata = pageMetadata({
-  title: "Sign up free - 15-day CallLead trial",
-  description: "Create your CallLead account and try the telecalling CRM free for 15 days with 5 seats. No payment needed to start.",
+  title: "Telecalling CRM free trial for 15 days",
+  description: "Start your telecalling CRM free trial: 15 days and 5 seats to manage leads, calls and follow-ups. No payment needed to start. Create your account now.",
   path: "/signup",
 });
 
 export default function Layout({ children }) {
-  return children;
+  return (
+    <>
+      <Breadcrumbs />
+      {children}
+    </>
+  );
 }

@@ -1,4 +1,5 @@
 import { SITE } from "@/lib/siteConfig";
+import { GUIDES, GUIDES_UPDATED } from "@/lib/guides";
 
 export default function sitemap() {
   const pages = [
@@ -16,7 +17,10 @@ export default function sitemap() {
     ["/cookies", 0.3, "yearly"],
     ["/terms", 0.3, "yearly"],
   ];
+  pages.push(["/guides", 0.7, "monthly"], ...GUIDES.map((g) => [`/guides/${g.slug}`, 0.6, "monthly"]));
+  // Update GUIDES_UPDATED, or this date, when page content changes.
   return pages.map(([path, priority, changeFrequency]) => ({
+    lastModified: GUIDES_UPDATED,
     url: `${SITE.url}${path}`,
     changeFrequency,
     priority,

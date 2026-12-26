@@ -3,8 +3,8 @@ import { SITE } from "@/lib/siteConfig";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 
 export const metadata = pageMetadata({
-  title: "Terms of use",
-  description: "Terms of use for CallLead and its mobile app.",
+  title: "Terms of use for CRM and mobile app",
+  description: "Read the terms of use for the CallLead CRM and Android app, covering your account, acceptable use, the service we provide and how to contact our team.",
   path: "/terms",
 });
 

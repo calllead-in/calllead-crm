@@ -7,6 +7,7 @@ import { getPublicCompany } from "@/lib/companyPublic.server";
 import { BRAND } from "@/lib/brand";
 import SiteChatWidget from "@/app/components/SiteChatWidget";
 import OpenChatButton from "./OpenChatButton";
+import Breadcrumbs from "./Breadcrumbs";
 
 // Pages are rebuilt at least every 5 minutes so company details saved by the Super Admin show up.
 export const revalidate = 300;
@@ -15,8 +16,23 @@ export default async function SiteLayout({ children }) {
   const company = await getPublicCompany();
   const coName = company.name || BRAND.company;
   const showLogo = company.logoPlaces?.website !== false; // Super Admin: Account Setup > Company Details
+  // Adds the saved company contact details to the Organization declared in app/layout.js.
+  const contact = (company.email || company.phone) && {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${SITE.url}/#organization`,
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      ...(company.email ? { email: company.email } : {}),
+      ...(company.phone ? { telephone: company.phone } : {}),
+      areaServed: "IN",
+    },
+  };
   return (
     <div className="site">
+      <Breadcrumbs />
+      {contact && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(contact).replace(/</g, "\\u003c") }} />}
       <header className="hdr">
         <div className="wrap rel">
           <Link href="/" className="logo" aria-label={`${SITE.name} home`}>
@@ -99,6 +115,7 @@ export default async function SiteLayout({ children }) {
               <Link href="/portal">Sign in</Link>
               <Link href="/signup">Sign up</Link>
               <Link href="/faq">FAQ</Link>
+              <Link href="/guides">Guides</Link>
               <Link href="/contact">Contact</Link>
               <OpenChatButton className="">Chat with us</OpenChatButton>
             </div>

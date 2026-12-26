@@ -308,7 +308,7 @@ export default function SignupPage() {
     <div className="au-page">
       <div className="au-card">
         <div className="au-head">
-          <h2 className="au-title">Start 15-Day Free Trial</h2>
+          <h1 className="au-title">Telecalling CRM Free Trial</h1>
           <span className="au-badge">5 Seats • Trial • 15 Days</span>
         </div>
 

@@ -6,9 +6,9 @@ import { getPublicOffers } from "@/lib/publicOffers.server";
 import { PRICING_SLABS, DURATION_OPTIONS, PLAN_INCLUDES, formatINR } from "@/lib/pricing";
 
 export const metadata = pageMetadata({
-  title: "Pricing",
+  title: "Telecalling CRM pricing per user",
   description:
-    "Simple per-user pricing for CallLead. Pay monthly or save with 3, 6 and 12 month plans. Pay by UPI or QR after you sign in.",
+    "Telecalling CRM pricing from ₹299 to ₹599 per user per month, based on team size and plan length. Estimate your cost and start with a 15-day free trial.",
   path: "/pricing",
 });
 
@@ -30,7 +30,7 @@ export default async function Pricing() {
       <section className="page-h">
         <div className="wrap">
           <span className="eyebrow">Pricing</span>
-          <h1>Simple per-user pricing</h1>
+          <h1>Telecalling CRM pricing, simple and per user</h1>
           <p className="lead">Pay per user per month. Longer plans and bigger teams get a lower rate. Sign up free to try it, pay when you are ready.</p>
         </div>
       </section>
@@ -67,7 +67,7 @@ export default async function Pricing() {
 
       <section className="sec">
         <div className="wrap">
-          <h2 className="center">Every plan includes</h2>
+          <h2 className="center">Every telecalling CRM plan includes</h2>
           <ul className="list ix-11">
             {PLAN_INCLUDES.map((x) => <li key={x}>{x}</li>)}
           </ul>

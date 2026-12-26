@@ -4,9 +4,9 @@ import { FEATURE_TABS } from "@/lib/siteContent";
 import OpenChatButton from "../OpenChatButton";
 
 export const metadata = pageMetadata({
-  title: "Features - leads, calling, website chat, reports",
+  title: "Lead management software for calling teams",
   description:
-    "Explore CallLead: campaigns, lead import, one-tap calling, dispositions, SMS/WhatsApp/email templates, follow-ups, website live chat, Android call log sync, team roles and reports.",
+    "Lead management software with campaigns, mobile calling, follow-ups, website chat and reports for telecalling teams. See every feature and try it free.",
   path: "/features",
 });
 
@@ -16,7 +16,7 @@ export default function Features() {
       <section className="page-h">
         <div className="wrap">
           <span className="eyebrow">Features</span>
-          <h1>Everything your calling team needs</h1>
+          <h1>Lead management software for your calling team</h1>
           <p className="lead">Simple on a phone, powerful for managers. Here is what you get, from the first lead to the closing call.</p>
           <nav className="toc" aria-label="On this page">
             {FEATURE_TABS.map((t) => <a key={t.id} href={`#${t.id}`}>{t.icon} {t.title}</a>)}
@@ -72,7 +72,7 @@ export default function Features() {
       <section className="sec soft">
         <div className="wrap">
           <div className="cta">
-            <h2>See it with your own team</h2>
+            <h2>Try the lead management software with your team</h2>
             <p>Start the 15-day free trial, or ask us anything in chat.</p>
             <div className="row">
               <Link href="/signup" className="btn p inv">Start free trial</Link>

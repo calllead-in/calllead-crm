@@ -4,8 +4,8 @@ import { USE_CASES } from "@/lib/siteContent";
 import OpenChatButton from "../OpenChatButton";
 
 export const metadata = pageMetadata({
-  title: "Use cases - loans, insurance, real estate, education, collections",
-  description: "See how loan, insurance, real estate, education, collections, sales and service teams use CallLead to call leads, follow up and chat with website visitors.",
+  title: "CRM for telecalling teams by industry",
+  description: "See how loan, insurance, real estate, education, collections and sales teams use CallLead as a CRM for telecalling. Find your use case and start free.",
   path: "/use-cases",
 });
 
@@ -15,7 +15,7 @@ export default function UseCases() {
       <section className="page-h">
         <div className="wrap">
           <span className="eyebrow">Use cases</span>
-          <h1>One CRM, many calling teams</h1>
+          <h1>One CRM for telecalling teams in many industries</h1>
           <p className="lead">Every campaign has its own fields, dispositions and templates, so the same CRM fits very different sales processes.</p>
         </div>
       </section>
@@ -38,7 +38,7 @@ export default function UseCases() {
       <section className="sec soft">
         <div className="wrap">
           <div className="cta">
-            <h2>Not sure it fits your process?</h2>
+            <h2>Not sure this CRM for telecalling teams fits?</h2>
             <p>Tell us how your team works and we will show you how to set it up.</p>
             <div className="row">
               <OpenChatButton className="btn p inv">Chat with us</OpenChatButton>

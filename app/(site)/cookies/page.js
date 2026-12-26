@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({ title: "Cookie policy", description: "Cookies and browser storage used by CallLead.", path: "/cookies" });
+export const metadata = pageMetadata({ title: "Cookie policy and browser storage", description: "Read which cookies and browser storage CallLead uses on its website and CRM, why each one is needed, and how you can control them in your browser.", path: "/cookies" });
 
 export default function Cookies() {
   return (

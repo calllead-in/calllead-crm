@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "TeleCRM, NeoDove, Runo, Callyzer alternative",
   description:
-    "Comparing TeleCRM, NeoDove, Runo or Callyzer? Use this checklist to see how CallLead handles calling, call log sync, WhatsApp, follow-ups and reports.",
+    "Looking for a TeleCRM, NeoDove, Runo or Callyzer alternative? Check how CallLead handles calling, call log sync, WhatsApp, follow-ups and reports.",
   path: "/compare",
 });
 

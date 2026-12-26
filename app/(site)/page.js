@@ -25,7 +25,8 @@ export default async function Home() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "SoftwareApplication", name: SITE.name, applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", description: SITE.description, url: SITE.url },
+      { "@type": "SoftwareApplication", name: SITE.name, applicationCategory: "BusinessApplication", operatingSystem: "Web, Android", description: SITE.description, url: SITE.url,
+        offers: { "@type": "AggregateOffer", priceCurrency: "INR", lowPrice: Math.min(...PRICING_SLABS.flatMap((s) => Object.values(s.rates))), highPrice: Math.max(...PRICING_SLABS.flatMap((s) => Object.values(s.rates))) } },
       { "@type": "FAQPage", mainEntity: SITE_FAQ.slice(0, 8).map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
   };

@@ -14,3 +14,13 @@
 - [Sign up](https://www.calllead.in/signup): 15-day free trial with 5 seats
 - [Privacy policy](https://www.calllead.in/privacy)
 - [Terms of use](https://www.calllead.in/terms)
+- [Refund policy](https://www.calllead.in/refunds): cancellation and refunds
+
+## Guides
+- [What is a telecalling CRM?](https://www.calllead.in/guides/what-is-a-telecalling-crm)
+- [How does Android call log sync work in a CRM?](https://www.calllead.in/guides/android-call-log-sync)
+- [How do you stop missing sales follow-ups?](https://www.calllead.in/guides/follow-up-reminders)
+- [How should you distribute leads to telecallers?](https://www.calllead.in/guides/lead-distribution-for-telecallers)
+- [How to send WhatsApp and SMS without a gateway?](https://www.calllead.in/guides/whatsapp-sms-without-gateway)
+- [How do you choose a telecalling CRM in India?](https://www.calllead.in/guides/choose-telecalling-crm-india)
+- [Compare tele-CRMs](https://www.calllead.in/compare): checklist for shortlisting
