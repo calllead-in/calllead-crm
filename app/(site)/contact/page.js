@@ -1,3 +1,4 @@
+import { SOCIAL_LINKS } from "@/lib/socialLinks";
 import { pageMetadata } from "@/lib/seo";
 import { getPublicCompany } from "@/lib/companyPublic.server";
 import OpenChatButton from "../OpenChatButton";
@@ -46,6 +47,17 @@ export default async function Contact() {
           ) : (
             <p className="cards-empty">Contact details will appear here soon. Please use the chat button to reach us.</p>
           )}
+        </div>
+      </section>
+
+      <section className="sec">
+        <div className="wrap">
+          <h2>Follow us</h2>
+          <div className="row mt18">
+            {SOCIAL_LINKS.map((l) => (
+              <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="btn">{l.name}</a>
+            ))}
+          </div>
         </div>
       </section>
     </>

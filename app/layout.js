@@ -1,3 +1,4 @@
+import { SOCIAL_LINKS } from "@/lib/socialLinks";
 import "./globals.css";
 import "./theme.css";
 import "./inline.css";
@@ -6,11 +7,9 @@ import { SITE } from "@/lib/siteConfig";
 import { BRAND } from "@/lib/brand";
 import CookieNotice from "@/app/components/CookieNotice";
 
-// Facts Google reads to learn the site name and the company behind it. Social page links come from the
-// Vercel variable NEXT_PUBLIC_SOCIAL_LINKS (comma separated, https only).
+// Facts Google reads to learn the site name and the company behind it.
 function structuredData() {
-  const sameAs = String(process.env.NEXT_PUBLIC_SOCIAL_LINKS || "")
-    .split(",").map((u) => u.trim()).filter((u) => /^https:\/\//.test(u));
+  const sameAs = SOCIAL_LINKS.map((l) => l.url);
   return [
     {
       "@context": "https://schema.org",
